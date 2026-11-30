@@ -244,6 +244,50 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ' widget-testimonials-' . $settings['portrait'] . '">' . $entries . '</div>';
     });
 
+    $registry->register('core/price-table', 'Price Table', 'Marketing', 1, [
+        'plans' => ['type' => 'repeater', 'label' => 'Plans', 'default' => [], 'maxItems' => 8, 'fields' => [
+            'name' => ['type' => 'text', 'label' => 'Plan name', 'default' => '', 'maxLength' => 200],
+            'description' => ['type' => 'textarea', 'label' => 'Plan description', 'default' => '', 'maxLength' => 1000],
+            'price' => ['type' => 'text', 'label' => 'Regular price', 'default' => '', 'maxLength' => 40],
+            'sale' => ['type' => 'text', 'label' => 'Sale price', 'default' => '', 'maxLength' => 40],
+            'currency' => ['type' => 'text', 'label' => 'Currency label', 'default' => '', 'maxLength' => 12],
+            'period' => ['type' => 'text', 'label' => 'Billing period', 'default' => '', 'maxLength' => 80],
+            'featured' => ['type' => 'select', 'label' => 'Featured plan', 'default' => 'no', 'options' => ['no', 'yes']],
+            'features' => ['type' => 'repeater', 'label' => 'Features', 'default' => [], 'maxItems' => 25, 'fields' => [
+                'text' => ['type' => 'text', 'label' => 'Feature', 'default' => '', 'maxLength' => 250],
+            ]],
+        ] + array_diff_key($buttonFields, ['alignment' => true])],
+    ], static function (array $settings) use ($registry): string {
+        $plans = '';
+        foreach ($settings['plans'] as $plan) {
+            if (trim($plan['name']) === '') {
+                continue;
+            }
+            $currency = $plan['currency'] === '' ? '' : escape($plan['currency']) . ' ';
+            $regular = $plan['price'] === '' ? '' : $currency . escape($plan['price']);
+            $sale = $plan['sale'] === '' ? '' : $currency . escape($plan['sale']);
+            $prices = $sale === '' ? $regular : ($regular === '' ? '' : '<del>Regular ' . $regular . '</del> ')
+                . '<strong>Sale ' . $sale . '</strong>';
+            $features = '';
+            foreach ($plan['features'] as $feature) {
+                if (trim($feature['text']) !== '') {
+                    $features .= '<li>' . escape($feature['text']) . '</li>';
+                }
+            }
+            $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $plan]);
+            $featured = $plan['featured'] === 'yes';
+            $plans .= '<article class="widget-price-plan' . ($featured ? ' widget-price-featured' : '') . '">'
+                . ($featured ? '<p class="widget-price-badge">Featured plan</p>' : '')
+                . '<h2>' . escape($plan['name']) . '</h2>'
+                . ($plan['description'] === '' ? '' : '<p class="copy">' . escape($plan['description']) . '</p>')
+                . ($prices === '' ? '' : '<p class="widget-price-amount">' . $prices
+                    . ($plan['period'] === '' ? '' : ' <span>' . escape($plan['period']) . '</span>') . '</p>')
+                . ($features === '' ? '' : '<ul>' . $features . '</ul>')
+                . ($button === '' ? '' : '<div class="widget-price-action">' . $button . '</div>') . '</article>';
+        }
+        return $plans === '' ? '' : '<div class="widget-price-table">' . $plans . '</div>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

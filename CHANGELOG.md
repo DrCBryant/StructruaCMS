@@ -27,4 +27,5 @@
 - Add repeatable secondary buttons and stacked actions to Call to Action.
 - Add keyboard-operable reordering of repeater items.
 - Add native Testimonials with repeatable entries, optional photos and ratings.
+- Add native Price Table with repeatable plans and nested features.
 - Add an HTTP integration test and document the initial deployment layout.

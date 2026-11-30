@@ -129,4 +129,14 @@ check(str_contains($markup, '<blockquote><p class="copy">&lt;Great experience&gt
 check(str_contains($markup, '5 out of 5'));
 check(str_contains($markup, 'A Reader · Volunteer'));
 check(str_contains($markup, '<img src="/portrait.webp"'));
+$pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['plans' => [[
+    'name' => 'Library supporter', 'price' => '20', 'sale' => '15', 'currency' => 'USD',
+    'period' => 'per year', 'featured' => 'yes', 'features' => [['text' => 'Books & events']],
+    'label' => 'Join', 'destination' => '/join',
+]]]];
+$markup = $registry->render($pricing);
+check(str_contains($markup, 'widget-price-featured'));
+check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
+check(str_contains($markup, '<li>Books &amp; events</li>'));
+check(str_contains($markup, 'href="/join">Join</a>'));
 echo "Layout checks passed.\n";
