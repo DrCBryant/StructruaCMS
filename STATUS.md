@@ -28,6 +28,8 @@ Features icons support shared size and plain, circular or square containers.
 
 Chrome integration checks cover selecting and publishing a Features card icon through the editor.
 
+The browser suite also exercises the Features icon size and container controls through publication.
+
 Social Links supports up to 16 validated profiles across ten network choices, optional accessible labels, safe new-tab behavior, alignment, and filled, outlined, or text styles. Brand icon assets and detailed per-network styling remain pending.
 
 Icon provides seven built-in line symbols, decorative or labeled accessibility, optional safe links, four sizes, and alignment. User supplied SVG and custom icon libraries remain pending.
