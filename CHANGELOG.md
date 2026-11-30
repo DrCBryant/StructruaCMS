@@ -23,4 +23,5 @@
 - Generate responsive JPEG and PNG sources when PHP GD is enabled.
 - Add editable image details and media search.
 - Add a native Accordion widget with single or multiple disclosure modes.
+- Add native Tabs with progressive enhancement and keyboard navigation.
 - Add an HTTP integration test and document the initial deployment layout.

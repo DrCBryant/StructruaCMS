@@ -12,7 +12,7 @@ Image and Image Grid can open full-size images in a keyboard-operable dialog. It
 
 The Media dashboard accepts JPEG, PNG, GIF and WebP uploads and displays previews and copyable widget URLs. Metadata and bytes are stored outside the document root. Image and Image Grid can select uploaded images in the editor and use the asset’s alternative text when the field is blank. Media usage checks cover drafts, live pages and revisions. Unused images can be deleted after explicit confirmation. Images can be replaced at their existing URL. Stale details and replacement forms are rejected. The dashboard can edit and search title, alternative text, caption and description. With PHP GD enabled, new and replacement JPEG and PNG uploads generate smaller responsive sources. Older uploads and hosts without GD serve original images.
 
-The Accordion widget supports editable panels, initial open states, single or multiple expansion, and two surfaces. Rich text and nested content remain pending.
+The Accordion widget supports editable panels, initial open states, single or multiple expansion, and two surfaces. Tabs supports labeled panels, horizontal or vertical navigation, an initial selection, and keyboard controls. Accordion and Tabs currently use plain-text panels. Rich text and nested content remain pending.
 
 ## Outstanding
 

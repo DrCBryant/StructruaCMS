@@ -150,7 +150,13 @@ try {
       { id: 'questions', type: 'core/accordion', version: 1, attributes: { panels: [
         { heading: 'First question', content: 'First <answer>', initial: 'open' },
         { heading: 'Second question', content: 'Second answer', initial: 'open' },
-      ] } }] },
+      ] } },
+      { id: 'resources', type: 'core/tabs', version: 1, attributes: {
+        label: 'Resources', initial: 2, orientation: 'vertical', panels: [
+          { heading: 'Directions', content: 'Find the library.' },
+          { heading: 'Hours', content: 'Open until five.' },
+        ],
+      } }] },
   ] }] };
   const builtForm = { title: 'Builder', slug: 'builder', version: '0', layout: JSON.stringify(built) };
   const importCheck = await request(admin, { action: 'validate-layout', layout: builtForm.layout });
@@ -196,6 +202,10 @@ try {
   assert.match(builtPublic.body, /<details name="accordion-questions" open><summary>First question/);
   assert.match(builtPublic.body, /<details name="accordion-questions"><summary>Second question/);
   assert.match(builtPublic.body, /First &lt;answer&gt;/);
+  assert.match(builtPublic.body, /widget-tabs\.js/);
+  assert.match(builtPublic.body, /Find the library\./);
+  assert.match(builtPublic.body, /Open until five\./);
+  assert.doesNotMatch((await request()).body, /widget-tabs\.js/);
   assert.ok(builtPublic.body.includes('<img src="?media=' + mediaId + '" alt="Library entrance" loading="lazy"'));
   assert.equal(builtPublic.body.includes('&amp;width=320 320w'), hasGd);
   assert.doesNotMatch(builtPublic.body, /image-lightbox\.js/);
@@ -331,6 +341,23 @@ try {
       await secondSummary.focus();
       await editorPage.keyboard.press('Enter');
       assert.equal(await editorPage.locator('details[name=accordion-questions][open] summary').textContent(), 'Second question');
+      const hours = editorPage.getByRole('tab', { name: 'Hours' });
+      assert.equal(await hours.getAttribute('aria-selected'), 'true');
+      await hours.focus();
+      await editorPage.keyboard.press('ArrowUp');
+      const directions = editorPage.getByRole('tab', { name: 'Directions' });
+      assert.equal(await directions.getAttribute('aria-selected'), 'true');
+      assert.equal(await directions.evaluate(node => node === document.activeElement), true);
+      assert.match(await editorPage.getByRole('tabpanel', { name: 'Directions' }).textContent(), /Find the library/);
+      const fallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const fallbackPage = await fallback.newPage();
+        await fallbackPage.goto(new URL('index.php?page=builder', base).href);
+        await fallbackPage.getByText('Find the library.').waitFor();
+        await fallbackPage.getByText('Open until five.').waitFor();
+      } finally {
+        await fallback.close();
+      }
       await editorPage.goto(new URL(admin, base).href);
       await editorPage.getByLabel('New row columns').selectOption('1');
       await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();

@@ -174,6 +174,36 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '">' . $output . '</div>';
     });
 
+    $registry->register('core/tabs', 'Tabs', 'Interactive', 1, [
+        'panels' => ['type' => 'repeater', 'label' => 'Tabs', 'default' => [], 'maxItems' => 30, 'fields' => [
+            'heading' => ['type' => 'text', 'label' => 'Tab label', 'default' => '', 'maxLength' => 200],
+            'content' => ['type' => 'textarea', 'label' => 'Tab text', 'default' => '', 'maxLength' => 10000],
+        ]],
+        'label' => ['type' => 'text', 'label' => 'Tab group label', 'default' => 'Content tabs', 'maxLength' => 200],
+        'orientation' => ['type' => 'select', 'label' => 'Orientation', 'default' => 'horizontal',
+            'options' => ['horizontal', 'vertical']],
+        'initial' => ['type' => 'select', 'label' => 'Initially selected tab', 'default' => 1, 'options' => range(1, 30)],
+    ], static function (array $settings, ?string $id): string {
+        $panels = array_values(array_filter($settings['panels'], static fn (array $panel): bool => trim($panel['heading']) !== ''));
+        if ($panels === [] || $id === null) {
+            return '';
+        }
+        $buttons = '';
+        $body = '';
+        foreach ($panels as $index => $panel) {
+            $key = escape('widget-tabs-' . $id . '-' . $index);
+            $label = escape($panel['heading']);
+            $buttons .= '<button type="button" id="' . $key . '-tab" data-panel="' . $key . '-panel">' . $label . '</button>';
+            $body .= '<section id="' . $key . '-panel" data-tab-panel><h3 data-tab-heading>' . $label
+                . '</h3><p class="copy">' . escape($panel['content']) . '</p></section>';
+        }
+        $orientation = $settings['orientation'];
+        return '<div class="widget-tabs widget-tabs-' . $orientation . '" data-tabs data-initial="'
+            . min($settings['initial'] - 1, count($panels) - 1) . '"><div hidden data-tab-list aria-label="'
+            . escape(trim($settings['label']) ?: 'Content tabs') . '" data-orientation="' . $orientation . '">'
+            . $buttons . '</div><div>' . $body . '</div></div>';
+    }, static fn (array $settings): array => ['./assets/widget-tabs.js']);
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

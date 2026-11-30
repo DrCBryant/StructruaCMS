@@ -34,6 +34,12 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .preview-mobile { inline-size: 375px; }
 .layout-row { display: grid; gap: 1rem; margin-block: 1rem; }
 .layout-column { min-width: 0; }
+.widget-tabs [role=tablist]:not([hidden]) { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-end: .75rem; }
+.widget-tabs [role=tab][aria-selected=true] { background: #153d30; color: white; }
+.widget-tabs [role=tabpanel] { padding-inline: .5rem; }
+.widget-tabs-vertical:has([role=tablist]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: .75rem; }
+.widget-tabs-vertical [role=tablist]:not([hidden]) { flex-direction: column; align-items: start; }
+@media (max-width: 42rem) { .widget-tabs-vertical:has([role=tablist]) { grid-template-columns: 1fr; } }
 .widget-accordion details { margin-block: .45rem; padding: .55rem .85rem; border-radius: .35rem; }
 .widget-accordion summary { cursor: pointer; font-weight: 600; }
 .widget-accordion details p { margin-block: .5rem; }
