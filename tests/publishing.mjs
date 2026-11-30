@@ -747,6 +747,8 @@ try {
       await captionTracks.getByRole('button', { name: 'Add item', exact: true }).click();
       await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('WebVTT captions path', { exact: true }).fill('/films/spanish.vtt');
       await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).locator('select').selectOption('es');
+      await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('Other language tag (optional)').fill('es-MX');
+      await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('Track label (optional)').fill('Español mexicano');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -754,7 +756,7 @@ try {
       const widgetsMarkup = (await request(publishedWidgets)).body;
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
-      assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es" label="Spanish">'));
+      assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);

@@ -64,6 +64,8 @@ The default caption track also accepts a custom language tag and label.
 
 Chrome integration checks cover adding a caption track in the editor and loading an additional track’s cues.
 
+Chrome also verifies editing a custom caption language tag and label through publication.
+
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
 
 Video and caption path fields use the URL keyboard on supported mobile devices.

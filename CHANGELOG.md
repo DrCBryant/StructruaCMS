@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify custom caption language fields through the page editor.
+
 - Default to the first additional caption track when no primary track is supplied.
 
 - Allow custom language tags and labels for the default video caption track.
