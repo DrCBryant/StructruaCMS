@@ -297,6 +297,8 @@ try {
       await gallery.getByRole('button', { name: 'Add item', exact: true }).click();
       await gallery.getByLabel('Image URL (site path or HTTPS)', { exact: true }).fill('/gallery.webp');
       await gallery.getByLabel('Caption', { exact: true }).fill('Gallery caption');
+      await gallery.getByLabel('Image link destination', { exact: true }).fill('/archive');
+      await gallery.getByLabel('Image link label (optional)', { exact: true }).fill('Visit archive');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -305,6 +307,8 @@ try {
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const publicGallery = editorPage.locator('.widget-image-grid');
       await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();
+      const imageLink = publicGallery.getByRole('link', { name: 'Visit archive' });
+      assert.equal(await imageLink.getAttribute('href'), '/archive');
       const columnCount = () => publicGallery.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
       assert.equal(await columnCount(), 3);
       await editorPage.setViewportSize({ width: 560, height: 800 });

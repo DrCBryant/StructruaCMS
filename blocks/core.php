@@ -80,6 +80,8 @@ function registerCoreBlocks(BlockRegistry $registry): void
         'source' => ['type' => 'image-url', 'label' => 'Image URL (site path or HTTPS)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],
         'caption' => ['type' => 'text', 'label' => 'Caption', 'default' => '', 'maxLength' => 500],
+        'destination' => ['type' => 'url', 'label' => 'Image link destination', 'default' => '', 'maxLength' => 2048],
+        'linkLabel' => ['type' => 'text', 'label' => 'Image link label (optional)', 'default' => '', 'maxLength' => 200],
     ];
     $registry->register('core/image', 'Image', 'Images', 1, $imageFields + [
         'width' => ['type' => 'select', 'label' => 'Maximum width (%)', 'default' => 100, 'options' => [25, 50, 75, 100]],
@@ -90,10 +92,19 @@ function registerCoreBlocks(BlockRegistry $registry): void
             return '';
         }
         $caption = $settings['caption'] === '' ? '' : '<figcaption>' . escape($settings['caption']) . '</figcaption>';
+        $image = '<img src="' . escape($settings['source']) . '" alt="' . escape($settings['alt'])
+            . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+        if ($settings['destination'] !== '') {
+            $label = trim($settings['linkLabel']);
+            if ($label === '' && trim($settings['alt']) === '') {
+                $label = trim($settings['caption']) ?: 'Open linked content';
+            }
+            $labelAttribute = $label === '' ? '' : ' aria-label="' . escape($label) . '"';
+            $image = '<a class="widget-image-link" href="' . escape($settings['destination']) . '"'
+                . $labelAttribute . '>' . $image . '</a>';
+        }
         return '<figure class="widget-image widget-image-width-' . $settings['width'] . ' widget-image-align-'
-            . $settings['alignment'] . '"><img src="' . escape($settings['source']) . '" alt="'
-            . escape($settings['alt']) . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
-            . $caption . '</figure>';
+            . $settings['alignment'] . '">' . $image . $caption . '</figure>';
     });
 
     $registry->register('core/image-grid', 'Image Grid', 'Images', 1, [

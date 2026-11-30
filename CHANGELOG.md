@@ -14,4 +14,5 @@
 - Enable row reordering and cross-column widget movement with SortableJS and retain button alternatives.
 - Add reusable repeater fields and a native Button Grid widget.
 - Add a responsive Image Grid widget using the shared image renderer.
+- Add validated destination links shared by Image and Image Grid.
 - Add an HTTP integration test and document the initial deployment layout.

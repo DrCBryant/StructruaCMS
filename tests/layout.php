@@ -103,7 +103,7 @@ try {
 }
 $gallery = ['type' => 'core/image-grid', 'version' => 1, 'attributes' => [
     'fit' => 'square', 'images' => [
-        ['source' => '/one.webp', 'alt' => 'Front', 'caption' => 'Front & garden'],
+        ['source' => '/one.webp', 'alt' => 'Front', 'caption' => 'Front & garden', 'destination' => '?page=front'],
         ['source' => 'https://example.test/two.webp', 'alt' => 'Rear'],
     ],
 ]];
@@ -111,4 +111,5 @@ $markup = $registry->render($gallery);
 check(str_contains($markup, 'widget-image-grid-square'));
 check(substr_count($markup, '<figure') === 2);
 check(str_contains($markup, '<figcaption>Front &amp; garden</figcaption>'));
+check(str_contains($markup, 'href="?page=front"><img src="/one.webp" alt="Front"'));
 echo "Layout checks passed.\n";

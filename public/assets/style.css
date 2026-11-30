@@ -81,6 +81,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 @media (max-width: 42rem) { .widget-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 28rem) { .widget-image-grid { grid-template-columns: minmax(0, 1fr); } }
 .widget-image { margin: 1rem 0; }
+.widget-image-link { display: block; }
 .widget-image img { display: block; max-inline-size: 100%; block-size: auto; }
 .widget-image-width-25 { max-inline-size: 25%; }
 .widget-image-width-50 { max-inline-size: 50%; }
