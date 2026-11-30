@@ -26,6 +26,8 @@ Price Table has desktop, tablet and mobile column settings. Existing tables reta
 
 Plan names support heading levels 2 through 6.
 
+Chrome verifies the Price Table heading level selected in the editor on the published page.
+
 Chrome verifies selecting and publishing Price Table columns at desktop, tablet and mobile widths.
 
 Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, built-in decorative icons, responsive columns, and three surfaces. Additional design settings remain pending.

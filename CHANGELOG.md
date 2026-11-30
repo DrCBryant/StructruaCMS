@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Price Table heading level editing in Chrome.
+
 - Add a semantic heading level control to Price Table plans.
 
 - Verify responsive Price Table columns through the browser editor.

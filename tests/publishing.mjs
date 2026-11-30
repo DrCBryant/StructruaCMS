@@ -735,6 +735,7 @@ try {
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const pricing = editorPage.getByRole('group', { name: 'Price Table', exact: true });
       await pricing.locator('label').filter({ hasText: /^Price table desktop columns/ }).locator('select').selectOption('4');
+      await pricing.locator('label').filter({ hasText: /^Plan heading level/ }).locator('select').selectOption('3');
       await pricing.locator('label').filter({ hasText: /^Price table tablet columns/ }).locator('select').selectOption('3');
       await pricing.locator('label').filter({ hasText: /^Price table mobile columns/ }).locator('select').selectOption('2');
       await pricing.getByRole('button', { name: 'Add item', exact: true }).first().click();
@@ -789,7 +790,7 @@ try {
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
       assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
-      assert.match(widgetsMarkup, /<h2 class="widget-price-heading">Library supporter<\/h2>/);
+      assert.match(widgetsMarkup, /<h3 class="widget-price-heading">Library supporter<\/h3>/);
       assert.match(widgetsMarkup, /<li><div class="widget-icon[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?Books &amp; events<\/li>/);
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
