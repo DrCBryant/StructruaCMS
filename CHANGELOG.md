@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept application-relative video and caption URLs for sites hosted in a subdirectory.
+
 - Reject protocol-relative video and caption paths.
 
 - Enable the URL keyboard for site-hosted video and caption paths.

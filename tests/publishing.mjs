@@ -163,6 +163,9 @@ try {
     layout: JSON.stringify({ rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [videoBlock] }] }] }) };
   assert.equal((await request(admin, { ...film, layout: film.layout.replace('/films/tour.mp4', '//other.test/tour.mp4') })).status, 422);
   assert.equal((await request(admin, { ...film, layout: film.layout.replace('/films/tour.mp4', '//other.test/tour.mp4#fragment') })).status, 422);
+  const relativeFilm = { ...film, slug: 'relative-film', layout: film.layout.replace('/films/tour.mp4', './films/tour.mp4').replace('/films/tour.vtt', './films/tour.vtt') };
+  assert.equal((await request(admin, relativeFilm)).status, 303);
+  assert.match((await request('index.php?page=relative-film')).body, /src="\.\/films\/tour.mp4"/);
   assert.equal((await request(admin, film)).status, 303);
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);

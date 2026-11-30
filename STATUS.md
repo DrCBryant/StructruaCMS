@@ -40,6 +40,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 Video Player renders site-hosted video and caption files with browser playback controls. Editors can choose a poster, caption language and looping. Video uploads and external provider adapters remain pending.
 
+Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
+
 Video and caption path fields use the URL keyboard on supported mobile devices.
 
 Chrome integration checks verify playback and WebVTT cue loading from real files served by the test server.
