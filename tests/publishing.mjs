@@ -739,6 +739,7 @@ try {
       await pricing.getByLabel('Regular price', { exact: true }).fill('20');
       await pricing.getByRole('group', { name: 'Features', exact: true }).getByRole('button', { name: 'Add item', exact: true }).click();
       await pricing.getByLabel('Feature', { exact: true }).fill('Books & events');
+      await pricing.locator('label').filter({ hasText: /^Feature icon/ }).locator('select').selectOption('check');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/features');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const featuresWidget = editorPage.getByRole('group', { name: 'Features', exact: true }).last();
@@ -748,7 +749,7 @@ try {
       await editorPage.getByLabel('Image URL (site path or HTTPS)', { exact: true }).last().fill('?media=' + mediaId);
       await editorPage.locator('label').filter({ hasText: /^Link feature image/ }).locator('select').selectOption('yes');
       await editorPage.locator('label').filter({ hasText: /^Open feature link in a new tab/ }).locator('select').selectOption('yes');
-      await editorPage.getByLabel('Feature icon').selectOption('heart');
+      await editorPage.getByLabel('Feature icon').last().selectOption('heart');
       await editorPage.locator('label').filter({ hasText: /^Icon size/ }).locator('select').selectOption('48');
       await editorPage.locator('label').filter({ hasText: /^Icon container/ }).locator('select').selectOption('circle');
       await editorPage.locator('label').filter({ hasText: /^Card alignment/ }).locator('select').selectOption('center');
@@ -786,7 +787,7 @@ try {
       assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
-      assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);
+      assert.match(widgetsMarkup, /<li><div class="widget-icon[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?Books &amp; events<\/li>/);
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
       await editorPage.setViewportSize({ width: 700, height: 800 });

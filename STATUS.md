@@ -20,7 +20,7 @@ Repeated widget items can be reordered with buttons and the moved item retains f
 
 A native Testimonials widget supports editable entries, portraits, names, roles, optional ratings and list or responsive grid layouts. Carousel and detailed style controls remain pending.
 
-Price Table supports repeatable plans and feature lists, regular and sale prices, a featured plan marker, and optional shared Button actions. Feature icons and expanded design controls remain pending.
+Price Table supports repeatable plans and feature lists, decorative built-in feature icons, regular and sale prices, a featured plan marker, and optional shared Button actions. Expanded design controls remain pending.
 
 Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, built-in decorative icons, responsive columns, and three surfaces. Additional design settings remain pending.
 

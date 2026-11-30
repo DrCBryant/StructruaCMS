@@ -257,6 +257,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'featured' => ['type' => 'select', 'label' => 'Featured plan', 'default' => 'no', 'options' => ['no', 'yes']],
             'features' => ['type' => 'repeater', 'label' => 'Features', 'default' => [], 'maxItems' => 25, 'fields' => [
                 'text' => ['type' => 'text', 'label' => 'Feature', 'default' => '', 'maxLength' => 250],
+                'icon' => ['type' => 'select', 'label' => 'Feature icon', 'default' => 'none',
+                    'options' => ['none', 'check', 'globe', 'heart', 'mail', 'phone', 'pin', 'star']],
             ]],
         ] + array_diff_key($buttonFields, ['alignment' => true])],
     ], static function (array $settings) use ($registry): string {
@@ -273,7 +275,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $features = '';
             foreach ($plan['features'] as $feature) {
                 if (trim($feature['text']) !== '') {
-                    $features .= '<li>' . escape($feature['text']) . '</li>';
+                    $icon = $feature['icon'] === 'none' ? '' : $registry->render([
+                        'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $feature['icon'], 'size' => 24],
+                    ]);
+                    $features .= '<li>' . $icon . escape($feature['text']) . '</li>';
                 }
             }
             $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $plan]);

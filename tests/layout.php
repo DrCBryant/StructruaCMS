@@ -131,13 +131,14 @@ check(str_contains($markup, 'A Reader · Volunteer'));
 check(str_contains($markup, '<img src="/portrait.webp"'));
 $pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['plans' => [[
     'name' => 'Library supporter', 'price' => '20', 'sale' => '15', 'currency' => 'USD',
-    'period' => 'per year', 'featured' => 'yes', 'features' => [['text' => 'Books & events']],
+    'period' => 'per year', 'featured' => 'yes', 'features' => [['text' => 'Books & events', 'icon' => 'check']],
     'label' => 'Join', 'destination' => '/join',
 ]]]];
 $markup = $registry->render($pricing);
 check(str_contains($markup, 'widget-price-featured'));
 check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
-check(str_contains($markup, '<li>Books &amp; events</li>'));
+check(str_contains($markup, 'aria-hidden="true"'));
+check(str_contains($markup, 'Books &amp; events</li>'));
 check(str_contains($markup, 'href="/join">Join</a>'));
 $features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
     'columns' => 4, 'tabletColumns' => 3, 'mobileColumns' => 2, 'surface' => 'tinted', 'iconSize' => 48, 'iconContainer' => 'circle', 'alignment' => 'center', 'spacing' => 'spacious', 'items' => [

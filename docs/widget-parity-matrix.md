@@ -26,7 +26,7 @@ The middle columns describe the required functional scope and intended Structura
 | Call to Action | Headline, support text, buttons, backgrounds, borders and responsive alignment and spacing | Button and shared design fields |
 | Features | Repeatable text and links, built-in decorative icons, icon size and container shapes, optional images, responsive columns and surfaces implemented. Detailed design controls pending | Media, icon and repeater controls |
 | Icon | Searchable collections, custom sanitized SVG, size, color, alignment, container design and labeled links | Initial seven-icon inline catalog, size, alignment and accessible optional links; custom icons and detailed controls remain |
-| Price Table | Plans, descriptions, prices and sale prices, billing periods, feature icons, CTA, highlighting and responsive columns | Repeaters, icon fields and buttons |
+| Price Table | Plans, descriptions, prices and sale prices, billing periods, built-in decorative feature icons, CTA and highlighting implemented. Expanded responsive and design controls pending | Repeaters, icon fields and buttons |
 | Testimonials | Attribution, image, text, rating, typography, image shape and list, grid or carousel layout | Media, repeaters and shared carousel |
 | Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
 | Google Maps | Credentials, center, zoom, map type, markers, icons, info, directions, UI and styling | Google Maps and optional OpenStreetMap providers |

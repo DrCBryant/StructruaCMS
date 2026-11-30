@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add decorative icons to Price Table feature items.
+
 - Verify linked Features images through the editor.
 
 - Apply new-tab settings consistently to linked Features images.

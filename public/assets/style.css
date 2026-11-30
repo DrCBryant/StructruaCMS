@@ -95,6 +95,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 @media (max-width: 34rem) { .widget-features-mobile-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .widget-price-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .85rem; }
 .widget-price-plan { display: flex; flex-direction: column; padding: 1rem; border: 1px solid #cdd8d1; border-radius: .35rem; }
+.widget-price-plan li .widget-icon { display: inline-flex; vertical-align: middle; margin-inline-end: .4rem; }
 .widget-price-plan h2 { margin-block: .25rem; }
 .widget-price-featured { border-color: #153d30; background: #e7f1e9; }
 .widget-price-badge { margin-block: 0 .35rem; font-weight: 600; }
