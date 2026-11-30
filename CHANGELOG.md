@@ -26,4 +26,5 @@
 - Add native Tabs with progressive enhancement and keyboard navigation.
 - Add repeatable secondary buttons and stacked actions to Call to Action.
 - Add keyboard-operable reordering of repeater items.
+- Add native Testimonials with repeatable entries, optional photos and ratings.
 - Add an HTTP integration test and document the initial deployment layout.

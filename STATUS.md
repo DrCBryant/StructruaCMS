@@ -18,6 +18,8 @@ Call to Action supports a primary button and up to eight additional buttons, wit
 
 Repeated widget items can be reordered with buttons and the moved item retains focus.
 
+A native Testimonials widget supports editable entries, portraits, names, roles, optional ratings and list or responsive grid layouts. Carousel and detailed style controls remain pending.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

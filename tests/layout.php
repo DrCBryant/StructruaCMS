@@ -121,4 +121,12 @@ check(str_contains($markup, 'widget-image-grid-square'));
 check(substr_count($markup, '<figure') === 2);
 check(str_contains($markup, '<figcaption>Front &amp; garden</figcaption>'));
 check(str_contains($markup, 'href="?page=front"><img src="/one.webp" alt="Front"'));
+$testimonial = ['type' => 'core/testimonials', 'version' => 1, 'attributes' => ['entries' => [
+    ['quote' => '<Great experience>', 'name' => 'A Reader', 'role' => 'Volunteer', 'rating' => 5, 'source' => '/portrait.webp'],
+]]];
+$markup = $registry->render($testimonial);
+check(str_contains($markup, '<blockquote><p class="copy">&lt;Great experience&gt;'));
+check(str_contains($markup, '5 out of 5'));
+check(str_contains($markup, 'A Reader · Volunteer'));
+check(str_contains($markup, '<img src="/portrait.webp"'));
 echo "Layout checks passed.\n";

@@ -40,6 +40,15 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-tabs-vertical:has([role=tablist]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: .75rem; }
 .widget-tabs-vertical [role=tablist]:not([hidden]) { flex-direction: column; align-items: start; }
 @media (max-width: 42rem) { .widget-tabs-vertical:has([role=tablist]) { grid-template-columns: 1fr; } }
+.widget-testimonials { display: grid; gap: 1rem; }
+.widget-testimonials-grid { grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); }
+.widget-testimonial { padding: 1rem; border: 1px solid #cdd8d1; border-radius: .35rem; }
+.widget-testimonial blockquote { margin: 0; }
+.widget-testimonial blockquote p { margin-block-start: 0; }
+.widget-testimonial-credit { display: flex; align-items: center; gap: .65rem; }
+.widget-testimonial-credit .widget-image { flex: 0 0 3rem; margin: 0; }
+.widget-testimonial-credit img { inline-size: 3rem; block-size: 3rem; object-fit: cover; }
+.widget-testimonials-circle .widget-testimonial-credit img { border-radius: 50%; }
 .widget-accordion details { margin-block: .45rem; padding: .55rem .85rem; border-radius: .35rem; }
 .widget-accordion summary { cursor: pointer; font-weight: 600; }
 .widget-accordion details p { margin-block: .5rem; }

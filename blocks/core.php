@@ -214,6 +214,36 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . $buttons . '</div><div>' . $body . '</div></div>';
     }, static fn (array $settings): array => ['./assets/widget-tabs.js']);
 
+    $registry->register('core/testimonials', 'Testimonials', 'Marketing', 1, [
+        'entries' => ['type' => 'repeater', 'label' => 'Testimonials', 'default' => [], 'maxItems' => 24, 'fields' => [
+            'quote' => ['type' => 'textarea', 'label' => 'Testimonial', 'default' => '', 'maxLength' => 4000],
+            'name' => ['type' => 'text', 'label' => 'Author name', 'default' => '', 'maxLength' => 200],
+            'role' => ['type' => 'text', 'label' => 'Role or organization', 'default' => '', 'maxLength' => 200],
+            'rating' => ['type' => 'select', 'label' => 'Rating (0 hides rating)', 'default' => 0, 'options' => range(0, 5)],
+        ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
+        'presentation' => ['type' => 'select', 'label' => 'Presentation', 'default' => 'grid', 'options' => ['grid', 'list']],
+        'portrait' => ['type' => 'select', 'label' => 'Photo shape', 'default' => 'circle', 'options' => ['circle', 'square']],
+    ], static function (array $settings) use ($registry): string {
+        $entries = '';
+        foreach ($settings['entries'] as $entry) {
+            if (trim($entry['quote']) === '') {
+                continue;
+            }
+            $photo = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
+                'source' => $entry['source'], 'alt' => $entry['alt'],
+            ]]);
+            $rating = $entry['rating'] ? '<p class="widget-testimonial-rating">' . $entry['rating'] . ' out of 5</p>' : '';
+            $author = implode(' · ', array_filter([trim($entry['name']), trim($entry['role'])],
+                static fn (string $part): bool => $part !== ''));
+            $credit = $author === '' && $photo === '' ? '' : '<footer class="widget-testimonial-credit">'
+                . $photo . ($author === '' ? '' : '<p>' . escape($author) . '</p>') . '</footer>';
+            $entries .= '<article class="widget-testimonial"><blockquote><p class="copy">' . escape($entry['quote'])
+                . '</p></blockquote>' . $rating . $credit . '</article>';
+        }
+        return $entries === '' ? '' : '<div class="widget-testimonials widget-testimonials-' . $settings['presentation']
+            . ' widget-testimonials-' . $settings['portrait'] . '">' . $entries . '</div>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],
