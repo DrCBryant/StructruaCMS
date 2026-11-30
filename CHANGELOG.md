@@ -31,4 +31,5 @@
 - Add a native, responsive Features widget with repeatable cards.
 - Add opt-in draft autosave for existing page layouts.
 - Add a Social Links widget with safe destinations and accessible network labels.
+- Add an Icon widget with a fixed inline catalog and accessible link behavior.
 - Add an HTTP integration test and document the initial deployment layout.

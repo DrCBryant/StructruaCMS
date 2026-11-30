@@ -171,4 +171,21 @@ try {
     throw new RuntimeException('Accepted an unsafe social profile URL.');
 } catch (DomainException) {
 }
+$icon = ['type' => 'core/icon', 'version' => 1, 'attributes' => [
+    'icon' => 'mail', 'label' => 'Email our team', 'destination' => '/contact', 'size' => 48, 'alignment' => 'end',
+]];
+$markup = $registry->render($icon);
+check(str_contains($markup, 'widget-icon-align-end'));
+check(str_contains($markup, 'href="/contact" aria-label="Email our team"'));
+check(str_contains($markup, 'width="48" height="48"'));
+check(str_contains($markup, 'aria-label="Email our team"'));
+$icon['attributes']['label'] = '';
+$icon['attributes']['destination'] = '';
+check(str_contains($registry->render($icon), 'aria-hidden="true"'));
+$icon['attributes']['icon'] = 'remote-svg';
+try {
+    $registry->render($icon);
+    throw new RuntimeException('Accepted an icon outside the built-in catalog.');
+} catch (DomainException) {
+}
 echo "Layout checks passed.\n";

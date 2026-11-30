@@ -53,6 +53,10 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-social-links-filled a { background: #153d30; color: white; }
 .widget-social-links-outline a { border: 1px solid currentColor; }
 .widget-social-links-text a { padding-inline: .25rem; text-decoration: underline; }
+.widget-icon { display: flex; align-items: center; }
+.widget-icon-align-center { justify-content: center; }
+.widget-icon-align-end { justify-content: end; }
+.widget-icon svg { display: block; }
 .widget-features-outlined .widget-feature { border: 1px solid #cdd8d1; padding: 1rem; border-radius: .35rem; }
 .widget-features-tinted .widget-feature { background: #e7f1e9; color: #182821; padding: 1rem; border-radius: .35rem; }
 @media (max-width: 48rem) {

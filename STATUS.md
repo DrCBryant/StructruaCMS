@@ -26,6 +26,8 @@ Features supports repeatable cards with titles, descriptions, destination links,
 
 Social Links supports up to 16 validated profiles across ten network choices, optional accessible labels, safe new-tab behavior, alignment, and filled, outlined, or text styles. Brand icon assets and detailed per-network styling remain pending.
 
+Icon provides seven built-in line symbols, decorative or labeled accessibility, optional safe links, four sizes, and alignment. User supplied SVG and custom icon libraries remain pending.
+
 Existing pages offer opt-in, debounced layout autosave. It saves a private revision, leaves page metadata alone, and rejects stale versions.
 
 ## Outstanding

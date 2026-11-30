@@ -103,6 +103,14 @@ try {
   assert.equal(socialSaved.status, 303);
   const socialPublic = await request('index.php?page=social-profiles');
   assert.match(socialPublic.body, /aria-label="Follow the studio" target="_blank" rel="noopener noreferrer">Instagram<\/a>/);
+  const iconLayout = JSON.stringify({ rows: [{ id: 'icon-row', columns: [{ id: 'icon-column', width: 100, blocks: [{
+    id: 'icon-widget', type: 'core/icon', version: 1, attributes: { icon: 'heart', label: 'Our mission', destination: '/mission', size: 48, alignment: 'center' },
+  }] }] }] });
+  const iconPage = await request(admin, { version: '0', title: 'Icon catalog', slug: 'icon-catalog', body: '', parent: '',
+    position: '0', navigationVisible: 'yes', seoTitle: '', seoDescription: '', layout: iconLayout, action: 'publish' });
+  assert.equal(iconPage.status, 303);
+  assert.match((await request('index.php?page=icon-catalog')).body,
+    /href="\/mission" aria-label="Our mission"><svg[^>]+width="48"[^>]+role="img" aria-label="Our mission"/);
   const mediaRoute = 'index.php?route=media';
   assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
   assert.match((await request(mediaRoute)).body, /Upload image/);

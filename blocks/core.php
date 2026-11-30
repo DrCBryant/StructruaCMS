@@ -342,6 +342,36 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ' widget-social-links-' . $settings['style'] . '" aria-label="Social media">' . $links . '</nav>';
     });
 
+    $iconCatalog = [
+        'check' => ['Check', 'M20 6 9 17l-5-5'],
+        'globe' => ['Globe', 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20ZM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20'],
+        'heart' => ['Heart', 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z'],
+        'mail' => ['Email', 'M4 5h16v14H4zM4 6l8 7 8-7'],
+        'phone' => ['Phone', 'M6 2h12v20H6zM10 18h4'],
+        'pin' => ['Location', 'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Zm-5 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'],
+        'star' => ['Star', 'm12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8-6.2-3.3-6.2 3.3 1.2-6.8-5-4.9 6.9-1L12 2Z'],
+    ];
+    $registry->register('core/icon', 'Icon', 'Design', 1, [
+        'icon' => ['type' => 'select', 'label' => 'Icon', 'default' => 'check', 'options' => array_keys($iconCatalog)],
+        'label' => ['type' => 'text', 'label' => 'Accessible label (blank for decorative)', 'default' => '', 'maxLength' => 200],
+        'destination' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+        'size' => ['type' => 'select', 'label' => 'Icon size', 'default' => 32, 'options' => [24, 32, 48, 64]],
+        'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']],
+    ], static function (array $settings) use ($iconCatalog): string {
+        [$title, $path] = $iconCatalog[$settings['icon']];
+        $name = $settings['label'] === '' ? $title : $settings['label'];
+        $accessible = $settings['label'] === '' && $settings['destination'] === ''
+            ? ' aria-hidden="true"' : ' role="img" aria-label="' . escape($name) . '"';
+        $icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' . $settings['size']
+            . '" height="' . $settings['size'] . '" fill="none" stroke="currentColor" stroke-width="1.8"'
+            . ' stroke-linecap="round" stroke-linejoin="round" focusable="false"' . $accessible . '><path d="'
+            . escape($path) . '"></path></svg>';
+        if ($settings['destination'] !== '') {
+            $icon = '<a href="' . escape($settings['destination']) . '" aria-label="' . escape($name) . '">' . $icon . '</a>';
+        }
+        return '<div class="widget-icon widget-icon-align-' . $settings['alignment'] . '">' . $icon . '</div>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

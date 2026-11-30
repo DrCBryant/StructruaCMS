@@ -25,7 +25,7 @@ The middle columns describe the required functional scope and intended Structura
 | Tabs | Panel labels and content, initial selection, orientation, responsive styles and keyboard focus | Rich text or nested layout and tabs controller |
 | Call to Action | Headline, support text, buttons, backgrounds, borders and responsive alignment and spacing | Button and shared design fields |
 | Features | Repeatable text and links, icon or image, icon container settings, spacing, typography and responsive grid | Media, icon and repeater controls |
-| Icon | Searchable collections, custom sanitized SVG, size, color, alignment, container design and labeled links | Icon catalog, sanitizer and link fields |
+| Icon | Searchable collections, custom sanitized SVG, size, color, alignment, container design and labeled links | Initial seven-icon inline catalog, size, alignment and accessible optional links; custom icons and detailed controls remain |
 | Price Table | Plans, descriptions, prices and sale prices, billing periods, feature icons, CTA, highlighting and responsive columns | Repeaters, icon fields and buttons |
 | Testimonials | Attribution, image, text, rating, typography, image shape and list, grid or carousel layout | Media, repeaters and shared carousel |
 | Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
