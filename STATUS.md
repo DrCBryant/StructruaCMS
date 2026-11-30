@@ -28,6 +28,8 @@ Features icons support shared size and plain, circular or square containers.
 
 Features cards support shared content alignment and compact, normal or spacious gaps.
 
+Features card titles support heading levels 2 through 6, with level 2 retained for existing layouts.
+
 Features supports tablet and mobile column settings, with automatic tablet columns preserving the earlier default.
 
 Chrome verifies the selected tablet and mobile column counts on the published page.

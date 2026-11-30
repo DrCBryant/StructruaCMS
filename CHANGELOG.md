@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add semantic heading level settings to Features cards.
+
 - Verify responsive Features columns in the editor and browser.
 
 - Add tablet and mobile column controls to Features cards.

@@ -149,10 +149,18 @@ $features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
 $markup = $registry->render($features);
 check(substr_count($markup, '<article') === 1);
 check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
-check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
+check(str_contains($markup, '<h2 class="widget-feature-heading"><a href="?page=explore">Explore</a></h2>'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
 check(str_contains($markup, 'widget-image-align-center'));
+$features['attributes']['headingLevel'] = 3;
+check(str_contains($registry->render($features), '<h3 class="widget-feature-heading">'));
+$features['attributes']['headingLevel'] = 7;
+try {
+    $registry->render($features);
+    throw new RuntimeException('Accepted an invalid feature heading level.');
+} catch (DomainException) {
+}
 check(str_contains($markup, 'aria-hidden="true"'));
 check(str_contains($markup, 'widget-feature-icon-circle'));
 check(str_contains($markup, 'widget-features-align-center widget-features-spacing-spacious'));

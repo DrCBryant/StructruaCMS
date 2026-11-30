@@ -63,7 +63,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-features-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .widget-features-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .widget-features-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.widget-feature h2 { margin-block: .5rem; }
+.widget-feature-heading { margin-block: .5rem; }
 .widget-feature .widget-image { margin: 0; }
 .widget-features-align-center .widget-feature .widget-image { margin-inline: auto; }
 .widget-features-align-end .widget-feature .widget-image { margin-inline-start: auto; }

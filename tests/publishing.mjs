@@ -384,7 +384,7 @@ try {
   assert.match(builtPublic.body, /First &lt;answer&gt;/);
   assert.match(builtPublic.body, /<blockquote><p class="copy">Great library/);
   assert.match(builtPublic.body, /4 out of 5/);
-  assert.match(builtPublic.body, /<h2><a href="\?page=about">Browse the catalog<\/a><\/h2>/);
+  assert.match(builtPublic.body, /<h2 class="widget-feature-heading"><a href="\?page=about">Browse the catalog<\/a><\/h2>/);
   assert.match(builtPublic.body, /widget-feature[\s\S]*?<svg[^>]*aria-hidden="true"/);
   assert.match(builtPublic.body, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
   assert.match(builtPublic.body, /widget-features-align-center widget-features-spacing-spacious/);
@@ -771,7 +771,7 @@ try {
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
-      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h2>Community<\/h2>/);
+      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h2 class="widget-feature-heading">Community<\/h2>/);
       assert.match(widgetsMarkup, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
       assert.match(widgetsMarkup, /widget-features-align-center widget-features-spacing-spacious/);
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));

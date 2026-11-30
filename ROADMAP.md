@@ -10,6 +10,8 @@ Features icon presentation supports size and container shape.
 
 Features card layout supports alignment and spacing controls.
 
+Features card headings support configurable semantic levels.
+
 Features columns can be configured separately for tablet and mobile.
 
 Video Player supports multiple site-hosted source formats.

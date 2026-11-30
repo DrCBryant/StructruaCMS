@@ -304,6 +304,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'iconContainer' => ['type' => 'select', 'label' => 'Icon container', 'default' => 'plain', 'options' => ['plain', 'circle', 'square']],
         'alignment' => ['type' => 'select', 'label' => 'Card alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']],
         'spacing' => ['type' => 'select', 'label' => 'Card spacing', 'default' => 'normal', 'options' => ['compact', 'normal', 'spacious']],
+        'headingLevel' => ['type' => 'select', 'label' => 'Feature heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],
     ], static function (array $settings) use ($registry): string {
         $cards = '';
         foreach ($settings['items'] as $item) {
@@ -325,7 +326,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 $icon = '<div class="widget-feature-icon widget-feature-icon-' . $settings['iconContainer'] . '">' . $icon . '</div>';
             }
             $description = $item['description'] === '' ? '' : '<p class="copy">' . escape($item['description']) . '</p>';
-            $cards .= '<article class="widget-feature">' . $icon . $image . '<h2>' . $title . '</h2>' . $description . '</article>';
+            $level = $settings['headingLevel'];
+            $cards .= '<article class="widget-feature">' . $icon . $image . '<h' . $level . ' class="widget-feature-heading">'
+                . $title . '</h' . $level . '>' . $description . '</article>';
         }
         return $cards === '' ? '' : '<div class="widget-features widget-features-' . $settings['columns']
             . ' widget-features-' . $settings['surface'] . ' widget-features-align-' . $settings['alignment']
