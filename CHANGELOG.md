@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add collection entry unpublishing and confirmed deletion.
+
 - Verify collection draft isolation, stale edits and backup restoration.
 
 - Add initial collection creation, draft entry editing and public publication.

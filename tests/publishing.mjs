@@ -120,6 +120,12 @@ try {
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '1', title: 'Stale', body: 'Stale' })).status, 422);
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.doesNotMatch((await request(entryUrl)).body, /Private update/);
+  assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '1' })).status, 422);
+  assert.equal((await request(newsAdmin, { action: 'delete-entry', id: newsEntryId, version: '2' })).status, 422);
+  assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '2' })).status, 303);
+  assert.equal((await request(entryUrl)).status, 404);
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '3', title: 'Published story', body: 'Public content' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'save-entry', id: newsEntryId, version: '4', title: 'Edited draft', body: 'Private update' })).status, 303);
   assert.match(editor.body, /New page/);
   assert.match(editor.body, /Page template <select name="template">/);
   const templateForm = { title: 'Campaign', slug: 'campaign', action: 'publish', version: '0' };
@@ -974,7 +980,7 @@ try {
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
-  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '2', title: 'Changed after backup', body: 'Later content' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '5', title: 'Changed after backup', body: 'Later content' })).status, 303);
   assert.ok(backupBytes.length > 100);
   const changedTar = gunzipSync(backupBytes);
   const siteTitle = changedTar.indexOf(Buffer.from('Test Site'));

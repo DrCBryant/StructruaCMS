@@ -22,6 +22,22 @@ if ($post) {
                 ++$entry['version'];
                 $collections[$slug]['entries'][$id] = $entry;
                 ++$collections[$slug]['version'];
+            } elseif (in_array($action, ['unpublish-entry', 'delete-entry'], true) && isset($collections[$slug])) {
+                $id = field($_POST, 'id');
+                $entry = $collections[$slug]['entries'][$id] ?? null;
+                if ($entry === null || (string) $entry['version'] !== field($_POST, 'version')) {
+                    throw new DomainException('Entry changed. Reload and try again.');
+                }
+                if ($action === 'delete-entry') {
+                    if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm permanent deletion first.');
+                    unset($collections[$slug]['entries'][$id]);
+                } else {
+                    if ($entry['published'] === null) throw new DomainException('Entry is already unpublished.');
+                    $entry['published'] = null;
+                    ++$entry['version'];
+                    $collections[$slug]['entries'][$id] = $entry;
+                }
+                ++$collections[$slug]['version'];
             } else {
                 throw new DomainException('Choose a valid collection action.');
             }

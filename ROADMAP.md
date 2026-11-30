@@ -2,7 +2,7 @@
 
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
-Collections have an initial authenticated create, draft, publish and public listing workflow. Configurable schemas, deletion, templates, taxonomies, relationships, search and migration to scalable separate documents remain pending.
+Collections have an initial authenticated create, draft, publish, unpublish, confirmed entry deletion and public listing workflow. Configurable schemas, collection deletion, templates, taxonomies, relationships, search and migration to scalable separate documents remain pending.
 
 Page Search is available as an insertable widget using the published page search workflow. Search covers rendered widget text and paginates results. Collection search remains pending.
 

@@ -15,6 +15,10 @@
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
 <span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
+<form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
+<?php if ($entry['published'] !== null): ?><button name="action" value="unpublish-entry">Unpublish</button><?php endif; ?>
+<label><input type="checkbox" name="confirm" value="yes"> Confirm permanent deletion</label>
+<button name="action" value="delete-entry">Delete entry</button></form>
 <?php endforeach; ?>
 <h3>New entry</h3><form method="post"><?= token() ?><input type="hidden" name="version" value="0">
 <label>Entry title <input name="title" maxlength="200" required></label><label>Entry content <textarea name="body" maxlength="100000"></textarea></label>
