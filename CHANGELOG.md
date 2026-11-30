@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify browser fallback to an alternate video source.
+
 - Add alternate site-hosted video sources with validated formats.
 
 - Verify loaded video aspect ratio dimensions at desktop and mobile sizes.

@@ -536,6 +536,20 @@ try {
         await writeFile(join(fixtureDir, 'tour.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nCampus tour\n');
         const playbackLayout = film.layout.replace('/films/tour.mp4', fixturePath + '/tour.webm')
           .replace('/films/tour.vtt', fixturePath + '/tour.vtt');
+        const fallbackLayout = JSON.parse(playbackLayout);
+        const fallbackVideo = fallbackLayout.rows[0].columns[0].blocks[0].attributes;
+        fallbackVideo.source = fixturePath + '/missing.mp4';
+        fallbackVideo.sources = [{ path: fixturePath + '/tour.webm', mime: 'video/webm' }];
+        assert.equal((await request(admin, { ...film, slug: 'video-fallback', layout: JSON.stringify(fallbackLayout) })).status, 303);
+        await editorPage.goto(new URL('index.php?page=video-fallback', base).href);
+        await editorPage.locator('video').evaluate(video => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+        await editorPage.waitForFunction(() => {
+          const video = document.querySelector('video');
+          return video.currentSrc.endsWith('/tour.webm') && video.currentTime > 0.2;
+        }, null, { timeout: 5000 });
         assert.equal((await request(admin, { ...film, slug: 'video-playback', layout: playbackLayout })).status, 303);
         await editorPage.goto(new URL('index.php?page=video-playback', base).href);
         await editorPage.locator('video').evaluate(video => {
