@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify additional video caption tracks in the editor and Chrome.
+
 - Add additional language tracks to Video Player captions.
 
 - Verify alternate video source editing and publication in Chrome.

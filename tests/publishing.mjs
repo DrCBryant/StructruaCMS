@@ -536,8 +536,20 @@ try {
         // Generated with ffmpeg -f lavfi -i color=c=green:s=32x32:r=12:d=1 -c:v libvpx -an playback.webm.
         await writeFile(join(fixtureDir, 'tour.webm'), await readFile(new URL('./fixtures/playback.webm', import.meta.url)));
         await writeFile(join(fixtureDir, 'tour.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nCampus tour\n');
+        await writeFile(join(fixtureDir, 'spanish.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nVisita\n');
         const playbackLayout = film.layout.replace('/films/tour.mp4', fixturePath + '/tour.webm')
           .replace('/films/tour.vtt', fixturePath + '/tour.vtt');
+        const multilingualLayout = JSON.parse(playbackLayout);
+        multilingualLayout.rows[0].columns[0].blocks[0].attributes.captionTracks = [
+          { path: fixturePath + '/spanish.vtt', language: 'es' },
+        ];
+        assert.equal((await request(admin, { ...film, slug: 'video-captions', layout: JSON.stringify(multilingualLayout) })).status, 303);
+        await editorPage.goto(new URL('index.php?page=video-captions', base).href);
+        await editorPage.locator('video').evaluate(video => { video.textTracks[1].mode = 'showing'; });
+        await editorPage.waitForFunction(() => {
+          const track = document.querySelector('video').textTracks[1];
+          return track.label === 'Spanish' && track.cues?.[0]?.text === 'Visita';
+        }, null, { timeout: 5000 });
         const fallbackLayout = JSON.parse(playbackLayout);
         const fallbackVideo = fallbackLayout.rows[0].columns[0].blocks[0].attributes;
         fallbackVideo.source = fixturePath + '/missing.mp4';
@@ -606,8 +618,10 @@ try {
           await autoplayContext.close();
         }
       } finally {
+        await editorPage.goto('about:blank');
         await rm(join(fixtureDir, 'tour.webm'), { force: true });
         await rm(join(fixtureDir, 'tour.vtt'), { force: true });
+        await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
       await editorPage.goto(new URL('index.php?page=builder', base).href);
@@ -706,6 +720,10 @@ try {
       await alternateSources.getByRole('button', { name: 'Add item', exact: true }).click();
       await alternateSources.getByLabel('Video file path', { exact: true }).fill('/films/tour.webm');
       await videoWidget.getByRole('group', { name: 'Additional video sources' }).locator('select').selectOption('video/webm');
+      const captionTracks = videoWidget.getByRole('group', { name: 'Additional caption tracks' });
+      await captionTracks.getByRole('button', { name: 'Add item', exact: true }).click();
+      await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('WebVTT captions path', { exact: true }).fill('/films/spanish.vtt');
+      await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).locator('select').selectOption('es');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -713,6 +731,7 @@ try {
       const widgetsMarkup = (await request(publishedWidgets)).body;
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
+      assert.ok(widgetsMarkup.includes('<track kind="captions" src="/films/spanish.vtt" srclang="es" label="Spanish">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);
