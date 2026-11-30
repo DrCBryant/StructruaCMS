@@ -735,6 +735,12 @@ try {
       await pricing.getByLabel('Regular price', { exact: true }).fill('20');
       await pricing.getByRole('group', { name: 'Features', exact: true }).getByRole('button', { name: 'Add item', exact: true }).click();
       await pricing.getByLabel('Feature', { exact: true }).fill('Books & events');
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/features');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const featuresWidget = editorPage.getByRole('group', { name: 'Features', exact: true }).last();
+      await featuresWidget.getByRole('button', { name: 'Add item', exact: true }).click();
+      await editorPage.getByLabel('Feature title').fill('Community');
+      await editorPage.getByLabel('Feature icon').selectOption('heart');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
@@ -756,6 +762,7 @@ try {
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
+      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h2>Community<\/h2>/);
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
       assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
