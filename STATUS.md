@@ -44,7 +44,7 @@ Video Player also supports muted autoplay and configurable preload. Autoplay alw
 
 Video Player can use its natural aspect ratio or a responsive 16:9, 4:3 or square frame.
 
-Chrome verifies a square video frame after media metadata loads at desktop and mobile viewport widths.
+Chrome verifies square, 16:9 and 4:3 video frames after media metadata loads. The square frame is also checked at a mobile viewport width.
 
 Caption tracks expose their language as a readable label in browser playback controls.
 

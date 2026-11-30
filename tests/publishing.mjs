@@ -556,6 +556,17 @@ try {
         const mobileSquare = await editorPage.locator('video').boundingBox();
         assert.ok(Math.abs(mobileSquare.width / mobileSquare.height - 1) < 0.02);
         await editorPage.setViewportSize({ width: 1280, height: 2000 });
+        for (const [slug, ratio, expected] of [['wide-playback', '16:9', 16 / 9], ['standard-playback', '4:3', 4 / 3]]) {
+          const ratioLayout = playbackLayout.replace('"loop":"yes"', '"loop":"yes","aspectRatio":"' + ratio + '"');
+          assert.equal((await request(admin, { ...film, slug, layout: ratioLayout })).status, 303);
+          await editorPage.goto(new URL('index.php?page=' + slug, base).href);
+          await editorPage.locator('video').evaluate(video => new Promise(resolve => {
+            if (video.readyState >= 1) resolve();
+            else video.addEventListener('loadedmetadata', resolve, { once: true });
+          }));
+          const dimensions = await editorPage.locator('video').boundingBox();
+          assert.ok(Math.abs(dimensions.width / dimensions.height - expected) < 0.02, ratio);
+        }
         const autoPlayback = playbackLayout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes"');
         assert.equal((await request(admin, { ...film, slug: 'video-autoplay-check', layout: autoPlayback })).status, 303);
         const autoplayContext = await browser.newContext();
