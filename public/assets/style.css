@@ -191,6 +191,15 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-image-grid-landscape img { aspect-ratio: 16 / 9; }
 @media (max-width: 42rem) { .widget-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 28rem) { .widget-image-grid { grid-template-columns: minmax(0, 1fr); } }
+.widget-masonry { --masonry-gap: 1rem; column-count: 3; column-gap: var(--masonry-gap); }
+.widget-masonry-2 { column-count: 2; }
+.widget-masonry-4 { column-count: 4; }
+.widget-masonry-compact { --masonry-gap: .5rem; }
+.widget-masonry-wide { --masonry-gap: 1.5rem; }
+.widget-masonry .widget-image { display: inline-block; inline-size: 100%; margin: 0 0 var(--masonry-gap); break-inside: avoid; }
+.widget-masonry .widget-image img { inline-size: 100%; }
+@media (max-width: 42rem) { .widget-masonry { column-count: 2; } }
+@media (max-width: 28rem) { .widget-masonry { column-count: 1; } }
 .media-thumbnail { display: block; max-inline-size: min(100%, 12rem); max-block-size: 9rem; object-fit: contain; }
 .image-lightbox { max-inline-size: min(92vw, 72rem); max-block-size: 92vh; color: #182821; border: 0; border-radius: .35rem; }
 .image-lightbox::backdrop { background: rgb(0 0 0 / .75); }

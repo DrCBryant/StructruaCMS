@@ -506,6 +506,22 @@ try {
   assert.match((await request('index.php?page=builder')).body, /Heading edited in the builder/);
   assert.equal((await request(widgets, { action: 'enable', widget: 'core/heading' })).status, 303);
   assert.doesNotMatch((await request(admin)).body, /&quot;disabled&quot;:true/);
+  const masonryLayout = JSON.stringify({ rows: [{ id: 'masonry-row', columns: [{ id: 'masonry-column', width: 100, blocks: [
+    { id: 'masonry', type: 'core/masonry', version: 1, attributes: { columns: 4, spacing: 'wide', images: [
+      { source: '?media=' + mediaId, alt: 'Masonry image', caption: 'Collection & archive', lightbox: 'on' },
+      { source: '?media=' + mediaId, alt: 'Second image', destination: '/archive' },
+    ] } },
+  ] }] }] });
+  const masonryForm = { title: 'Masonry page', slug: 'masonry-page', version: '0', layout: masonryLayout, action: 'publish' };
+  assert.equal((await request(admin, masonryForm, true)).status, 403);
+  const masonryPage = await request(admin, masonryForm);
+  assert.equal(masonryPage.status, 303);
+  const masonryPublic = (await request('index.php?page=masonry-page')).body;
+  assert.match(masonryPublic, /widget-masonry-4 widget-masonry-wide/);
+  assert.match(masonryPublic, /Collection &amp; archive/);
+  assert.match(masonryPublic, /data-image-lightbox/);
+  assert.match(masonryPublic, /image-lightbox\.js/);
+  assert.match((await request(masonryPage.location)).body, /Simple Masonry Layout/);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -743,6 +759,22 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL('index.php?page=masonry-page', base).href);
+      const masonry = editorPage.locator('.widget-masonry');
+      assert.equal(await masonry.locator('figure').count(), 2);
+      assert.equal(await masonry.evaluate(node => getComputedStyle(node).columnCount), '4');
+      await editorPage.setViewportSize({ width: 560, height: 800 });
+      assert.equal(await masonry.evaluate(node => getComputedStyle(node).columnCount), '2');
+      await editorPage.setViewportSize({ width: 375, height: 800 });
+      assert.equal(await masonry.evaluate(node => getComputedStyle(node).columnCount), '1');
+      await masonry.getByRole('link', { name: 'Enlarge: Masonry image' }).click();
+      await editorPage.getByRole('dialog', { name: 'Full-size image' }).getByRole('img', { name: 'Masonry image' }).waitFor();
+      await editorPage.keyboard.press('Escape');
+      await editorPage.setViewportSize({ width: 1280, height: 2000 });
+      await editorPage.goto(new URL(masonryPage.location, base).href);
+      const masonryEditor = editorPage.getByRole('group', { name: 'Simple Masonry Layout', exact: true });
+      assert.equal(await masonryEditor.getByLabel('Desktop columns').inputValue(), '4');
+      assert.equal(await masonryEditor.getByLabel('Caption').first().inputValue(), 'Collection & archive');
       await editorPage.goto(new URL('index.php?page=builder', base).href);
       const secondSummary = editorPage.getByText('Second question', { exact: true });
       await secondSummary.focus();

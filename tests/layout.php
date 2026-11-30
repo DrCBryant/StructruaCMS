@@ -127,6 +127,22 @@ check(str_contains($markup, 'widget-image-grid-square'));
 check(substr_count($markup, '<figure') === 2);
 check(str_contains($markup, '<figcaption>Front &amp; garden</figcaption>'));
 check(str_contains($markup, 'href="?page=front"><img src="/one.webp" alt="Front"'));
+$masonry = ['type' => 'core/masonry', 'version' => 1, 'attributes' => [
+    'columns' => 4, 'spacing' => 'wide', 'images' => [
+        ['source' => '/first.webp', 'alt' => 'First', 'caption' => '<First>'],
+        ['source' => '/second.webp', 'alt' => 'Second', 'lightbox' => 'on'],
+    ],
+]];
+$markup = $registry->render($masonry);
+check(str_contains($markup, 'widget-masonry-4 widget-masonry-wide'));
+check(str_contains($markup, '&lt;First&gt;'));
+check(str_contains($markup, 'data-image-lightbox'));
+$masonry['attributes']['images'][0]['source'] = 'javascript:alert(1)';
+try {
+    $registry->render($masonry);
+    throw new RuntimeException('Accepted an invalid masonry image source.');
+} catch (DomainException) {
+}
 $testimonial = ['type' => 'core/testimonials', 'version' => 1, 'attributes' => ['entries' => [
     ['quote' => '<Great experience>', 'name' => 'A Reader', 'role' => 'Volunteer', 'rating' => 5, 'source' => '/portrait.webp'],
 ]]];

@@ -17,7 +17,7 @@ The middle columns describe the required functional scope and intended Structura
 | Image Slider | Images and video frames, captions, links, overlays, arrows, dots, navigation gestures, transitions and playback | Shared slider, media and reduced-motion handling |
 | Hero Image | Image, color, gradient or video backgrounds, overlays, headlines, rich text, buttons, responsive dimensions, parallax and transitions | Shared slider, media and rich text |
 | Layout Slider | Independently edited layouts per slide, backgrounds, arrows, dots, playback and transitions | Shared slider and nested layout |
-| Simple Masonry Layout | Repeatable images, row and column spans, fitting, captions, links, responsive columns and lightbox | Media, grid and lightbox |
+| Simple Masonry Layout | Repeatable images, captions, links, responsive natural-height columns and lightbox implemented. Row and column spans, additional fitting and design options remain pending | Media and lightbox |
 | Anything Carousel | Nested layouts, visible and advance counts, responsive breakpoints, spacing, arrows, looping, autoplay and touch | Shared carousel and nested layout |
 | Video Player | Site-hosted playback, posters, captions, playback settings and aspect ratios implemented. Uploads and external embeds pending | Native video, media, YouTube and Vimeo adapters |
 | Lottie Player | Local or external animation, speed, direction, loop, hover and viewport triggers, sizing and static fallback | Validated animation sources, player and reduced-motion handling |

@@ -1,5 +1,8 @@
 # Roadmap
 
+Simple Masonry Layout supports responsive image columns, links, captions and lightbox. Per-item spans and detailed controls remain pending.
+
+
 Widget favorites and an inserter favorites filter are implemented.
 
 

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an initial Simple Masonry Layout widget with media links, captions and lightbox support.
+
+
 - Add persistent widget favorites and a favorites filter in the layout editor.
 
 

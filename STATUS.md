@@ -1,5 +1,8 @@
 # Status
 
+Simple Masonry Layout displays images at natural proportions in responsive columns, with captions, links and lightbox support. Per-item spans and further design controls remain pending.
+
+
 Widget favorites can be managed in the dashboard and filtered in the inserter; backups include them.
 
 

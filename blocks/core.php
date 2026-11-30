@@ -168,6 +168,22 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
+    $registry->register('core/masonry', 'Simple Masonry Layout', 'Images', 1, [
+        'images' => ['type' => 'repeater', 'label' => 'Images', 'default' => [], 'maxItems' => 32,
+            'fields' => $imageFields],
+        'columns' => ['type' => 'select', 'label' => 'Desktop columns', 'default' => 3, 'options' => [2, 3, 4]],
+        'spacing' => ['type' => 'select', 'label' => 'Spacing', 'default' => 'regular',
+            'options' => ['compact', 'regular', 'wide']],
+    ], static function (array $settings) use ($registry): string {
+        $items = '';
+        foreach ($settings['images'] as $image) {
+            $items .= $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
+        }
+        return $items === '' ? '' : '<div class="widget-masonry widget-masonry-' . $settings['columns']
+            . ' widget-masonry-' . $settings['spacing'] . '">' . $items . '</div>';
+    }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
+        ? [] : [$lightboxScript]);
+
     $registry->register('core/accordion', 'Accordion', 'Interactive', 1, [
         'panels' => ['type' => 'repeater', 'label' => 'Panels', 'default' => [], 'maxItems' => 30, 'fields' => [
             'heading' => ['type' => 'text', 'label' => 'Panel heading', 'default' => '', 'maxLength' => 200],
