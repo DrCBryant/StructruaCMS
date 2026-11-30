@@ -35,7 +35,7 @@ The middle columns describe the required functional scope and intended Structura
 | Recent Posts | Collection, counts, filtering and sort, images, excerpts, dates and responsive layouts | Collections and query builder |
 | Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Sorting, media, autoplay and responsive item counts remain pending | Collections and shared carousel |
 | Author Box | Entry author binding, avatar, biography, role, website, profiles, alignment and design | Author profiles and collection context |
-| Taxonomy | Collection and taxonomy, hierarchical terms, labels, counts, descriptions, links, filtering, layout and typography | Taxonomies and archive routing |
+| Taxonomy | Initial collection-local categories and published category archives are available. A taxonomy widget, hierarchical terms, counts, descriptions and styling remain pending | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
 | Post Content (Page Builder) | Render current collection entry content inside a template | Collection context and rendering |
 | Post Loop (Page Builder) | Query collection entries and render configurable templates | Collection queries and templates |

@@ -15,3 +15,8 @@ This is a compatibility migration, not a scalable query engine: reads load all c
 ## Additive text fields
 
 Collections may add up to 20 optional short or long text fields using stable keys. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Existing fields cannot yet be renamed, changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
+
+
+## Initial categories
+
+Use additive collection-local categories with stable slugs, stored in collection metadata; entry snapshots reference at most 20 category slugs. A category definition is available to the collection, while assignment belongs to each draft, published snapshot and revision. Archives filter only published snapshots. Form schema counts reject stale category choices while additions are the only supported schema change. Moving to editable or removable terms requires a monotonic schema version and explicit handling of references in drafts, published entries and revisions. Hierarchy, tags and multiple named taxonomies remain separate requirements.

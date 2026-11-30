@@ -28,6 +28,15 @@ final class Collections
                     throw new DomainException('Invalid collection field.');
                 }
             }
+            $categories = $collection['categories'] ?? [];
+            if (!is_array($categories) || count($categories) > 100) throw new DomainException('Invalid collection categories.');
+            foreach ($categories as $key => $label) {
+                if (!is_string($key) || !preg_match('/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/', $key)
+                    || strlen($key) > 64 || !is_string($label) || trim($label) === ''
+                    || strlen($label) > 200 || preg_match('//u', $label) !== 1) {
+                    throw new DomainException('Invalid collection category.');
+                }
+            }
             foreach ($collection['entries'] as $id => $entry) {
                 if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($entry)
                     || !is_int($entry['version'] ?? null) || $entry['version'] < 1
@@ -47,6 +56,17 @@ final class Collections
                         || !is_string($snapshot['body'] ?? null) || strlen($snapshot['body']) > 100000
                         || preg_match('//u', $snapshot['title'] . $snapshot['body']) !== 1) {
                         throw new DomainException('Invalid collection entry content.');
+                    }
+                    $assigned = $snapshot['categories'] ?? [];
+                    if (!is_array($assigned) || !array_is_list($assigned) || count($assigned) > 20) {
+                        throw new DomainException('Invalid entry categories.');
+                    }
+                    $seen = [];
+                    foreach ($assigned as $key) {
+                        if (!is_string($key) || !isset($categories[$key]) || isset($seen[$key])) {
+                            throw new DomainException('Invalid entry category.');
+                        }
+                        $seen[$key] = true;
                     }
                     $values = $snapshot['fields'] ?? [];
                     if (!is_array($values) || count($values) > count($fields)) throw new DomainException('Invalid collection field values.');

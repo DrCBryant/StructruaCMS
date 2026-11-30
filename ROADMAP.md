@@ -1,5 +1,8 @@
 # Roadmap
 
+Collections have initial category definitions, entry assignments and published category archives. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
+
+
 Collections support additive optional short and long text fields. Field editing, removal, additional types and relationships remain pending.
 
 
@@ -32,7 +35,7 @@ Numeric collection slugs work through the collection lifecycle.
 
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
-Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Additional field types, templates, taxonomies, relationships and scalable incremental storage remain pending.
+Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Additional field types, templates, advanced taxonomies, relationships and scalable incremental storage remain pending.
 
 Collection entries have an authenticated saved-draft preview.
 

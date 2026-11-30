@@ -1,5 +1,8 @@
 # Status
 
+Collections support additive, collection-local categories. Draft and published assignments remain separate, revisions restore assignments, and public category archives list published entries. Category editing, deletion, hierarchy, tags and multiple taxonomies remain pending.
+
+
 Collections support additive optional short and long text fields with stale-schema checks, draft and published snapshots, revisions, preview, search and backup validation. Field editing, removal and additional types remain pending.
 
 

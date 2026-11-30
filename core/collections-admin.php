@@ -33,6 +33,17 @@ if ($post) {
                 if (isset($collections[$slug]['fields'][$key])) throw new DomainException('Field key already exists.');
                 $collections[$slug]['fields'][$key] = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => field($_POST, 'fieldType')];
                 ++$collections[$slug]['version'];
+            } elseif ($action === 'add-category' && isset($collections[$slug])) {
+                if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
+                    throw new DomainException('Collection changed. Reload and try again.');
+                }
+                $key = field($_POST, 'categoryKey');
+                if (!preg_match('/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/', $key) || strlen($key) > 64) {
+                    throw new DomainException('Enter a valid category slug.');
+                }
+                if (isset($collections[$slug]['categories'][$key])) throw new DomainException('Category slug already exists.');
+                $collections[$slug]['categories'][$key] = trim(field($_POST, 'categoryLabel'));
+                ++$collections[$slug]['version'];
             } elseif (in_array($action, ['save-entry', 'publish-entry'], true) && isset($collections[$slug])) {
                 $id = field($_POST, 'id') ?: bin2hex(random_bytes(16));
                 if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) throw new DomainException('Invalid entry.');
@@ -50,7 +61,13 @@ if ($post) {
                 if (!is_array($values) || array_diff_key($values, $fields) !== [] || array_diff_key($fields, $values) !== []) {
                     throw new DomainException('Invalid collection fields.');
                 }
-                $entry['draft'] = ['title' => trim(field($_POST, 'title')), 'body' => field($_POST, 'body'), 'fields' => $values];
+                $categories = $collections[$slug]['categories'] ?? [];
+                if ((string) count($categories) !== field($_POST, 'categoryVersion', '0')) {
+                    throw new DomainException('Collection categories changed. Reload and try again.');
+                }
+                $assigned = $_POST['categories'] ?? [];
+                $entry['draft'] = ['title' => trim(field($_POST, 'title')), 'body' => field($_POST, 'body'),
+                    'fields' => $values, 'categories' => $assigned];
                 if ($action === 'publish-entry') $entry['published'] = $entry['draft'];
                 ++$entry['version'];
                 $collections[$slug]['entries'][$id] = $entry;

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add collection categories with versioned entry assignments and public category archives.
+
+
 - Add configurable short and long text fields for collection entries.
 
 

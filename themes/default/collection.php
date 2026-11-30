@@ -6,9 +6,12 @@
 <h1><?= escape($entry['title']) ?></h1><div class="copy"><?= escape($entry['body']) ?></div>
 <?php if (($entry['fields'] ?? []) !== []): ?><dl><?php foreach ($collection['fields'] ?? [] as $key => $definition): $value = $entry['fields'][$key] ?? ''; if ($value === '') continue; ?>
 <dt><?= escape($definition['label']) ?></dt><dd class="copy"><?= escape($value) ?></dd><?php endforeach; ?></dl><?php endif; ?>
+<?php if (($entry['categories'] ?? []) !== []): ?><p>Categories: <?php foreach ($entry['categories'] as $key): ?><a href="<?= escape(url(['collection' => $slug, 'category' => $key])) ?>"><?= escape($collection['categories'][$key]) ?></a> <?php endforeach; ?></p><?php endif; ?>
 <?php else: ?>
-<h1><?= escape($collection['title']) ?></h1><ul>
-<?php foreach ($collection['entries'] as $id => $item): if ($item['published'] === null) continue; ?>
+<h1><?= escape($collection['title']) ?></h1>
+<?php if (($collection['categories'] ?? []) !== []): ?><nav aria-label="Collection categories"><a href="<?= escape(url(['collection' => $slug])) ?>">All entries</a> <?php foreach ($collection['categories'] as $key => $label): ?><a href="<?= escape(url(['collection' => $slug, 'category' => $key])) ?>"><?= escape($label) ?></a> <?php endforeach; ?></nav><?php endif; ?>
+<?php if (($category ?? '') !== ''): ?><h2><?= escape($collection['categories'][$category]) ?></h2><?php endif; ?><ul>
+<?php foreach ($collection['entries'] as $id => $item): if ($item['published'] === null || (($category ?? '') !== '' && !in_array($category, $item['published']['categories'] ?? [], true))) continue; ?>
 <li><a href="<?= escape(url(['collection' => $slug, 'entry' => $id])) ?>"><?= escape($item['published']['title']) ?></a></li>
 <?php endforeach; ?></ul>
 <?php endif; ?>

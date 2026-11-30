@@ -81,7 +81,12 @@ try {
             exit('Entry not found.');
         }
         $slug = field($_GET, 'collection');
-        render('collection', compact('site', 'collection', 'entry', 'slug'));
+        $category = field($_GET, 'category');
+        if (array_key_exists('category', $_GET) && ($entryId !== '' || !isset($collection['categories'][$category]))) {
+            http_response_code(404);
+            exit('Category not found.');
+        }
+        render('collection', compact('site', 'collection', 'entry', 'slug', 'category'));
         return;
     }
 
