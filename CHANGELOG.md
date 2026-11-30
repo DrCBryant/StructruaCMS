@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject parent directory traversal in video and caption paths.
+
 - Accept application-relative video and caption URLs for sites hosted in a subdirectory.
 
 - Reject protocol-relative video and caption paths.

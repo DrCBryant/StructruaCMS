@@ -54,7 +54,8 @@ final class BlockRegistry
                 'url' => is_string($value) && self::validUrl($value),
                 'site-path' => is_string($value) && self::validUrl(
                     str_starts_with($value, './') ? substr($value, 1) : $value
-                ) && ($value === '' || str_starts_with($value, './')
+                ) && !preg_match('~(?:^|/)\.\.(?:/|$)~', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0]))
+                    && ($value === '' || str_starts_with($value, './')
                     || (str_starts_with($value, '/') && !str_starts_with($value, '//'))),
                 'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
                     || str_starts_with($value, '/') || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value)
