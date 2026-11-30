@@ -14,6 +14,6 @@
 | 3 | Theme and design controls, media, reusable layouts and live editing | Image uploads, library previews, and image widget URLs implemented. Widget picker implemented. Usage-aware deletion implemented. Stable-URL replacement, editable media metadata, and media search implemented. Responsive JPEG and PNG variants available with GD. Remaining Phase 3 work pending |
 | 4 | Collections, relationships, taxonomy, dynamic templates and search | Pending |
 | 5 | Extension lifecycle, hooks, custom fields, granular roles and interchange | Pending |
-| 6 | Backup and restoration, secure updates, accessibility and performance validation, deployment and ZIP | Pending |
+| 6 | Backup and restoration, secure updates, accessibility and performance validation, deployment and ZIP | Full authenticated gzip TAR backup export and staged, recoverable restore implemented. Security hardening, accessibility/performance validation, hosting verification, and release ZIP pending |
 
-The MVP requires the structural builder, media editing, revision restoration, full content backup and restoration, and a tested uploadable package.
+The MVP requires the structural builder, media editing, revision restoration, full content backup and restoration, and a tested uploadable package. Backup/restore is implemented; the package and broader production gates remain open.

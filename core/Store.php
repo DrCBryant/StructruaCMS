@@ -28,6 +28,7 @@ final class Store
             throw new RuntimeException('Storage must be outside the document root.');
         }
         $this->root = $resolved;
+        $this->locked(function (): void { $this->recoverRestore(); }, true);
     }
 
     private function normalized(string $path): string
@@ -76,6 +77,152 @@ final class Store
             $pages[$id] = $record;
         }
         return $pages;
+    }
+
+    public function createBackupArchive(): string
+    {
+        return $this->locked(function (): string {
+            if (!class_exists(PharData::class)) {
+                throw new RuntimeException('The PHP Phar extension is required to create backups.');
+            }
+            Backup::validateDirectory($this->root);
+            $token = bin2hex(random_bytes(16));
+            $tar = $this->root . '/.backup-' . $token . '.tar';
+            $gzip = $tar . '.gz';
+            try {
+                $archive = new PharData($tar);
+                $manifest = ['format' => 'structura-cms-backup', 'schemaVersion' => 1, 'files' => []];
+                $total = 0;
+                $add = function (string $source, string $relative) use ($archive, &$manifest, &$total): void {
+                    if (is_link($source) || !is_file($source)) {
+                        throw new RuntimeException('A site file is missing or unsafe for backup.');
+                    }
+                    $size = filesize($source);
+                    $hash = hash_file('sha256', $source);
+                    if ($size === false || $hash === false) {
+                        throw new RuntimeException('Unable to read a site file for backup.');
+                    }
+                    $total += $size;
+                    if ($size > Backup::MAX_ENTRY_BYTES || $total > Backup::MAX_TOTAL_BYTES) {
+                        throw new DomainException('A site file exceeds the backup size limit.');
+                    }
+                    if (count($manifest['files']) >= Backup::MAX_FILE_COUNT) {
+                        throw new DomainException('The site contains too many files for one backup.');
+                    }
+                    $archive->addFile($source, $relative);
+                    $manifest['files'][$relative] = ['size' => $size, 'sha256' => $hash];
+                };
+                $add($this->path('site'), 'site.json');
+                foreach (glob($this->root . '/pages/*.json') ?: [] as $path) {
+                    $id = basename($path, '.json');
+                    if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+                        throw new RuntimeException('A page filename is invalid.');
+                    }
+                    $add($path, 'pages/' . $id . '.json');
+                }
+                foreach ($this->media() as $record) {
+                    $id = $record['id'] ?? '';
+                    if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+                        throw new RuntimeException('A media filename is invalid.');
+                    }
+                    $add($this->path('media/' . $id), 'media/' . $id . '.json');
+                    $blob = $this->mediaBlobPath($id, $record);
+                    $add($blob, 'media/' . basename($blob));
+                    foreach ($record['variants'] ?? [] as $width) {
+                        if (!in_array($width, [320, 640, 1280], true)) {
+                            throw new RuntimeException('A responsive image width is invalid.');
+                        }
+                        $add($blob . '-' . $width, 'media/' . basename($blob) . '-' . $width);
+                    }
+                }
+                $archive->addFromString('manifest.json', json_encode($manifest,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+                $archive->compress(Phar::GZ);
+                unset($archive);
+                $archiveSize = is_file($gzip) ? filesize($gzip) : false;
+                if ($archiveSize === false) {
+                    throw new RuntimeException('Unable to compress the backup archive.');
+                }
+                if ($archiveSize > Backup::MAX_ARCHIVE_BYTES) {
+                    throw new DomainException('This backup exceeds the 2 GB archive limit.');
+                }
+                @unlink($tar);
+                return $gzip;
+            } catch (Throwable $error) {
+                unset($archive);
+                @unlink($tar);
+                @unlink($gzip);
+                throw $error;
+            }
+        });
+    }
+
+    public function restoreBackupArchive(string $archivePath): void
+    {
+        $this->locked(function () use ($archivePath): void {
+            $transaction = bin2hex(random_bytes(16));
+            $stageName = 'restore-stage-' . $transaction;
+            $stage = $this->root . '/' . $stageName;
+            if (!mkdir($stage, 0700) || !mkdir($stage . '/pages', 0700) || !mkdir($stage . '/media', 0700)) {
+                $this->removeTree($stage);
+                throw new RuntimeException('Unable to prepare a private restore workspace.');
+            }
+            try {
+                Backup::extractArchive($archivePath, $stage);
+                Backup::validateDirectory($stage, true);
+            } catch (Throwable $error) {
+                $this->removeTree($stage);
+                throw $error;
+            }
+            $this->installRestoreStage($transaction, $stage);
+        }, true);
+    }
+
+    private function installRestoreStage(string $transaction, string $stage): void
+    {
+        $old = $this->root . '/restore-old-' . $transaction;
+        $marker = $this->root . '/.restore-transaction.json';
+        $state = ['schemaVersion' => 1, 'transaction' => $transaction, 'phase' => 'prepared',
+            'hadSite' => is_file($this->root . '/site.json'), 'hadPages' => is_dir($this->root . '/pages'),
+            'hadMedia' => is_dir($this->root . '/media')];
+        $markerWritten = false;
+        try {
+            $this->writeJson($marker, $state);
+            $markerWritten = true;
+            try {
+                if (!mkdir($old, 0700)) {
+                    throw new RuntimeException('Unable to prepare the restore rollback workspace.');
+                }
+                foreach (['site.json', 'pages', 'media'] as $entry) {
+                    $live = $this->root . '/' . $entry;
+                    if ((is_file($live) || is_dir($live)) && !rename($live, $old . '/' . $entry)) {
+                        throw new RuntimeException('Unable to preserve the existing site during restore.');
+                    }
+                }
+                foreach (['site.json', 'pages', 'media'] as $entry) {
+                    if (!rename($stage . '/' . $entry, $this->root . '/' . $entry)) {
+                        throw new RuntimeException('Unable to install the restored site.');
+                    }
+                }
+                $state['phase'] = 'committed';
+                $this->writeJson($marker, $state);
+                $this->recoverRestore();
+            } catch (Throwable $error) {
+                if ($markerWritten && is_file($marker)) {
+                    try {
+                        $this->recoverRestore();
+                    } catch (Throwable $recoveryError) {
+                        error_log('Structura restore recovery failed: ' . $recoveryError->getMessage());
+                    }
+                }
+                throw $error;
+            }
+        } catch (Throwable $error) {
+            if (!$markerWritten) {
+                $this->removeTree($stage);
+            }
+            throw $error;
+        }
     }
 
     public function write(string $key, array $record): void
@@ -174,6 +321,85 @@ final class Store
             throw new RuntimeException('Media file is missing.');
         }
         return [$record, $bytes];
+    }
+
+    private function writeJson(string $path, array $record): void
+    {
+        $this->replace($path, json_encode($record,
+            JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    private function recoverRestore(): void
+    {
+        $marker = $this->root . '/.restore-transaction.json';
+        if (!is_file($marker)) {
+            return;
+        }
+        try {
+            $state = json_decode((string) file_get_contents($marker), true, 16, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw new RuntimeException('A restore recovery record is corrupt.');
+        }
+        if (!is_array($state)) {
+            throw new RuntimeException('A restore recovery record is invalid.');
+        }
+        $transaction = $state['transaction'] ?? '';
+        if (($state['schemaVersion'] ?? null) !== 1
+            || !is_string($transaction) || !preg_match('/\A[a-f0-9]{32}\z/', $transaction)
+            || !in_array($state['phase'] ?? null, ['prepared', 'committed'], true)
+            || !is_bool($state['hadSite'] ?? null) || !is_bool($state['hadPages'] ?? null)
+            || !is_bool($state['hadMedia'] ?? null)) {
+            throw new RuntimeException('A restore recovery record is invalid.');
+        }
+        $stage = $this->root . '/restore-stage-' . $transaction;
+        $old = $this->root . '/restore-old-' . $transaction;
+        if (is_link($stage) || is_link($old)) {
+            throw new RuntimeException('A restore workspace is unsafe.');
+        }
+        if ($state['phase'] === 'prepared') {
+            foreach ([['site.json', 'hadSite'], ['pages', 'hadPages'], ['media', 'hadMedia']] as [$entry, $had]) {
+                $previous = $old . '/' . $entry;
+                $live = $this->root . '/' . $entry;
+                $staged = $stage . '/' . $entry;
+                if (is_link($previous)) {
+                    throw new RuntimeException('A restore rollback file is unsafe.');
+                }
+                if (file_exists($previous)) {
+                    $this->removeTree($live);
+                    if (!rename($previous, $live)) {
+                        throw new RuntimeException('Unable to restore the previous site files.');
+                    }
+                } elseif (!$state[$had] && !file_exists($staged)) {
+                    $this->removeTree($live);
+                }
+            }
+        }
+        $this->removeTree($stage);
+        $this->removeTree($old);
+        if (is_file($marker) && !unlink($marker)) {
+            throw new RuntimeException('Unable to clear the restore recovery record.');
+        }
+    }
+
+    private function removeTree(string $path): void
+    {
+        if (is_link($path) || is_file($path)) {
+            if (!unlink($path)) {
+                throw new RuntimeException('Unable to remove a restore workspace file.');
+            }
+            return;
+        }
+        if (!is_dir($path)) {
+            return;
+        }
+        foreach (scandir($path) ?: [] as $entry) {
+            if ($entry !== '.' && $entry !== '..') {
+                $this->removeTree($path . '/' . $entry);
+            }
+        }
+        if (!rmdir($path)) {
+            throw new RuntimeException('Unable to remove a restore workspace.');
+        }
     }
 
     private function replace(string $path, string $data): void

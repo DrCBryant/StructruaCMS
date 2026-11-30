@@ -1,0 +1,7 @@
+# 0004. Stage and journal full-site restoration
+
+Export the current site data as a gzip-compressed TAR archive with a manifest containing every included file's size and SHA-256 digest. Include site configuration, pages and revisions, media metadata, original images, and responsive image variants. Omit sign-in throttling, active sessions, locks, and temporary files.
+
+Restore only through an authenticated CSRF-protected administrator request. Treat the uploaded archive as untrusted: allow only canonical site, page, media, and manifest paths; reject links and unexpected entries; bound compressed, expanded, and per-file sizes; verify hashes and application schemas; and confirm media references before installation.
+
+Extract and validate in a private staging directory. Under the exclusive storage lock, journal the old site paths, move the previous site aside, and install staged site, pages, and media. Mark the journal committed only after all paths are installed. On startup, roll back an interrupted prepared restore or finish cleanup for a committed restore. Keep this logic in the storage layer so readers cannot observe a mixed site.

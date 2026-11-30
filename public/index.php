@@ -9,6 +9,7 @@ require dirname(__DIR__) . '/core/Store.php';
 require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Redirects.php';
+require dirname(__DIR__) . '/core/Backup.php';
 require dirname(__DIR__) . '/core/Web.php';
 
 ini_set('display_errors', '0');
@@ -41,7 +42,7 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }

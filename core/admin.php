@@ -60,6 +60,11 @@ if ($route === 'redirects') {
     return;
 }
 
+if (in_array($route, ['backups', 'backup-download'], true)) {
+    require __DIR__ . '/backups-admin.php';
+    return;
+}
+
 if ($post && $route === 'admin' && $action === 'validate-layout') {
     header('Content-Type: application/json; charset=UTF-8');
     try {

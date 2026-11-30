@@ -6,6 +6,7 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
+import { gzipSync, gunzipSync } from 'node:zlib';
 
 const reservation = createServer().listen(0, '127.0.0.1');
 await once(reservation, 'listening');
@@ -39,6 +40,17 @@ async function request(path = 'index.php', form, anonymous = false) {
     cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
     csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
   }
+  return { status: response.status, location: response.headers.get('location'), body };
+}
+async function restoreUpload(path, bytes, fields = {}) {
+  const form = new FormData();
+  form.set('csrf', csrf);
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  form.set('backup', new Blob([bytes], { type: 'application/gzip' }), 'site.tar.gz');
+  const response = await fetch(new URL(path, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  const body = await response.text();
+  cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+  csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
   return { status: response.status, location: response.headers.get('location'), body };
 }
 
@@ -558,6 +570,48 @@ try {
   assert.match((await request(mediaRoute + '&q=photography')).body, /Replacement/);
   assert.equal((await request(variantUrl)).status, 404);
   assert.match((await request('index.php?page=builder')).body, new RegExp('src="\\?media=' + mediaId + '"'));
+  assert.equal((await upload(png, csrf, { title: 'Backup responsive image', alt: 'Backup test' })).status, 303);
+  const responsiveMarkup = (await request(mediaRoute + '&q=Backup%20responsive')).body;
+  const responsiveMediaId = responsiveMarkup.match(/name="id" value="([a-f0-9]{32})">\s*<input type="hidden" name="version"/)?.[1];
+  assert.ok(responsiveMediaId);
+  const backupVariantUrl = 'index.php?media=' + responsiveMediaId + '&width=320';
+  const backupVariant = await fetch(new URL(backupVariantUrl, base));
+  assert.equal(backupVariant.status, hasGd ? 200 : 404);
+  const backupVariantBytes = Buffer.from(await backupVariant.arrayBuffer());
+  const backupsRoute = 'index.php?route=backups';
+  const downloadRoute = 'index.php?route=backup-download';
+  assert.doesNotMatch((await request(backupsRoute, undefined, true)).body, /Back up and restore/);
+  assert.doesNotMatch((await request(downloadRoute, undefined, true)).body, /application\/gzip/);
+  assert.match((await request(backupsRoute)).body, /Back up and restore/);
+  assert.equal((await request(backupsRoute, { action: 'restore', confirm: 'yes' }, true)).status, 403);
+  assert.equal((await request(backupsRoute, { action: 'restore' })).status, 422);
+  const download = await fetch(new URL(downloadRoute, base), { headers: { cookie }, redirect: 'manual' });
+  assert.equal(download.status, 200);
+  assert.match(download.headers.get('content-type'), /application\/gzip/);
+  assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
+  const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.ok(backupBytes.length > 100);
+  const changedTar = gunzipSync(backupBytes);
+  const siteTitle = changedTar.indexOf(Buffer.from('Test Site'));
+  assert.notEqual(siteTitle, -1);
+  changedTar[siteTitle] ^= 1;
+  const checksumFailure = gzipSync(changedTar);
+  const sentinel = await request(admin, { version: '0', title: 'After backup', slug: 'after-backup', body: 'Remove me on restore',
+    parent: '', position: '0', navigationVisible: 'yes', seoTitle: '', seoDescription: '', action: 'publish' });
+  assert.equal(sentinel.status, 303);
+  assert.equal((await restoreUpload(backupsRoute, Buffer.from('not a tar archive'), { action: 'restore', confirm: 'yes' })).status, 422);
+  assert.equal((await restoreUpload(backupsRoute, checksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
+  assert.match((await request('index.php?page=after-backup')).body, /Remove me on restore/);
+  const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
+  assert.equal(restored.status, 303);
+  assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.equal((await request('index.php?page=after-backup')).status, 404);
+  const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
+  assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
+  assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
+  const restoredVariant = await fetch(new URL(backupVariantUrl, base));
+  assert.equal(restoredVariant.status, hasGd ? 200 : 404);
+  assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);
   assert.equal((await request(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);
   console.log('Publishing integration checks passed.');

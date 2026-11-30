@@ -8,4 +8,6 @@ Restrict setup to the operator with hosting-level authentication or IP rules. Op
 
 Enable the optional PHP GD extension to generate responsive variants for new JPEG and PNG uploads. Existing originals still work and can be replaced through the Media dashboard to generate variants.
 
+The Backups dashboard uses PHP's PharData support for gzip TAR archives. Configure PHP `upload_max_filesize`, `post_max_size`, and temporary upload storage to accommodate the archives operators need to restore (up to 2 GB). Keep exported archives private; they contain the administrator password hash and all stored content. Restore validates the archive before replacing the site.
+
 Apache, Nginx, and shared-hosting deployment verification are pending.

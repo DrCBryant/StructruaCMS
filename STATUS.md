@@ -30,11 +30,13 @@ Icon provides seven built-in line symbols, decorative or labeled accessibility, 
 
 Existing pages offer opt-in, debounced layout autosave. It saves a private revision, leaves page metadata alone, and rejects stale versions.
 
+The Backups dashboard exports and restores the full current site configuration, page drafts, publications, revisions, manual and historical redirects, media metadata, original images, and responsive variants. Exports use gzip-compressed TAR files with a SHA-256 manifest. Restore validates archive paths and checksums, limits compressed and expanded sizes, checks page hierarchies and media references, stages all files outside the document root, and swaps site data under the storage lock. A recovery marker rolls back an interrupted swap on the next request. Sign-in throttling and active sessions are excluded. PHP's Phar extension and adequate server upload limits are required for restore.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, template selection, and additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
 
-The structural builder, media, collections, extensions, backup and restoration, accessibility and performance verification, and production packaging remain open.
+The structural builder, media, collections, extensions, accessibility and performance verification, and production packaging remain open.
 
 The Structura Widgets Bundle expands the existing roadmap. The parity matrix covers the 28 SiteOrigin 1.77.0 widget entry points and three supplemental Page Builder widgets. Field inventory for dynamically assembled controls and full native widget implementations remain pending.
 

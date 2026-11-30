@@ -1,0 +1,23 @@
+<?php $heading = 'Backups · ' . $site['title']; require __DIR__ . '/header.php'; ?>
+<header class="bar">
+<a href="<?= escape(url(['route' => 'admin'])) ?>">Pages</a>
+<a href="<?= escape(url(['route' => 'backups'])) ?>" aria-current="page">Backups</a>
+<a href="<?= escape(url()) ?>">View site</a>
+</header>
+<main id="main" class="panel">
+<h1>Back up and restore</h1>
+<p>Backups contain site settings, pages, revisions, media files, and responsive image variants. The administrator password hash is included so the site can be restored completely. Backups exclude sign-in throttling and active sessions.</p>
+<?php if ($restored): ?><p role="status">Backup restored. The current session remains signed in; use the restored administrator password on your next sign-in.</p><?php endif; ?>
+<?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
+<p><a href="<?= escape(url(['route' => 'backup-download'])) ?>">Download a verified site backup (.tar.gz)</a></p>
+<h2>Restore a backup</h2>
+<p>Restoring replaces the current site settings, pages, revisions, and media. Keep a backup of the current site before proceeding.</p>
+<form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'backups'])) ?>">
+<?= token() ?>
+<label>Backup archive <input type="file" name="backup" accept=".tar.gz,application/gzip" required></label>
+<label><span><input type="checkbox" name="confirm" value="yes" required> I understand that restore replaces current site content</span></label>
+<button name="action" value="restore">Restore site</button>
+</form>
+<p>Maximum archive size: 2 GB. The server's <code>upload_max_filesize</code>, <code>post_max_size</code>, and temporary upload storage must allow the file size.</p>
+</main>
+<?php require __DIR__ . '/footer.php'; ?>
