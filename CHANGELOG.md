@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify linked Features images through the editor.
+
 - Apply new-tab settings consistently to linked Features images.
 
 - Add optional destination links to Features card images.

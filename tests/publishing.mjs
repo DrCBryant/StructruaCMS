@@ -745,6 +745,8 @@ try {
       await featuresWidget.getByRole('button', { name: 'Add item', exact: true }).click();
       await editorPage.getByLabel('Feature title').fill('Community');
       await editorPage.getByLabel('Feature destination').fill('/community');
+      await editorPage.getByLabel('Image URL (site path or HTTPS)', { exact: true }).last().fill('?media=' + mediaId);
+      await editorPage.locator('label').filter({ hasText: /^Link feature image/ }).locator('select').selectOption('yes');
       await editorPage.locator('label').filter({ hasText: /^Open feature link in a new tab/ }).locator('select').selectOption('yes');
       await editorPage.getByLabel('Feature icon').selectOption('heart');
       await editorPage.locator('label').filter({ hasText: /^Icon size/ }).locator('select').selectOption('48');
@@ -778,6 +780,7 @@ try {
       assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h3 class="widget-feature-heading"><a href="\/community" target="_blank" rel="noopener noreferrer">Community<\/a><\/h3>/);
       assert.match(widgetsMarkup, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
       assert.match(widgetsMarkup, /widget-features-align-center widget-features-spacing-spacious/);
+      assert.match(widgetsMarkup, /class="widget-image-link" href="\/community" aria-label="Community" target="_blank" rel="noopener noreferrer"/);
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
       assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
