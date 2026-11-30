@@ -16,6 +16,8 @@ The Accordion widget supports editable panels, initial open states, single or mu
 
 Call to Action supports a primary button and up to eight additional buttons, with wrapping or stacked layouts.
 
+Repeated widget items can be reordered with buttons and the moved item retains focus.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

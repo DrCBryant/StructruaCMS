@@ -410,6 +410,10 @@ try {
       await lightboxItem.getByLabel('Image URL (site path or HTTPS)', { exact: true }).fill('/enlarge.webp');
       await lightboxItem.getByLabel('Alternative text (blank for decorative images)', { exact: true }).fill('Enlarged view');
       await lightboxItem.locator('select').filter({ has: editorPage.locator('option[value=on]') }).selectOption('on');
+      await lightboxItem.getByRole('button', { name: 'Move item up' }).press('Enter');
+      const firstImage = gallery.getByRole('group', { name: 'Item 1', exact: true });
+      assert.equal(await firstImage.evaluate(node => node === document.activeElement), true);
+      assert.equal(await firstImage.getByLabel('Image URL (site path or HTTPS)', { exact: true }).inputValue(), '/enlarge.webp');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -418,6 +422,7 @@ try {
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const publicGallery = editorPage.locator('.widget-image-grid');
       await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();
+      assert.equal(await publicGallery.locator('figure img').first().getAttribute('alt'), 'Enlarged view');
       const imageLink = publicGallery.getByRole('link', { name: 'Visit archive' });
       assert.equal(await imageLink.getAttribute('href'), '/archive');
       assert.equal(await imageLink.getByRole('img', { name: 'Pixel' }).getAttribute('src'), '?media=' + mediaId);

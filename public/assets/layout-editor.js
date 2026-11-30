@@ -219,19 +219,30 @@
           if (Array.isArray(item)) item = items[index] = { ...item };
           const itemBox = document.createElement('fieldset');
           const itemLegend = document.createElement('legend');
+          const itemId = position => focusId + '-repeater-' + key + '-' + position;
+          itemBox.id = 'layout-' + itemId(index);
+          itemBox.tabIndex = -1;
           itemLegend.textContent = 'Item ' + (index + 1);
           itemBox.append(itemLegend);
-          insertFields(itemBox, item, field.fields, focusId);
-          itemBox.append(button('Remove item', () => {
-            items.splice(index, 1);
-            return focusId;
-          }));
+          insertFields(itemBox, item, field.fields, itemId(index));
+          const move = position => {
+            items.splice(position, 0, items.splice(index, 1)[0]);
+            return itemId(position);
+          };
+          itemBox.append(
+            button('Move item up', () => move(index - 1), index === 0),
+            button('Move item down', () => move(index + 1), index === items.length - 1),
+            button('Remove item', () => {
+              items.splice(index, 1);
+              return items.length === 0 ? focusId : itemId(Math.min(index, items.length - 1));
+            }),
+          );
           list.append(itemBox);
         });
         list.append(button('Add item', () => {
           attributes[key] = items;
           items.push({});
-          return focusId;
+          return focusId + '-repeater-' + key + '-' + (items.length - 1);
         }, items.length >= field.maxItems));
         if (items.length > 0 && attributes[key] === undefined) attributes[key] = items;
         card.append(list);
