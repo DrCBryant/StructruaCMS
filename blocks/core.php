@@ -41,6 +41,25 @@ function registerCoreBlocks(BlockRegistry $registry): void
             . escape($settings['label']) . '</a></div>';
     });
 
+    $registry->register('core/cta', 'Call to Action', 'Marketing', 1, [
+        'heading' => ['type' => 'text', 'label' => 'Headline', 'default' => '', 'maxLength' => 500],
+        'copy' => ['type' => 'textarea', 'label' => 'Supporting text', 'default' => '', 'maxLength' => 4000],
+        'label' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Learn more', 'maxLength' => 200],
+        'destination' => ['type' => 'url', 'label' => 'Destination URL', 'default' => '', 'maxLength' => 2048],
+        'align' => ['type' => 'select', 'label' => 'Content alignment', 'default' => 'start',
+            'options' => ['start', 'center', 'end']],
+        'surface' => ['type' => 'select', 'label' => 'Surface', 'default' => 'tinted',
+            'options' => ['plain', 'tinted', 'outlined']],
+    ], static function (array $settings) use ($registry): string {
+        $heading = $settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>';
+        $copy = $settings['copy'] === '' ? '' : '<p class="copy">' . escape($settings['copy']) . '</p>';
+        $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => [
+            'label' => $settings['label'], 'destination' => $settings['destination'], 'alignment' => $settings['align'],
+        ]]);
+        return '<div class="widget-cta widget-cta-' . $settings['surface'] . ' widget-cta-align-'
+            . $settings['align'] . '">' . $heading . $copy . $button . '</div>';
+    });
+
     $registry->register('core/image', 'Image', 'Images', 1, [
         'source' => ['type' => 'image-url', 'label' => 'Image URL (site path or HTTPS)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],

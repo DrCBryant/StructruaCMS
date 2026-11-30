@@ -55,6 +55,12 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-button-align-center { text-align: center; }
 .widget-button-align-end { text-align: end; }
 .widget-button-align-full .widget-button { display: block; text-align: center; }
+.widget-cta { padding: clamp(1rem, 4vw, 2rem); border-radius: .35rem; }
+.widget-cta > :first-child { margin-block-start: 0; }
+.widget-cta-tinted { background: #e7f1e9; color: #182821; }
+.widget-cta-outlined { border: 1px solid currentColor; }
+.widget-cta-align-center { text-align: center; }
+.widget-cta-align-end { text-align: end; }
 .widget-image { margin: 1rem 0; }
 .widget-image img { display: block; max-inline-size: 100%; block-size: auto; }
 .widget-image-width-25 { max-inline-size: 25%; }

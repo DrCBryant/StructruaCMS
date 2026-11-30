@@ -76,4 +76,13 @@ $markup = $registry->render($headline);
 check(str_contains($markup, 'widget-headline-center'));
 check(str_contains($markup, 'widget-divider-dashed'));
 check(str_contains($markup, '<h3 class="widget-headline-subtitle">&lt;More&gt;</h3>'));
+$cta = ['type' => 'core/cta', 'version' => 1, 'attributes' => [
+    'heading' => 'Join us', 'copy' => '<Details>', 'label' => 'Register', 'destination' => '/register',
+    'align' => 'center', 'surface' => 'outlined',
+]];
+$markup = $registry->render($cta);
+check(str_contains($markup, 'widget-cta-outlined widget-cta-align-center'));
+check(str_contains($markup, '<h2>Join us</h2>'));
+check(str_contains($markup, '&lt;Details&gt;'));
+check(str_contains($markup, 'href="/register">Register</a>'));
 echo "Layout checks passed.\n";
