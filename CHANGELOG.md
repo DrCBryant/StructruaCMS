@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Features link target editing in Chrome.
+
 - Add optional new-tab behavior to Features card links.
 
 - Verify Features heading level editing in Chrome.

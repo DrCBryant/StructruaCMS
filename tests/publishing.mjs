@@ -743,6 +743,8 @@ try {
       const featuresWidget = editorPage.getByRole('group', { name: 'Features', exact: true }).last();
       await featuresWidget.getByRole('button', { name: 'Add item', exact: true }).click();
       await editorPage.getByLabel('Feature title').fill('Community');
+      await editorPage.getByLabel('Feature destination').fill('/community');
+      await editorPage.locator('label').filter({ hasText: /^Open feature link in a new tab/ }).locator('select').selectOption('yes');
       await editorPage.getByLabel('Feature icon').selectOption('heart');
       await editorPage.locator('label').filter({ hasText: /^Icon size/ }).locator('select').selectOption('48');
       await editorPage.locator('label').filter({ hasText: /^Icon container/ }).locator('select').selectOption('circle');
@@ -772,7 +774,7 @@ try {
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
-      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h3 class="widget-feature-heading">Community<\/h3>/);
+      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h3 class="widget-feature-heading"><a href="\/community" target="_blank" rel="noopener noreferrer">Community<\/a><\/h3>/);
       assert.match(widgetsMarkup, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
       assert.match(widgetsMarkup, /widget-features-align-center widget-features-spacing-spacious/);
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));

@@ -32,6 +32,8 @@ Features card titles support heading levels 2 through 6, with level 2 retained f
 
 Features links can open in a new tab with safe relationship attributes.
 
+Chrome integration checks cover selecting and publishing that option from the editor.
+
 Chrome verifies selecting a heading level in the editor and publishing it.
 
 Features supports tablet and mobile column settings, with automatic tablet columns preserving the earlier default.
