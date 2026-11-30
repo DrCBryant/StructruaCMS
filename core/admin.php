@@ -65,7 +65,8 @@ if (in_array($route, ['backups', 'backup-download'], true)) {
     return;
 }
 
-if ($post && $route === 'admin' && in_array($action, ['reorder-pages', 'move-page'], true)) {
+$treeAction = in_array($action, ['reorder-pages', 'move-page'], true);
+if ($post && $route === 'admin' && $treeAction) {
     try {
         if ($action === 'reorder-pages') {
             PageOrder::reorder($store, field($_POST, 'parent'), field($_POST, 'order'), field($_POST, 'versions'));
@@ -94,7 +95,7 @@ if ($post && $route === 'admin' && $action === 'validate-layout') {
 }
 
 $id = field($_GET, 'id') ?: null;
-if ($post && $route === 'admin') {
+if ($post && $route === 'admin' && !$treeAction) {
     $version = filter_var(field($_POST, 'version'), FILTER_VALIDATE_INT);
     $input = [
         'title' => field($_POST, 'title'),
@@ -164,7 +165,7 @@ if ($problem !== '' && in_array($action, ['save', 'publish'], true)) {
         }
     }
 }
-$formVersion = $problem === '' ? (string) ($record['version'] ?? 0) : field($_POST, 'version');
+$formVersion = $problem === '' || $treeAction ? (string) ($record['version'] ?? 0) : field($_POST, 'version');
 $children = Pages::children($records, $paths, 'draft');
 $mediaChoices = ($record['archived'] ?? false) ? [] : $store->locked(fn () => array_map(
     static fn (array $asset): array => [

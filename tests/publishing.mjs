@@ -420,7 +420,11 @@ try {
   assert.equal((await request(admin, moveUp)).status, 303);
   const reordered = await request();
   assert.ok(reordered.body.indexOf('page=order-b') < reordered.body.indexOf('page=order-a'));
-  assert.equal((await request(admin, moveUp)).status, 422);
+  const staleMove = await request(orderA.location, moveUp);
+  assert.equal(staleMove.status, 422);
+  assert.match(staleMove.body, /role="alert">A page changed/);
+  const editorVersion = /name="version" value="(\d+)">\s*<label>Title/;
+  assert.equal(staleMove.body.match(editorVersion)[1], (await request(orderA.location)).body.match(editorVersion)[1]);
   const invalidOrder = await request(admin, { action: 'reorder-pages', parent: '', order: '[]', versions: '{}' });
   assert.equal(invalidOrder.status, 422);
   if (process.env.STRUCTURA_PLAYWRIGHT) {
