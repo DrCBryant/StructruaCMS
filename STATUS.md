@@ -30,6 +30,8 @@ Features cards support shared content alignment and compact, normal or spacious 
 
 Features card titles support heading levels 2 through 6, with level 2 retained for existing layouts.
 
+Chrome verifies selecting a heading level in the editor and publishing it.
+
 Features supports tablet and mobile column settings, with automatic tablet columns preserving the earlier default.
 
 Chrome verifies the selected tablet and mobile column counts on the published page.

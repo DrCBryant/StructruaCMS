@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Features heading level editing in Chrome.
+
 - Add semantic heading level settings to Features cards.
 
 - Verify responsive Features columns in the editor and browser.

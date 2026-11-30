@@ -748,6 +748,7 @@ try {
       await editorPage.locator('label').filter({ hasText: /^Icon container/ }).locator('select').selectOption('circle');
       await editorPage.locator('label').filter({ hasText: /^Card alignment/ }).locator('select').selectOption('center');
       await editorPage.locator('label').filter({ hasText: /^Card spacing/ }).locator('select').selectOption('spacious');
+      await editorPage.locator('label').filter({ hasText: /^Feature heading level/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Tablet columns/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Mobile columns/ }).locator('select').selectOption('2');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
@@ -771,7 +772,7 @@ try {
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
-      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h2 class="widget-feature-heading">Community<\/h2>/);
+      assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h3 class="widget-feature-heading">Community<\/h3>/);
       assert.match(widgetsMarkup, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
       assert.match(widgetsMarkup, /widget-features-align-center widget-features-spacing-spacious/);
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
