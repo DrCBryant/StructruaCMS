@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add responsive column controls to Price Table.
+
 - Add decorative icons to Price Table feature items.
 
 - Verify linked Features images through the editor.

@@ -14,6 +14,8 @@ Features card headings support configurable semantic levels.
 
 Price Table feature items support built-in decorative icons.
 
+Price Table supports responsive column settings.
+
 Features links support optional new-tab behavior.
 
 Features columns can be configured separately for tablet and mobile.

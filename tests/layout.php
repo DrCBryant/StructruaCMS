@@ -129,13 +129,14 @@ check(str_contains($markup, '<blockquote><p class="copy">&lt;Great experience&gt
 check(str_contains($markup, '5 out of 5'));
 check(str_contains($markup, 'A Reader · Volunteer'));
 check(str_contains($markup, '<img src="/portrait.webp"'));
-$pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['plans' => [[
+$pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['columns' => 3, 'tabletColumns' => 2, 'mobileColumns' => 1, 'plans' => [[
     'name' => 'Library supporter', 'price' => '20', 'sale' => '15', 'currency' => 'USD',
     'period' => 'per year', 'featured' => 'yes', 'features' => [['text' => 'Books & events', 'icon' => 'check']],
     'label' => 'Join', 'destination' => '/join',
 ]]]];
 $markup = $registry->render($pricing);
 check(str_contains($markup, 'widget-price-featured'));
+check(str_contains($markup, 'widget-price-columns-3 widget-price-tablet-2 widget-price-mobile-1'));
 check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
 check(str_contains($markup, 'aria-hidden="true"'));
 check(str_contains($markup, 'Books &amp; events</li>'));

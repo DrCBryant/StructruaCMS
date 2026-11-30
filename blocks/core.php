@@ -247,6 +247,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     });
 
     $registry->register('core/price-table', 'Price Table', 'Marketing', 1, [
+        'columns' => ['type' => 'select', 'label' => 'Price table desktop columns', 'default' => 'auto', 'options' => ['auto', 1, 2, 3, 4]],
+        'tabletColumns' => ['type' => 'select', 'label' => 'Price table tablet columns', 'default' => 'auto', 'options' => ['auto', 1, 2, 3, 4]],
+        'mobileColumns' => ['type' => 'select', 'label' => 'Price table mobile columns', 'default' => 'auto', 'options' => ['auto', 1, 2]],
         'plans' => ['type' => 'repeater', 'label' => 'Plans', 'default' => [], 'maxItems' => 8, 'fields' => [
             'name' => ['type' => 'text', 'label' => 'Plan name', 'default' => '', 'maxLength' => 200],
             'description' => ['type' => 'textarea', 'label' => 'Plan description', 'default' => '', 'maxLength' => 1000],
@@ -292,7 +295,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 . ($features === '' ? '' : '<ul>' . $features . '</ul>')
                 . ($button === '' ? '' : '<div class="widget-price-action">' . $button . '</div>') . '</article>';
         }
-        return $plans === '' ? '' : '<div class="widget-price-table">' . $plans . '</div>';
+        return $plans === '' ? '' : '<div class="widget-price-table widget-price-columns-' . $settings['columns']
+            . ' widget-price-tablet-' . $settings['tabletColumns'] . ' widget-price-mobile-' . $settings['mobileColumns']
+            . '">' . $plans . '</div>';
     });
 
     $registry->register('core/features', 'Features', 'Marketing', 1, [
