@@ -26,6 +26,8 @@ Features supports repeatable cards with titles, descriptions, destination links,
 
 Features icons support shared size and plain, circular or square containers.
 
+Features cards support shared content alignment and compact, normal or spacious gaps.
+
 Chrome integration checks cover selecting and publishing a Features card icon through the editor.
 
 The browser suite also exercises the Features icon size and container controls through publication.

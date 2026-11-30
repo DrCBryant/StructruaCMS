@@ -327,7 +327,7 @@ try {
       { id: 'readers', type: 'core/testimonials', version: 1, attributes: { entries: [
         { name: 'Reader 1', quote: 'Great library', source: '?media=' + mediaId, rating: 4 },
       ] } },
-      { id: 'highlights', type: 'core/features', version: 1, attributes: { columns: 3, iconSize: 48, iconContainer: 'circle', items: [
+      { id: 'highlights', type: 'core/features', version: 1, attributes: { columns: 3, iconSize: 48, iconContainer: 'circle', alignment: 'center', spacing: 'spacious', items: [
         { heading: 'Browse the catalog', destination: '?page=about', source: '?media=' + mediaId, icon: 'star' },
         { heading: 'Borrow materials', description: 'Use your library card.' },
       ] } },
@@ -387,6 +387,7 @@ try {
   assert.match(builtPublic.body, /<h2><a href="\?page=about">Browse the catalog<\/a><\/h2>/);
   assert.match(builtPublic.body, /widget-feature[\s\S]*?<svg[^>]*aria-hidden="true"/);
   assert.match(builtPublic.body, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
+  assert.match(builtPublic.body, /widget-features-align-center widget-features-spacing-spacious/);
   assert.match(builtPublic.body, /widget-tabs\.js/);
   assert.match(builtPublic.body, /Find the library\./);
   assert.match(builtPublic.body, /Open until five\./);

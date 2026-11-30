@@ -55,6 +55,11 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-tabs-vertical [role=tablist]:not([hidden]) { flex-direction: column; align-items: start; }
 @media (max-width: 42rem) { .widget-tabs-vertical:has([role=tablist]) { grid-template-columns: 1fr; } }
 .widget-features { display: grid; gap: 1rem; }
+.widget-features-spacing-compact { gap: .5rem; }
+.widget-features-spacing-spacious { gap: 2rem; }
+.widget-features-align-start { text-align: start; }
+.widget-features-align-center { text-align: center; }
+.widget-features-align-end { text-align: end; }
 .widget-features-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .widget-features-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .widget-features-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }

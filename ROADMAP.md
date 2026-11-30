@@ -8,6 +8,8 @@ Features cards support the built-in decorative icon catalog.
 
 Features icon presentation supports size and container shape.
 
+Features card layout supports alignment and spacing controls.
+
 Video Player supports multiple site-hosted source formats.
 
 Video Player supports multiple caption tracks.

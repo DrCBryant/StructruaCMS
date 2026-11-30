@@ -300,6 +300,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'surface' => ['type' => 'select', 'label' => 'Card surface', 'default' => 'plain', 'options' => ['plain', 'outlined', 'tinted']],
         'iconSize' => ['type' => 'select', 'label' => 'Icon size', 'default' => 32, 'options' => [24, 32, 48, 64]],
         'iconContainer' => ['type' => 'select', 'label' => 'Icon container', 'default' => 'plain', 'options' => ['plain', 'circle', 'square']],
+        'alignment' => ['type' => 'select', 'label' => 'Card alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']],
+        'spacing' => ['type' => 'select', 'label' => 'Card spacing', 'default' => 'normal', 'options' => ['compact', 'normal', 'spacious']],
     ], static function (array $settings) use ($registry): string {
         $cards = '';
         foreach ($settings['items'] as $item) {
@@ -324,7 +326,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $cards .= '<article class="widget-feature">' . $icon . $image . '<h2>' . $title . '</h2>' . $description . '</article>';
         }
         return $cards === '' ? '' : '<div class="widget-features widget-features-' . $settings['columns']
-            . ' widget-features-' . $settings['surface'] . '">' . $cards . '</div>';
+            . ' widget-features-' . $settings['surface'] . ' widget-features-align-' . $settings['alignment']
+            . ' widget-features-spacing-' . $settings['spacing'] . '">' . $cards . '</div>';
     });
 
     $registry->register('core/social-links', 'Social Links', 'Social', 1, [
