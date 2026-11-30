@@ -155,6 +155,16 @@ try {
   assert.equal(sortable.status, 200);
   assert.match(sortable.body, /Sortable 1\.15\.6/);
   assert.match(editor.body, /core\/heading/);
+  const videoBlock = { id: 'film', type: 'core/video', version: 1, attributes: {
+    source: '/films/tour.mp4', captions: '/films/tour.vtt', title: 'Campus tour', loop: 'yes',
+  } };
+  const film = { action: 'publish', version: '0', slug: 'tour-film', title: 'Tour film',
+    layout: JSON.stringify({ rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [videoBlock] }] }] }) };
+  assert.equal((await request(admin, { ...film, layout: film.layout.replace('/films/tour.mp4', '//other.test/tour.mp4') })).status, 422);
+  assert.equal((await request(admin, film)).status, 303);
+  const videoPage = await fetch(new URL('index.php?page=tour-film', base));
+  assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
+  assert.match(await videoPage.text(), /<video[^>]*controls[^>]*src="\/films\/tour.mp4" loop><track kind="captions" default src="\/films\/tour.vtt" srclang="en">/);
   assert.match(editor.body, /core\/social-links/);
   const socialLayout = JSON.stringify({ rows: [{ id: 'social-row', columns: [{ id: 'social-column', width: 100, blocks: [{
     id: 'social-widget', type: 'core/social-links', version: 1, attributes: { alignment: 'center', style: 'outline', links: [

@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+.widget-video { display: block; width: 100%; height: auto; }
 body { margin: 0; color: #182821; background: #f4f7f4; font: 1rem/1.6 system-ui, sans-serif; }
 a { color: #1a513e; }
 :focus-visible { outline: 3px solid #a34513; outline-offset: 3px; }

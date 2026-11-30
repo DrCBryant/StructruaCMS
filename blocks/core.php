@@ -372,6 +372,24 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<div class="widget-icon widget-icon-align-' . $settings['alignment'] . '">' . $icon . '</div>';
     });
 
+    $registry->register('core/video', 'Video Player', 'Media', 1, [
+        'source' => ['type' => 'site-path', 'label' => 'Video file path (starting with /)', 'default' => '', 'maxLength' => 2048],
+        'title' => ['type' => 'text', 'label' => 'Video title', 'default' => '', 'maxLength' => 200],
+        'poster' => ['type' => 'image-url', 'label' => 'Poster image', 'default' => '', 'maxLength' => 2048],
+        'captions' => ['type' => 'site-path', 'label' => 'WebVTT captions file path', 'default' => '', 'maxLength' => 2048],
+        'language' => ['type' => 'select', 'label' => 'Caption language', 'default' => 'en', 'options' => ['en', 'es', 'fr', 'de', 'it', 'pt']],
+        'loop' => ['type' => 'select', 'label' => 'Loop playback', 'default' => 'no', 'options' => ['no', 'yes']],
+    ], static function (array $settings): string {
+        if ($settings['source'] === '') return '';
+        $title = $settings['title'] === '' ? 'Video' : $settings['title'];
+        $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
+            . '" srclang="' . $settings['language'] . '">';
+        return '<video class="widget-video" controls playsinline preload="metadata" aria-label="' . escape($title)
+            . '" src="' . escape($settings['source']) . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
+            . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $track
+            . '<a href="' . escape($settings['source']) . '">' . escape($title) . '</a></video>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

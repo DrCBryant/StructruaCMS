@@ -81,7 +81,7 @@ function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false
     $ancestors = $allowEmbedding ? "'self'" : "'none'";
     $frames = $allowFrame ? "'self'" : "'none'";
     header("Content-Security-Policy: default-src 'none'; style-src " . $style
-        . "; script-src 'self'; connect-src 'self'; img-src 'self' https:; form-action 'self'; base-uri 'none'"
+        . "; script-src 'self'; connect-src 'self'; img-src 'self' https:; media-src 'self'; form-action 'self'; base-uri 'none'"
         . "; frame-src " . $frames . "; frame-ancestors " . $ancestors);
 }
 

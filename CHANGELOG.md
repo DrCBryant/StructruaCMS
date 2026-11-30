@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a native Video Player for site-hosted files with controls, poster images, looping and WebVTT captions.
+
 - Support custom 404 content from a published page.
 
 - Generate WebPage structured data from the page editor’s search and sharing metadata.
