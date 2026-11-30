@@ -4,6 +4,8 @@ Phase 2B.3 includes native playback of site-hosted video and WebVTT captions.
 
 Native video settings include muted autoplay and preload control.
 
+Video Player supports natural, widescreen, standard and square aspect ratios.
+
 Missing public page routes can render an administrator-selected published page.
 
 Page SEO includes Schema.org WebPage structured data in JSON-LD.

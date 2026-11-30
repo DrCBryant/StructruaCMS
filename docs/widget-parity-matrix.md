@@ -19,7 +19,7 @@ The middle columns describe the required functional scope and intended Structura
 | Layout Slider | Independently edited layouts per slide, backgrounds, arrows, dots, playback and transitions | Shared slider and nested layout |
 | Simple Masonry Layout | Repeatable images, row and column spans, fitting, captions, links, responsive columns and lightbox | Media, grid and lightbox |
 | Anything Carousel | Nested layouts, visible and advance counts, responsive breakpoints, spacing, arrows, looping, autoplay and touch | Shared carousel and nested layout |
-| Video Player | Site-hosted file playback, posters, captions and looping implemented. Uploads, aspect ratio settings and external embeds pending | Native video, media, YouTube and Vimeo adapters |
+| Video Player | Site-hosted playback, posters, captions, playback settings and aspect ratios implemented. Uploads and external embeds pending | Native video, media, YouTube and Vimeo adapters |
 | Lottie Player | Local or external animation, speed, direction, loop, hover and viewport triggers, sizing and static fallback | Validated animation sources, player and reduced-motion handling |
 | Accordion | Repeatable headings and rich panels, open state, single or multiple expansion, icons, borders, typography and keyboard controls | Repeater, rich text, nested content and disclosure controller |
 | Tabs | Panel labels and content, initial selection, orientation, responsive styles and keyboard focus | Rich text or nested layout and tabs controller |

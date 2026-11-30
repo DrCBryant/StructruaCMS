@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add responsive aspect ratio settings to Video Player.
+
 - Label video caption tracks with their language in browser playback controls.
 
 - Verify selecting and publishing a Video Player poster from the media library.

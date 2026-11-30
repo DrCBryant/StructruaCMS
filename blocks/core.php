@@ -382,6 +382,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'muted' => ['type' => 'select', 'label' => 'Start muted', 'default' => 'no', 'options' => ['no', 'yes']],
         'autoplay' => ['type' => 'select', 'label' => 'Autoplay (muted)', 'default' => 'no', 'options' => ['no', 'yes']],
         'preload' => ['type' => 'select', 'label' => 'Preload', 'default' => 'metadata', 'options' => ['none', 'metadata', 'auto']],
+        'aspectRatio' => ['type' => 'select', 'label' => 'Aspect ratio', 'default' => 'natural',
+            'options' => ['natural', '16:9', '4:3', '1:1']],
     ], static function (array $settings): string {
         if ($settings['source'] === '') return '';
         $title = $settings['title'] === '' ? 'Video' : $settings['title'];
@@ -390,7 +392,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
             . '" srclang="' . $settings['language'] . '" label="' . $captionLanguages[$settings['language']] . '">';
         $autoplay = $settings['autoplay'] === 'yes';
-        return '<video class="widget-video" controls playsinline preload="' . $settings['preload'] . '" aria-label="' . escape($title)
+        $ratioClasses = ['natural' => 'natural', '16:9' => 'wide', '4:3' => 'standard', '1:1' => 'square'];
+        return '<video class="widget-video widget-video-' . $ratioClasses[$settings['aspectRatio']]
+            . '" controls playsinline preload="' . $settings['preload'] . '" aria-label="' . escape($title)
             . '" src="' . escape($settings['source']) . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
             . ($autoplay || $settings['muted'] === 'yes' ? ' muted' : '') . ($autoplay ? ' autoplay' : '')
             . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $track

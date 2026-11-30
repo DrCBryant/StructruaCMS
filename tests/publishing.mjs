@@ -175,6 +175,10 @@ try {
   assert.equal((await request(admin, autoplayFilm)).status, 303);
   assert.match((await request('index.php?page=autoplay-film')).body, /preload="none"[^>]* loop muted autoplay>/);
   assert.equal((await request(admin, { ...autoplayFilm, slug: 'invalid-preload', layout: autoplayFilm.layout.replace('"preload":"none"', '"preload":"invalid"') })).status, 422);
+  const squareFilm = { ...film, slug: 'square-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","aspectRatio":"1:1"') };
+  assert.equal((await request(admin, squareFilm)).status, 303);
+  assert.match((await request('index.php?page=square-film')).body, /class="widget-video widget-video-square"/);
+  assert.equal((await request(admin, { ...squareFilm, slug: 'invalid-ratio', layout: squareFilm.layout.replace('"1:1"', '"9:17"') })).status, 422);
   assert.match(editor.body, /core\/social-links/);
   const socialLayout = JSON.stringify({ rows: [{ id: 'social-row', columns: [{ id: 'social-column', width: 100, blocks: [{
     id: 'social-widget', type: 'core/social-links', version: 1, attributes: { alignment: 'center', style: 'outline', links: [
@@ -539,6 +543,8 @@ try {
           }));
           throw new Error(JSON.stringify(playback), { cause: error });
         });
+        await editorPage.goto(new URL('index.php?page=square-film', base).href);
+        assert.equal(await editorPage.locator('video').evaluate(video => getComputedStyle(video).aspectRatio), '1 / 1');
         const autoPlayback = playbackLayout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes"');
         assert.equal((await request(admin, { ...film, slug: 'video-autoplay-check', layout: autoPlayback })).status, 303);
         const autoplayContext = await browser.newContext();
