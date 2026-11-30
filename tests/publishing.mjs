@@ -582,6 +582,12 @@ try {
       const clickError = await moveClick;
       if (clickError) throw clickError;
       assert.equal(await titleField.inputValue(), 'Unsaved page title');
+      const siblingIds = () => orderAHandle.locator('../..').locator(':scope > li').evaluateAll(items => items.map(item => item.dataset.pageId));
+      const beforeDrag = await siblingIds();
+      editorPage.once('dialog', dialog => dialog.dismiss());
+      await drag(orderBHandle, orderAHandle, true);
+      assert.deepEqual(await siblingIds(), beforeDrag);
+      assert.equal(await titleField.inputValue(), 'Unsaved page title');
       const afterCancelledMove = await request();
       assert.ok(afterCancelledMove.body.indexOf('page=order-a') < afterCancelledMove.body.indexOf('page=order-b'));
     } finally {

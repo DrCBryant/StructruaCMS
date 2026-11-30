@@ -37,9 +37,11 @@
       handle: '.page-drag-handle',
       draggable: '>li[data-page-id]',
       onMove: (event) => event.from === event.to,
-      onEnd: () => {
+      onEnd: ({ item, oldIndex, newIndex }) => {
+        if (oldIndex === newIndex) return;
         if (!confirmReload()) {
-          window.location.reload();
+          item.remove();
+          list.insertBefore(item, list.children[oldIndex] || null);
           return;
         }
         const order = [...list.children]

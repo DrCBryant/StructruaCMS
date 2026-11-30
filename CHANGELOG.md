@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Preserve unsaved edits and restore the displayed sibling order when an administrator cancels a drag.
+
 - Establish private versioned JSON storage and a browser-based publishing workflow.
 - Add draft duplication, navigation visibility, and page search metadata.
 - Add archiving, a nested administrative page tree, and draft-isolated sibling ordering.
