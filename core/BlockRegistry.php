@@ -52,6 +52,8 @@ final class BlockRegistry
                 'text', 'textarea' => is_string($value) && strlen($value) <= $field['maxLength']
                     && preg_match('//u', $value) === 1,
                 'url' => is_string($value) && self::validUrl($value),
+                'language-tag' => is_string($value) && ($value === '' || (strlen($value) <= 63
+                    && preg_match('/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/', $value) === 1)),
                 'site-path' => is_string($value) && self::validUrl(
                     str_starts_with($value, './') ? substr($value, 1) : $value
                 ) && !preg_match('~(?:^|/)\.\.(?:/|$)~', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0]))

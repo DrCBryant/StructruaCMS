@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Allow custom language tags and labels on additional video caption tracks.
+
 - Verify additional video caption tracks in the editor and Chrome.
 
 - Add additional language tracks to Video Player captions.

@@ -180,6 +180,14 @@ try {
   assert.equal((await request(admin, alternateFilm)).status, 303);
   assert.match((await request('index.php?page=alternate-film')).body, /<source src="\/films\/tour.webm" type="video\/webm">/);
   assert.match((await request('index.php?page=alternate-film')).body, /<track kind="captions" src="\/films\/spanish.vtt" srclang="es" label="Spanish">/);
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.captionTracks[0] = {
+    path: '/films/japanese.vtt', languageTag: 'ja-JP', label: '日本語',
+  };
+  assert.equal((await request(admin, { ...alternateFilm, slug: 'japanese-film', layout: JSON.stringify(alternateLayout) })).status, 303);
+  assert.match((await request('index.php?page=japanese-film')).body, /srclang="ja-JP" label="日本語"/);
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.captionTracks[0].languageTag = 'bad tag';
+  assert.equal((await request(admin, { ...alternateFilm, slug: 'invalid-language', layout: JSON.stringify(alternateLayout) })).status, 422);
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.captionTracks[0].languageTag = 'ja-JP';
   alternateLayout.rows[0].columns[0].blocks[0].attributes.sources[0].path = '//other.test/video.webm';
   assert.equal((await request(admin, { ...alternateFilm, slug: 'invalid-source', layout: JSON.stringify(alternateLayout) })).status, 422);
   const autoplayFilm = { ...film, slug: 'autoplay-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes","preload":"none"') };

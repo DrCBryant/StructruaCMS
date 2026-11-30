@@ -56,6 +56,8 @@ Caption tracks expose their language as a readable label in browser playback con
 
 Video Player accepts up to eight additional caption tracks in supported languages. The original caption remains the default track.
 
+Additional caption tracks accept a language tag and custom label for languages outside the built-in list.
+
 Chrome integration checks cover adding a caption track in the editor and loading an additional track’s cues.
 
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
