@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Price Table alignment and spacing in Chrome.
+
 - Apply Price Table plan alignment to its action buttons.
 
 - Add plan alignment and spacing controls to Price Table.

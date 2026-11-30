@@ -736,6 +736,8 @@ try {
       const pricing = editorPage.getByRole('group', { name: 'Price Table', exact: true });
       await pricing.locator('label').filter({ hasText: /^Price table desktop columns/ }).locator('select').selectOption('4');
       await pricing.locator('label').filter({ hasText: /^Plan heading level/ }).locator('select').selectOption('3');
+      await pricing.locator('label').filter({ hasText: /^Plan content alignment/ }).locator('select').selectOption('center');
+      await pricing.locator('label').filter({ hasText: /^Plan spacing/ }).locator('select').selectOption('spacious');
       await pricing.locator('label').filter({ hasText: /^Price table tablet columns/ }).locator('select').selectOption('3');
       await pricing.locator('label').filter({ hasText: /^Price table mobile columns/ }).locator('select').selectOption('2');
       await pricing.getByRole('button', { name: 'Add item', exact: true }).first().click();
@@ -795,6 +797,8 @@ try {
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
       const priceColumns = () => editorPage.locator('.widget-price-table').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      assert.equal(await editorPage.locator('.widget-price-plan').evaluate(node => getComputedStyle(node).textAlign), 'center');
+      assert.equal(await editorPage.locator('.widget-price-table').evaluate(node => getComputedStyle(node).gap), '24px');
       assert.equal(await priceColumns(), 4);
       await editorPage.setViewportSize({ width: 700, height: 800 });
       assert.equal(await featureColumns(), 3);
