@@ -68,7 +68,7 @@ function render(string $template, array $data): void
             in_array('./assets/widget-map.js', $layout['scripts'], true));
     }
     extract($data, EXTR_SKIP);
-    require dirname(__DIR__) . '/themes/default/' . $template . '.php';
+    require Themes::template($data['site'] ?? [], $template);
 }
 
 function blockRegistry(): BlockRegistry

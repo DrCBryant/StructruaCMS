@@ -1,5 +1,8 @@
 # Status
 
+The Themes dashboard discovers manifest-validated installed themes and activates them without changing page content. Default and Paper public themes are included; missing themes fall back to Default. Theme installation, full template regions, global design tokens and theme asset packaging remain pending.
+
+
 The Editor widget stores structured paragraphs, headings, quotes, list items and inline segments with emphasis and safe links. A WYSIWYG interface, arbitrary HTML, tables, colors and inline media remain pending.
 
 

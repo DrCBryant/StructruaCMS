@@ -226,7 +226,8 @@ final class Backup
             || trim($site['title']) === '' || strlen($site['title']) > 200 || preg_match('//u', $site['title']) !== 1
             || !is_string($site['passwordHash'] ?? null) || password_get_info($site['passwordHash'])['algo'] === null
             || $pages === [] || !is_array($site['disabledWidgets'] ?? [])
-            || !is_array($site['favoriteWidgets'] ?? [])) {
+            || !is_array($site['favoriteWidgets'] ?? [])
+            || !Themes::validId($site['theme'] ?? 'default')) {
             throw new DomainException('The backup site configuration is invalid.');
         }
         foreach (['disabledWidgets', 'favoriteWidgets'] as $setting) {

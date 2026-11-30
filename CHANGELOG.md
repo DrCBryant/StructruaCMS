@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add installed theme discovery and activation with a Paper theme and safe fallback.
+- Fix UTF-8 encoding of contact and submission page titles.
+
+
 - Add a structured Editor widget with headings, lists, quotes, emphasis and links.
 
 

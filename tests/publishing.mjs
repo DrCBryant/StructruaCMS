@@ -103,7 +103,27 @@ try {
   assert.equal((await request(admin, { action: 'login', password })).status, 303);
   assert.notEqual(cookie, precedingCookie);
   const editor = await request(admin);
+  const themesRoute = 'index.php?route=themes';
+  assert.doesNotMatch((await request(themesRoute, undefined, true)).body, /Activate Paper/);
+  assert.match((await request(themesRoute)).body, /Activate Paper/);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'paper', csrf: 'bad' })).status, 403);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: '../paper' })).status, 422);
+  const homeBeforeTheme = await readFile(homeFile);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'paper' })).status, 303);
+  assert.deepEqual(await readFile(homeFile), homeBeforeTheme);
+  assert.match((await request()).body, /theme-paper\.css/);
+  assert.doesNotMatch((await request(admin)).body, /theme-paper\.css/);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'default' })).status, 422);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
+  assert.doesNotMatch((await request()).body, /theme-paper\.css/);
+
   const siteFile = join(storage, 'site.json');
+  const missingThemeSite = JSON.parse(await readFile(siteFile, 'utf8'));
+  missingThemeSite.theme = 'uninstalled-theme';
+  await writeFile(siteFile, JSON.stringify(missingThemeSite));
+  assert.doesNotMatch((await request()).body, /theme-paper\.css/);
+  assert.match((await request(themesRoute)).body, /selected theme is unavailable/);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'uninstalled-theme', theme: 'default' })).status, 303);
   const legacySite = JSON.parse(await readFile(siteFile, 'utf8'));
   const legacyId = 'cccccccccccccccccccccccccccccccc';
   legacySite.collections = { legacy: { title: 'Legacy articles', version: 1, extensionData: { marker: 'preserve me' }, entries: {
@@ -669,6 +689,8 @@ try {
   assert.equal((await request('index.php?route=contact-form&page=' + contactPageId + '&widget=missing')).status, 404);
   assert.doesNotMatch((await request('index.php?route=submissions', undefined, true)).body, /Contact submissions/);
   const contactPageMarkup = await request(contactRoute);
+  assert.match(contactPageMarkup.body, /<title>Contact · Test Site<\/title>/);
+  assert.match((await request('index.php?route=submissions')).body, /<title>Submissions · Test Site<\/title>/);
   const contactNonce = contactPageMarkup.body.match(/name="nonce" value="([^"]+)"/)[1];
   const contactFields = { nonce: contactNonce, name: 'A Reader', email: 'reader@example.test', message: '<Hello> from a visitor' };
   assert.equal((await request(contactRoute, { ...contactFields, csrf: 'invalid' })).status, 403);
@@ -941,6 +963,11 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'paper' })).status, 303);
+      await editorPage.goto(new URL('index.php?page=rich-page', base).href);
+      assert.equal(await editorPage.locator('.bar').evaluate(node => getComputedStyle(node).backgroundColor), 'rgb(23, 50, 77)');
+      assert.equal(await editorPage.getByRole('heading', { name: 'Rich page' }).isVisible(), true);
+      assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
       await editorPage.goto(new URL(richPage.location, base).href);
       const richWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
       const richParagraph = richWidget.getByRole('group', { name: 'Content blocks', exact: true }).getByRole('group', { name: 'Item 2', exact: true });
@@ -1369,11 +1396,13 @@ try {
   assert.equal((await request(backupsRoute, { action: 'restore', confirm: 'yes' }, true)).status, 403);
   assert.equal((await request(backupsRoute, { action: 'restore' })).status, 422);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'paper' })).status, 303);
   const download = await fetch(new URL(downloadRoute, base), { headers: { cookie }, redirect: 'manual' });
   assert.equal(download.status, 200);
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes' })).status, 303);
   assert.doesNotMatch((await request('index.php?route=submissions')).body, /reader@example\.test/);
   assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
@@ -1399,6 +1428,8 @@ try {
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.match((await request('index.php?page=rich-page')).body, /theme-paper\.css/);
+  assert.match((await request('index.php?collection=articles')).body, /theme-paper\.css/);
   assert.match((await request('index.php?route=submissions')).body, /reader@example\.test/);
   assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);

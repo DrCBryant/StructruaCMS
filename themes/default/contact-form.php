@@ -1,4 +1,4 @@
-<?php $heading = 'Contact · ' . $site['title']; require __DIR__ . '/header.php'; ?>
+<?php $heading = 'Contact Â· ' . $site['title']; require __DIR__ . '/header.php'; ?>
 <header class="bar"><a href="<?= escape(url()) ?>"><?= escape($site['title']) ?></a></header>
 <main id="main" class="panel"><h1><?= escape(trim($settings['heading']) ?: 'Contact us') ?></h1>
 <?php if ($sent): ?><p>Your message was received.</p><?php else: ?>

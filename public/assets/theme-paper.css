@@ -1,0 +1,6 @@
+body { background: #f7f5ef; color: #252a32; font-family: Georgia, serif; }
+a { color: #17477a; }
+.bar { background: #17324d; }
+.panel { border-color: #ded8ca; border-radius: 0; box-shadow: 0 .25rem 1.25rem rgb(27 40 53 / .06); }
+h1, h2, h3 { letter-spacing: -.02em; }
+button { background: #eef2f7; color: #17324d; border-color: #17324d; }

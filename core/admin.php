@@ -50,6 +50,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'themes') {
+    require __DIR__ . '/themes-admin.php';
+    return;
+}
+
 if ($route === 'submissions') {
     require __DIR__ . '/submissions-admin.php';
     return;

@@ -1,5 +1,8 @@
 # Roadmap
 
+Installed theme discovery and activation are available with Default and Paper themes. Theme installation, full template contracts, design tokens and asset packaging remain pending.
+
+
 The initial Editor widget supports structured text blocks, emphasis and links. Visual editing, HTML source, tables, colors, inline media and remaining parity work remain pending.
 
 
