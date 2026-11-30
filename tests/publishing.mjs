@@ -170,7 +170,16 @@ try {
   assert.equal((await request(admin, film)).status, 303);
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
-  assert.match(await videoPage.text(), /<video[^>]*controls[^>]*src="\/films\/tour.mp4" loop><track kind="captions" default src="\/films\/tour.vtt" srclang="en" label="English">/);
+  assert.match(await videoPage.text(), /<video[^>]*controls[^>]* loop><source src="\/films\/tour.mp4"><track kind="captions" default src="\/films\/tour.vtt" srclang="en" label="English">/);
+  const alternateLayout = JSON.parse(film.layout);
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.sources = [
+    { path: '/films/tour.webm', mime: 'video/webm' },
+  ];
+  const alternateFilm = { ...film, slug: 'alternate-film', layout: JSON.stringify(alternateLayout) };
+  assert.equal((await request(admin, alternateFilm)).status, 303);
+  assert.match((await request('index.php?page=alternate-film')).body, /<source src="\/films\/tour.webm" type="video\/webm">/);
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.sources[0].path = '//other.test/video.webm';
+  assert.equal((await request(admin, { ...alternateFilm, slug: 'invalid-source', layout: JSON.stringify(alternateLayout) })).status, 422);
   const autoplayFilm = { ...film, slug: 'autoplay-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes","preload":"none"') };
   assert.equal((await request(admin, autoplayFilm)).status, 303);
   assert.match((await request('index.php?page=autoplay-film')).body, /preload="none"[^>]* loop muted autoplay>/);

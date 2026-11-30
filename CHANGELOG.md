@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add alternate site-hosted video sources with validated formats.
+
 - Verify loaded video aspect ratio dimensions at desktop and mobile sizes.
 - Verify widescreen and standard frames with video of a different native ratio.
 

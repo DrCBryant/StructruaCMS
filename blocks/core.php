@@ -374,6 +374,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
 
     $registry->register('core/video', 'Video Player', 'Media', 1, [
         'source' => ['type' => 'site-path', 'label' => 'Video file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'sources' => ['type' => 'repeater', 'label' => 'Additional video sources', 'maxItems' => 5, 'default' => [], 'fields' => [
+            'path' => ['type' => 'site-path', 'label' => 'Video file path', 'default' => '', 'maxLength' => 2048],
+            'mime' => ['type' => 'select', 'label' => 'Video format', 'default' => 'video/mp4', 'options' => ['video/mp4', 'video/webm', 'video/ogg']],
+        ]],
         'title' => ['type' => 'text', 'label' => 'Video title', 'default' => '', 'maxLength' => 200],
         'poster' => ['type' => 'image-url', 'label' => 'Poster image', 'default' => '', 'maxLength' => 2048],
         'captions' => ['type' => 'site-path', 'label' => 'WebVTT captions path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
@@ -385,7 +389,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'aspectRatio' => ['type' => 'select', 'label' => 'Aspect ratio', 'default' => 'natural',
             'options' => ['natural', '16:9', '4:3', '1:1']],
     ], static function (array $settings): string {
-        if ($settings['source'] === '') return '';
+        $sources = '';
+        $fallbackSource = $settings['source'];
+        if ($settings['source'] !== '') {
+            $sources .= '<source src="' . escape($settings['source']) . '">';
+        }
+        foreach ($settings['sources'] as $source) {
+            if ($source['path'] !== '') {
+                if ($fallbackSource === '') $fallbackSource = $source['path'];
+                $sources .= '<source src="' . escape($source['path']) . '" type="' . $source['mime'] . '">';
+            }
+        }
+        if ($sources === '') return '';
         $title = $settings['title'] === '' ? 'Video' : $settings['title'];
         $captionLanguages = ['en' => 'English', 'es' => 'Spanish', 'fr' => 'French',
             'de' => 'German', 'it' => 'Italian', 'pt' => 'Portuguese'];
@@ -395,10 +410,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $ratioClasses = ['natural' => 'natural', '16:9' => 'wide', '4:3' => 'standard', '1:1' => 'square'];
         return '<video class="widget-video widget-video-' . $ratioClasses[$settings['aspectRatio']]
             . '" controls playsinline preload="' . $settings['preload'] . '" aria-label="' . escape($title)
-            . '" src="' . escape($settings['source']) . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
+            . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
             . ($autoplay || $settings['muted'] === 'yes' ? ' muted' : '') . ($autoplay ? ' autoplay' : '')
-            . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $track
-            . '<a href="' . escape($settings['source']) . '">' . escape($title) . '</a></video>';
+            . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $sources . $track
+            . '<a href="' . escape($fallbackSource) . '">' . escape($title) . '</a></video>';
     });
 
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [

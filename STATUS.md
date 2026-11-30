@@ -42,6 +42,8 @@ Video Player renders site-hosted video and caption files with browser playback c
 
 Video Player also supports muted autoplay and configurable preload. Autoplay always sets muted for browser compatibility.
 
+Editors can provide up to five alternate site-hosted video sources in MP4, WebM or Ogg format.
+
 Video Player can use its natural aspect ratio or a responsive 16:9, 4:3 or square frame.
 
 Chrome verifies square, 16:9 and 4:3 video frames after media metadata loads. The square frame is also checked at a mobile viewport width.
