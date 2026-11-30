@@ -76,6 +76,8 @@ try {
   assert.equal(searchHome.robots, 'noindex');
   assert.match(searchHome.body, /Home/);
   assert.equal((await request('index.php?search=' + 'x'.repeat(201))).status, 400);
+  assert.equal((await request('index.php?search=Welcome&p=0')).status, 400);
+  assert.equal((await request('index.php?search=Welcome&p=2')).status, 404);
   const homeFile = join(storage, 'pages', '00000000000000000000000000000001.json');
   const storedHome = JSON.parse(await readFile(homeFile, 'utf8'));
   storedHome.draft.layout.rows = [{

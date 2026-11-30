@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Paginate public search results.
+
 - Include published widget text in public page search.
 
 - Add an insertable Page Search widget connected to public page search.

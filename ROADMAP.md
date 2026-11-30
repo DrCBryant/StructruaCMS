@@ -2,7 +2,7 @@
 
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
-Page Search is available as an insertable widget using the published page search workflow. Search covers rendered widget text. Collection search and pagination remain pending.
+Page Search is available as an insertable widget using the published page search workflow. Search covers rendered widget text and paginates results. Collection search remains pending.
 
 Phase 2B.3 includes native playback of site-hosted video and WebVTT captions.
 

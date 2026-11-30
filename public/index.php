@@ -66,6 +66,12 @@ try {
             exit('Enter a valid search of 200 bytes or fewer.');
         }
         header('X-Robots-Tag: noindex');
+        $pageNumber = filter_var(field($_GET, 'p', '1'), FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => 1000000]]);
+        if ($pageNumber === false) {
+            http_response_code(400);
+            exit('Enter a valid search results page.');
+        }
         $results = [];
         if ($query !== '') {
             $registry = new BlockRegistry();
@@ -85,7 +91,15 @@ try {
                 }
             }
         }
-        render('search', compact('site', 'query', 'results'));
+        $total = count($results);
+        $perPage = 20;
+        $pageCount = max(1, (int) ceil($total / $perPage));
+        if ($pageNumber > $pageCount) {
+            http_response_code(404);
+            exit('Search results page not found.');
+        }
+        $results = array_slice($results, ($pageNumber - 1) * $perPage, $perPage);
+        render('search', compact('site', 'query', 'results', 'pageNumber', 'pageCount', 'total'));
         return;
     }
     $requestedPath = field($_GET, 'page');

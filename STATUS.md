@@ -90,7 +90,7 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 ## Outstanding
 
-Public page search matches published, indexable page titles, body text and rendered widget text. Collections, pagination and broader search indexing remain pending.
+Public page search matches published, indexable page titles, body text and rendered widget text, with 20 results per page. Collection search and broader indexing remain pending.
 
 The Page Search widget provides an editable search form that submits to the public page search workflow.
 
