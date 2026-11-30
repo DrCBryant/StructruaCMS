@@ -294,6 +294,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'description' => ['type' => 'textarea', 'label' => 'Feature description', 'default' => '', 'maxLength' => 4000],
             'destination' => ['type' => 'url', 'label' => 'Feature destination', 'default' => '', 'maxLength' => 2048],
             'newWindow' => ['type' => 'select', 'label' => 'Open feature link in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
+            'linkImage' => ['type' => 'select', 'label' => 'Link feature image', 'default' => 'no', 'options' => ['no', 'yes']],
             'icon' => ['type' => 'select', 'label' => 'Feature icon', 'default' => 'none',
                 'options' => ['none', 'check', 'globe', 'heart', 'mail', 'phone', 'pin', 'star']],
         ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
@@ -320,6 +321,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             }
             $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
                 'source' => $item['source'], 'alt' => $item['alt'], 'alignment' => $settings['alignment'],
+                'destination' => $item['linkImage'] === 'yes' ? $item['destination'] : '',
+                'linkLabel' => $heading,
             ]]);
             $icon = $item['icon'] === 'none' ? '' : $registry->render([
                 'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $item['icon'], 'size' => $settings['iconSize']],

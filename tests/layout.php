@@ -152,6 +152,8 @@ check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
 check(str_contains($markup, '<h2 class="widget-feature-heading"><a href="?page=explore">Explore</a></h2>'));
 $features['attributes']['items'][0]['newWindow'] = 'yes';
 check(str_contains($registry->render($features), 'target="_blank" rel="noopener noreferrer"'));
+$features['attributes']['items'][0]['linkImage'] = 'yes';
+check(str_contains($registry->render($features), '<a class="widget-image-link" href="?page=explore" aria-label="Explore">'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
 check(str_contains($markup, 'widget-image-align-center'));

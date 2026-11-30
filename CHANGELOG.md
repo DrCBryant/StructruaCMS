@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional destination links to Features card images.
+
 - Verify Features link target editing in Chrome.
 
 - Add optional new-tab behavior to Features card links.
