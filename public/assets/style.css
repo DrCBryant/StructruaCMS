@@ -34,6 +34,11 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .preview-mobile { inline-size: 375px; }
 .layout-row { display: grid; gap: 1rem; margin-block: 1rem; }
 .layout-column { min-width: 0; }
+.widget-accordion details { margin-block: .45rem; padding: .55rem .85rem; border-radius: .35rem; }
+.widget-accordion summary { cursor: pointer; font-weight: 600; }
+.widget-accordion details p { margin-block: .5rem; }
+.widget-accordion-outlined details { border: 1px solid #687b71; }
+.widget-accordion-tinted details { background: #e7f1e9; color: #182821; }
 .widget-divider { border: 0; border-block-start: 1px solid currentColor; margin: 1rem auto; }
 .widget-divider-dashed { border-block-start-style: dashed; }
 .widget-divider-dotted { border-block-start-style: dotted; }

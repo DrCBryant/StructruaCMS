@@ -1,6 +1,6 @@
 # Block API
 
-Trusted PHP code registers blocks with BlockRegistry::register. Supply a namespaced type, display title, category, positive version, field schema and PHP rendering callback. The callback receives validated values and returns HTML. Escape user-provided strings in the callback. Registry settings expose editor metadata without executable callbacks. The initial field types are text, textarea, URL, image URL, select and repeater.
+Trusted PHP code registers blocks with BlockRegistry::register. Supply a namespaced type, display title, category, positive version, field schema and PHP rendering callback. The callback receives validated values and an optional widget ID, and returns HTML. Escape user-provided strings in the callback. Registry settings expose editor metadata without executable callbacks. The initial field types are text, textarea, URL, image URL, select and repeater.
 
 Layouts contain rows, columns and widgets. Every node has a unique ID within the layout. Each row has between one and twelve columns with positive integer shares that total 100. Widgets contain a type, version and attributes. The renderer keeps unknown types and versions in storage, identifies them in authenticated preview, and skips their public markup.
 

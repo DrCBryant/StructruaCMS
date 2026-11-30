@@ -94,6 +94,6 @@ final class BlockRegistry
     public function render(array $block): ?string
     {
         $values = $this->attributes($block);
-        return $values === null ? null : ($this->definitions[$block['type']]['render'])($values);
+        return $values === null ? null : ($this->definitions[$block['type']]['render'])($values, $block['id'] ?? null);
     }
 }

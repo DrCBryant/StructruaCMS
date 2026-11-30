@@ -22,4 +22,5 @@
 - Allow replacing media bytes and metadata while keeping existing image URLs.
 - Generate responsive JPEG and PNG sources when PHP GD is enabled.
 - Add editable image details and media search.
+- Add a native Accordion widget with single or multiple disclosure modes.
 - Add an HTTP integration test and document the initial deployment layout.

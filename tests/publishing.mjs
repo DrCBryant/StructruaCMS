@@ -146,7 +146,11 @@ try {
       attributes: { text: 'Heading edited in the builder', level: 4 } }] },
     { id: 'right', width: 40, blocks: [{ id: 'copy', type: 'core/text', version: 1,
       attributes: { text: 'Right column' } }, { id: 'picture', type: 'core/image', version: 1,
-      attributes: { source: '?media=' + mediaId, alt: 'Library entrance', caption: 'Library & archive', width: 50 } }] },
+      attributes: { source: '?media=' + mediaId, alt: 'Library entrance', caption: 'Library & archive', width: 50 } },
+      { id: 'questions', type: 'core/accordion', version: 1, attributes: { panels: [
+        { heading: 'First question', content: 'First <answer>', initial: 'open' },
+        { heading: 'Second question', content: 'Second answer', initial: 'open' },
+      ] } }] },
   ] }] };
   const builtForm = { title: 'Builder', slug: 'builder', version: '0', layout: JSON.stringify(built) };
   const importCheck = await request(admin, { action: 'validate-layout', layout: builtForm.layout });
@@ -189,6 +193,9 @@ try {
   })).status, 303);
   const builtPublic = await request('index.php?page=builder');
   assert.match(builtPublic.body, /Right column/);
+  assert.match(builtPublic.body, /<details name="accordion-questions" open><summary>First question/);
+  assert.match(builtPublic.body, /<details name="accordion-questions"><summary>Second question/);
+  assert.match(builtPublic.body, /First &lt;answer&gt;/);
   assert.ok(builtPublic.body.includes('<img src="?media=' + mediaId + '" alt="Library entrance" loading="lazy"'));
   assert.equal(builtPublic.body.includes('&amp;width=320 320w'), hasGd);
   assert.doesNotMatch(builtPublic.body, /image-lightbox\.js/);
@@ -319,6 +326,11 @@ try {
       const separator = cookie.indexOf('=');
       await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: base }]);
       const editorPage = await context.newPage();
+      await editorPage.goto(new URL('index.php?page=builder', base).href);
+      const secondSummary = editorPage.getByText('Second question', { exact: true });
+      await secondSummary.focus();
+      await editorPage.keyboard.press('Enter');
+      assert.equal(await editorPage.locator('details[name=accordion-questions][open] summary').textContent(), 'Second question');
       await editorPage.goto(new URL(admin, base).href);
       await editorPage.getByLabel('New row columns').selectOption('1');
       await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();

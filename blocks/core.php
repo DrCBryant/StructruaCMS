@@ -148,6 +148,32 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
+    $registry->register('core/accordion', 'Accordion', 'Interactive', 1, [
+        'panels' => ['type' => 'repeater', 'label' => 'Panels', 'default' => [], 'maxItems' => 30, 'fields' => [
+            'heading' => ['type' => 'text', 'label' => 'Panel heading', 'default' => '', 'maxLength' => 200],
+            'content' => ['type' => 'textarea', 'label' => 'Panel text', 'default' => '', 'maxLength' => 10000],
+            'initial' => ['type' => 'select', 'label' => 'Initial state', 'default' => 'closed', 'options' => ['closed', 'open']],
+        ]],
+        'mode' => ['type' => 'select', 'label' => 'Expansion', 'default' => 'single', 'options' => ['single', 'multiple']],
+        'surface' => ['type' => 'select', 'label' => 'Surface', 'default' => 'outlined', 'options' => ['outlined', 'tinted']],
+    ], static function (array $settings, ?string $id): string {
+        $single = $settings['mode'] === 'single' && $id !== null;
+        $name = $single ? ' name="accordion-' . escape($id) . '"' : '';
+        $output = '';
+        $hasOpen = false;
+        foreach ($settings['panels'] as $panel) {
+            if (trim($panel['heading']) === '') {
+                continue;
+            }
+            $open = $panel['initial'] === 'open' && (!$single || !$hasOpen);
+            $hasOpen = $hasOpen || $open;
+            $output .= '<details' . $name . ($open ? ' open' : '') . '><summary>' . escape($panel['heading'])
+                . '</summary><p class="copy">' . escape($panel['content']) . '</p></details>';
+        }
+        return $output === '' ? '' : '<div class="widget-accordion widget-accordion-' . $settings['surface']
+            . '">' . $output . '</div>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],
