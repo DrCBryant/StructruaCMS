@@ -416,12 +416,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $primaryLabel = $settings['captionLabel'] !== '' ? $settings['captionLabel'] : ($captionLanguages[$primaryLanguage] ?? $primaryLanguage);
         $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
             . '" srclang="' . escape($primaryLanguage) . '" label="' . escape($primaryLabel) . '">';
+        $hasDefaultTrack = $settings['captions'] !== '';
         foreach ($settings['captionTracks'] as $caption) {
             if ($caption['path'] !== '') {
                 $language = $caption['languageTag'] !== '' ? $caption['languageTag'] : $caption['language'];
                 $label = $caption['label'] !== '' ? $caption['label'] : ($captionLanguages[$language] ?? $language);
-                $track .= '<track kind="captions" src="' . escape($caption['path']) . '" srclang="'
+                $track .= '<track kind="captions"' . ($hasDefaultTrack ? '' : ' default') . ' src="' . escape($caption['path']) . '" srclang="'
                     . escape($language) . '" label="' . escape($label) . '">';
+                $hasDefaultTrack = true;
             }
         }
         $autoplay = $settings['autoplay'] === 'yes';

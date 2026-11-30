@@ -557,6 +557,15 @@ try {
         multilingualLayout.rows[0].columns[0].blocks[0].attributes.captionTracks = [
           { path: fixturePath + '/spanish.vtt', language: 'es' },
         ];
+        const onlyAdditional = structuredClone(multilingualLayout);
+        onlyAdditional.rows[0].columns[0].blocks[0].attributes.captions = '';
+        assert.equal((await request(admin, { ...film, slug: 'video-single-caption', layout: JSON.stringify(onlyAdditional) })).status, 303);
+        await editorPage.goto(new URL('index.php?page=video-single-caption', base).href);
+        assert.equal(await editorPage.locator('track').getAttribute('default'), '');
+        await editorPage.waitForFunction(() => {
+          const track = document.querySelector('video').textTracks[0];
+          return track.mode === 'showing' && track.cues?.[0]?.text === 'Visita';
+        }, null, { timeout: 5000 });
         assert.equal((await request(admin, { ...film, slug: 'video-captions', layout: JSON.stringify(multilingualLayout) })).status, 303);
         await editorPage.goto(new URL('index.php?page=video-captions', base).href);
         await editorPage.locator('video').evaluate(video => { video.textTracks[1].mode = 'showing'; });
@@ -745,7 +754,7 @@ try {
       const widgetsMarkup = (await request(publishedWidgets)).body;
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
-      assert.ok(widgetsMarkup.includes('<track kind="captions" src="/films/spanish.vtt" srclang="es" label="Spanish">'));
+      assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es" label="Spanish">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);

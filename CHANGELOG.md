@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Default to the first additional caption track when no primary track is supplied.
+
 - Allow custom language tags and labels for the default video caption track.
 
 - Allow custom language tags and labels on additional video caption tracks.

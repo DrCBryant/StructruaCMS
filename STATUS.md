@@ -56,6 +56,8 @@ Caption tracks expose their language as a readable label in browser playback con
 
 Video Player accepts up to eight additional caption tracks in supported languages. The original caption remains the default track.
 
+When the primary caption path is blank, the first additional caption track becomes the default.
+
 Additional caption tracks accept a language tag and custom label for languages outside the built-in list.
 
 The default caption track also accepts a custom language tag and label.
