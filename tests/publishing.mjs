@@ -114,7 +114,12 @@ try {
   const news = await request('index.php?collection=news');
   assert.match(news.body, /Published story/);
   const entryUrl = news.body.match(/href="([^"]*entry=[a-f0-9]{32})"/)[1].replaceAll('&amp;', '&');
+  const newsEntryId = new URL(entryUrl, base).searchParams.get('entry');
   assert.match((await request(entryUrl)).body, /Public content/);
+  assert.equal((await request(newsAdmin, { action: 'save-entry', id: newsEntryId, version: '1', title: 'Edited draft', body: 'Private update' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '1', title: 'Stale', body: 'Stale' })).status, 422);
+  assert.match((await request(entryUrl)).body, /Public content/);
+  assert.doesNotMatch((await request(entryUrl)).body, /Private update/);
   assert.match(editor.body, /New page/);
   assert.match(editor.body, /Page template <select name="template">/);
   const templateForm = { title: 'Campaign', slug: 'campaign', action: 'publish', version: '0' };
@@ -969,6 +974,7 @@ try {
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '2', title: 'Changed after backup', body: 'Later content' })).status, 303);
   assert.ok(backupBytes.length > 100);
   const changedTar = gunzipSync(backupBytes);
   const siteTitle = changedTar.indexOf(Buffer.from('Test Site'));
@@ -985,6 +991,8 @@ try {
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);
+  assert.match((await request(entryUrl)).body, /Public content/);
+  assert.match((await request(newsAdmin)).body, /Private update/);
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
