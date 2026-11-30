@@ -44,7 +44,7 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }

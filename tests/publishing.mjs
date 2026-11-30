@@ -139,6 +139,10 @@ try {
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '1', title: 'Stale', body: 'Stale' })).status, 422);
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.doesNotMatch((await request(entryUrl)).body, /Private update/);
+  const collectionPreview = 'index.php?route=collection-preview&collection=news&entry=' + newsEntryId;
+  assert.equal((await request(collectionPreview, undefined, true)).status, 403);
+  assert.match((await request(collectionPreview)).body, /Private update/);
+  assert.equal((await request(collectionPreview)).robots, 'noindex, nofollow');
   assert.doesNotMatch((await request('index.php?search=Private%20update')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '1' })).status, 422);
   assert.equal((await request(newsAdmin, { action: 'delete-entry', id: newsEntryId, version: '2' })).status, 422);

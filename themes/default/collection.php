@@ -1,6 +1,7 @@
 <?php $heading = ($entry['title'] ?? $collection['title']) . ' · ' . $site['title']; require __DIR__ . '/header.php'; ?>
 <header class="bar"><a href="<?= escape(url()) ?>"><?= escape($site['title']) ?></a></header>
 <main id="main" class="panel">
+<?php if ($preview ?? false): ?><p>Draft preview</p><?php endif; ?>
 <?php if ($entry !== null): ?>
 <h1><?= escape($entry['title']) ?></h1><div class="copy"><?= escape($entry['body']) ?></div>
 <?php else: ?>

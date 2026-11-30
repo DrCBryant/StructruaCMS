@@ -17,6 +17,7 @@
 <label><input type="checkbox" name="confirm" value="yes"> Confirm collection deletion</label>
 <button name="action" value="delete-collection">Delete empty collection</button></form>
 <?php foreach ($collection['entries'] as $id => $entry): ?>
+<p><a href="<?= escape(url(['route' => 'collection-preview', 'collection' => $slug, 'entry' => $id])) ?>">Preview saved draft</a></p>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add authenticated saved-draft previews for collection entries.
+
 - Add collection renaming and confirmed deletion of empty collections.
 
 - Add a Collection List widget for published entries.

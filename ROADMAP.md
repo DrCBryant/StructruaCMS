@@ -4,6 +4,8 @@ Development now prioritizes initial working coverage of major CMS components and
 
 Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Configurable schemas, templates, taxonomies, relationships and migration to scalable separate documents remain pending.
 
+Collection entries have an authenticated saved-draft preview.
+
 An initial Collection List widget displays published entries. Dynamic queries, sorting and filtering remain pending.
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.

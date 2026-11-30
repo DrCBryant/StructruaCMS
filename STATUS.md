@@ -96,6 +96,8 @@ The Collection List widget displays published entry links from a named collectio
 
 Entries can be unpublished or permanently deleted after confirmation, with stale version checks.
 
+Administrators can preview saved collection drafts through an authenticated, no-store route.
+
 Collection names can be updated, and empty collections can be deleted after confirmation. Both operations check the collection version.
 
 HTTP integration tests cover stale entry edits, draft isolation and restoration of collection drafts and published entries from backup.

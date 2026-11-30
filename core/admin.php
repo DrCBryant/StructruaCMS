@@ -4,7 +4,7 @@ declare(strict_types=1);
 $action = field($_POST, 'action');
 $problem = '';
 if (empty($_SESSION['administrator'])) {
-    if ($route === 'preview') {
+    if (in_array($route, ['preview', 'collection-preview'], true)) {
         http_response_code(403);
         exit('Sign in to preview a draft.');
     }
@@ -52,6 +52,22 @@ if ($route === 'media') {
 
 if ($route === 'collections') {
     require __DIR__ . '/collections-admin.php';
+    return;
+}
+if ($route === 'collection-preview') {
+    $slug = field($_GET, 'collection');
+    $id = field($_GET, 'entry');
+    $site = $store->locked(fn () => $store->read('site'));
+    $collections = $site['collections'] ?? [];
+    Collections::validate($collections);
+    $collection = $collections[$slug] ?? null;
+    $entry = $collection['entries'][$id]['draft'] ?? null;
+    if ($entry === null) {
+        http_response_code(404);
+        exit('Entry not found.');
+    }
+    header('Cache-Control: no-store');
+    render('collection', compact('site', 'collection', 'entry', 'slug') + ['preview' => true]);
     return;
 }
 
