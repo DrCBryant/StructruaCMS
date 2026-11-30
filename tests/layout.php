@@ -129,7 +129,7 @@ check(str_contains($markup, '<blockquote><p class="copy">&lt;Great experience&gt
 check(str_contains($markup, '5 out of 5'));
 check(str_contains($markup, 'A Reader · Volunteer'));
 check(str_contains($markup, '<img src="/portrait.webp"'));
-$pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['columns' => 3, 'tabletColumns' => 2, 'mobileColumns' => 1, 'alignment' => 'center', 'spacing' => 'spacious', 'plans' => [[
+$pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['columns' => 3, 'tabletColumns' => 2, 'mobileColumns' => 1, 'alignment' => 'center', 'spacing' => 'spacious', 'surface' => 'tinted', 'plans' => [[
     'name' => 'Library supporter', 'price' => '20', 'sale' => '15', 'currency' => 'USD',
     'period' => 'per year', 'featured' => 'yes', 'features' => [['text' => 'Books & events', 'icon' => 'check']],
     'label' => 'Join', 'destination' => '/join',
@@ -141,6 +141,7 @@ $pricing['attributes']['headingLevel'] = 3;
 check(str_contains($registry->render($pricing), '<h3 class="widget-price-heading">Library supporter</h3>'));
 check(str_contains($markup, 'widget-price-columns-3 widget-price-tablet-2 widget-price-mobile-1'));
 check(str_contains($markup, 'widget-price-align-center widget-price-spacing-spacious'));
+check(str_contains($markup, 'widget-price-surface-tinted'));
 check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
 check(str_contains($markup, 'aria-hidden="true"'));
 check(str_contains($markup, 'Books &amp; events</li>'));

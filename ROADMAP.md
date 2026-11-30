@@ -20,6 +20,8 @@ Price Table plan headings support configurable semantic levels.
 
 Price Table supports shared plan alignment and spacing.
 
+Price Table has selectable plan surfaces.
+
 Features links support optional new-tab behavior.
 
 Features columns can be configured separately for tablet and mobile.

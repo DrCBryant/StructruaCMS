@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add plan surface settings to Price Table.
+
 - Verify Price Table alignment and spacing in Chrome.
 
 - Apply Price Table plan alignment to its action buttons.

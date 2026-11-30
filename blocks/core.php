@@ -253,6 +253,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'headingLevel' => ['type' => 'select', 'label' => 'Plan heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],
         'alignment' => ['type' => 'select', 'label' => 'Plan content alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']],
         'spacing' => ['type' => 'select', 'label' => 'Plan spacing', 'default' => 'normal', 'options' => ['compact', 'normal', 'spacious']],
+        'surface' => ['type' => 'select', 'label' => 'Plan surface', 'default' => 'outlined', 'options' => ['outlined', 'plain', 'tinted']],
         'plans' => ['type' => 'repeater', 'label' => 'Plans', 'default' => [], 'maxItems' => 8, 'fields' => [
             'name' => ['type' => 'text', 'label' => 'Plan name', 'default' => '', 'maxLength' => 200],
             'description' => ['type' => 'textarea', 'label' => 'Plan description', 'default' => '', 'maxLength' => 1000],
@@ -303,6 +304,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return $plans === '' ? '' : '<div class="widget-price-table widget-price-columns-' . $settings['columns']
             . ' widget-price-tablet-' . $settings['tabletColumns'] . ' widget-price-mobile-' . $settings['mobileColumns']
             . ' widget-price-align-' . $settings['alignment'] . ' widget-price-spacing-' . $settings['spacing']
+            . ' widget-price-surface-' . $settings['surface']
             . '">' . $plans . '</div>';
     });
 

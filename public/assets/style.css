@@ -115,9 +115,11 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
   .widget-price-mobile-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .widget-price-plan { display: flex; flex-direction: column; padding: 1rem; border: 1px solid #cdd8d1; border-radius: .35rem; }
+.widget-price-surface-plain .widget-price-plan { border-color: transparent; }
+.widget-price-surface-tinted .widget-price-plan { background: #f4f7f4; }
 .widget-price-plan li .widget-icon { display: inline-flex; vertical-align: middle; margin-inline-end: .4rem; }
 .widget-price-heading { margin-block: .25rem; }
-.widget-price-featured { border-color: #153d30; background: #e7f1e9; }
+.widget-price-table .widget-price-featured { border-color: #153d30; background: #e7f1e9; }
 .widget-price-badge { margin-block: 0 .35rem; font-weight: 600; }
 .widget-price-amount { font-size: 1.15rem; }
 .widget-price-action { margin-block-start: auto; padding-block-start: .5rem; }

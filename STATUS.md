@@ -28,6 +28,8 @@ Plan names support heading levels 2 through 6.
 
 Price Table supports shared plan alignment and spacing controls.
 
+Price Table offers outlined, plain and tinted plan surfaces while retaining the featured plan highlight.
+
 Chrome verifies the alignment and spacing selected in the editor on the published table.
 
 Chrome verifies the Price Table heading level selected in the editor on the published page.
