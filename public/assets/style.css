@@ -194,6 +194,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-slider [data-slide] .widget-image { margin: 0; }
 .widget-slider [data-slide] img { inline-size: 100%; }
 .widget-slider [data-slider-controls]:not([hidden]) { display: flex; align-items: center; gap: .5rem; margin-block-start: .75rem; }
+.widget-post-carousel { padding: 1.5rem; border: 1px solid #b5c8be; }
 .widget-hero-slide { display: grid; background: #153d30; color: white; }
 .widget-hero-slide > * { grid-area: 1 / 1; }
 .widget-hero-slide > .widget-image { max-inline-size: none; inline-size: 100%; }

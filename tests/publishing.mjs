@@ -159,12 +159,25 @@ try {
   assert.equal((await request(newsAdmin, { action: 'restore-entry', id: revisionId, version: '2', revision: '1' })).status, 303);
   assert.match((await request('index.php?route=collection-preview&collection=news&entry=' + revisionId)).body, /Original/);
   assert.match((await request('index.php?collection=news&entry=' + revisionId)).body, /Published version/);
+  const postCarouselLayout = JSON.stringify({ rows: [{ id: 'post-row', columns: [{ id: 'post-column', width: 100, blocks: [
+    { id: 'posts', type: 'core/post-carousel', version: 1, attributes: { collection: 'news', label: 'News carousel', limit: 5 } },
+  ] }] }] });
+  const postCarouselForm = { title: 'News carousel page', slug: 'news-carousel', version: '0', layout: postCarouselLayout, action: 'publish' };
+  assert.equal((await request(admin, postCarouselForm, true)).status, 403);
+  const postCarouselPage = await request(admin, postCarouselForm);
+  assert.equal(postCarouselPage.status, 303);
+  const carouselPublic = (await request('index.php?page=news-carousel')).body;
+  assert.match(carouselPublic, /aria-label="News carousel"/);
+  assert.match(carouselPublic, /Published story[\s\S]*Public content[\s\S]*Second revision/);
+  assert.doesNotMatch(carouselPublic, /Private draft|Private update|Original/);
+  assert.match(carouselPublic, /widget-slider\.js/);
   assert.equal((await request(collectionPreview)).robots, 'noindex, nofollow');
   assert.doesNotMatch((await request('index.php?search=Private%20update')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '1' })).status, 422);
   assert.equal((await request(newsAdmin, { action: 'delete-entry', id: newsEntryId, version: '2' })).status, 422);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '2' })).status, 303);
   assert.equal((await request(entryUrl)).status, 404);
+  assert.doesNotMatch((await request('index.php?page=news-carousel')).body, /Published story|Public content/);
   assert.doesNotMatch((await request('index.php?search=Public%20content')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '3', title: 'Published story', body: 'Public content' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'save-entry', id: newsEntryId, version: '4', title: 'Edited draft', body: 'Private update' })).status, 303);
@@ -788,6 +801,22 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL('index.php?page=news-carousel', base).href);
+      const postCarousel = editorPage.getByRole('region', { name: 'News carousel' });
+      assert.equal(await postCarousel.getByRole('link', { name: 'Published story' }).isVisible(), true);
+      await postCarousel.getByRole('button', { name: 'Next slide' }).click();
+      assert.equal(await postCarousel.getByRole('link', { name: 'Second revision' }).isVisible(), true);
+      const postFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await postFallback.newPage();
+        await page.goto(new URL('index.php?page=news-carousel', base).href);
+        assert.equal(await page.getByRole('link', { name: 'Published story' }).isVisible(), true);
+        assert.equal(await page.getByRole('link', { name: 'Second revision' }).isVisible(), true);
+      } finally { await postFallback.close(); }
+      await editorPage.goto(new URL(postCarouselPage.location, base).href);
+      const postEditor = editorPage.getByRole('group', { name: 'Post Carousel', exact: true });
+      assert.equal(await postEditor.getByLabel('Collection slug').inputValue(), 'news');
+      assert.equal(await postEditor.getByLabel('Maximum entries').inputValue(), '5');
       await editorPage.goto(new URL('index.php?page=hero-page', base).href);
       const hero = editorPage.getByRole('region', { name: 'Featured stories' });
       assert.equal(await hero.getByRole('heading', { name: 'Visit our campus' }).isVisible(), true);

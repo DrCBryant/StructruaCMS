@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a published-collection Post Carousel with shared manual navigation.
+
+
 - Add an initial Hero Image widget using the shared slider and button components.
 
 

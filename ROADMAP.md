@@ -1,5 +1,8 @@
 # Roadmap
 
+Post Carousel displays published collection titles and excerpts through the shared slider. Sorting, media, autoplay and responsive item counts remain pending.
+
+
 Hero Image supports image or text slides, plain-text content and a button per slide through the shared slider. Advanced backgrounds, rich text and design controls remain pending.
 
 

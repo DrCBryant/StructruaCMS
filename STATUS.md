@@ -1,5 +1,8 @@
 # Status
 
+Post Carousel displays titles and excerpts from published collection entries with links and manual navigation. Query sorting, media, autoplay and responsive item counts remain pending.
+
+
 Hero Image supports image or text slides, plain-text headlines and copy, and a button per slide with shared manual navigation. Rich text, video backgrounds, additional buttons and design controls remain pending.
 
 

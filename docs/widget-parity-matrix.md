@@ -33,7 +33,7 @@ The middle columns describe the required functional scope and intended Structura
 | Contact Form | Field schemas, consent, validation, spam controls, messaging, SMTP, optional submission storage, retention and export | Forms, mail transport and private storage |
 | Blog | Collection query, filtering, sorting, pagination, list and grid, media and configurable entry metadata | Collections and entry presentation |
 | Recent Posts | Collection, counts, filtering and sort, images, excerpts, dates and responsive layouts | Collections and query builder |
-| Post Carousel | Collection query, media and links, arrows, autoplay and responsive item counts | Collections and shared carousel |
+| Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Sorting, media, autoplay and responsive item counts remain pending | Collections and shared carousel |
 | Author Box | Entry author binding, avatar, biography, role, website, profiles, alignment and design | Author profiles and collection context |
 | Taxonomy | Collection and taxonomy, hierarchical terms, labels, counts, descriptions, links, filtering, layout and typography | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
