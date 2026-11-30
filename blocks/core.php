@@ -287,7 +287,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                     $features .= '<li>' . $icon . escape($feature['text']) . '</li>';
                 }
             }
-            $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $plan]);
+            $button = $registry->render(['type' => 'core/button', 'version' => 1,
+                'attributes' => $plan + ['alignment' => $settings['alignment']]]);
             $featured = $plan['featured'] === 'yes';
             $plans .= '<article class="widget-price-plan' . ($featured ? ' widget-price-featured' : '') . '">'
                 . ($featured ? '<p class="widget-price-badge">Featured plan</p>' : '')

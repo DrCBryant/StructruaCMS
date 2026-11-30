@@ -145,6 +145,7 @@ check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</stro
 check(str_contains($markup, 'aria-hidden="true"'));
 check(str_contains($markup, 'Books &amp; events</li>'));
 check(str_contains($markup, 'href="/join">Join</a>'));
+check(str_contains($markup, 'widget-button-align-center'));
 $features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
     'columns' => 4, 'tabletColumns' => 3, 'mobileColumns' => 2, 'surface' => 'tinted', 'iconSize' => 48, 'iconContainer' => 'circle', 'alignment' => 'center', 'spacing' => 'spacious', 'items' => [
         ['heading' => 'Explore', 'description' => '<Collections>', 'source' => '/library.webp',

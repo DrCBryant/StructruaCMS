@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Apply Price Table plan alignment to its action buttons.
+
 - Add plan alignment and spacing controls to Price Table.
 
 - Verify Price Table heading level editing in Chrome.
