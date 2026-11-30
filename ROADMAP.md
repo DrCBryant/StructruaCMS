@@ -8,7 +8,7 @@ Video Player supports multiple site-hosted source formats.
 
 Video Player supports multiple caption tracks.
 
-Additional tracks accept custom language tags and display labels.
+Default and additional tracks accept custom language tags and display labels.
 
 Video Player supports natural, widescreen, standard and square aspect ratios.
 

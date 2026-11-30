@@ -171,6 +171,12 @@ try {
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
   assert.match(await videoPage.text(), /<video[^>]*controls[^>]* loop><source src="\/films\/tour.mp4"><track kind="captions" default src="\/films\/tour.vtt" srclang="en" label="English">/);
+  const customDefault = JSON.parse(film.layout);
+  Object.assign(customDefault.rows[0].columns[0].blocks[0].attributes, { captionLanguageTag: 'ja-JP', captionLabel: '日本語' });
+  assert.equal((await request(admin, { ...film, slug: 'custom-default-caption', layout: JSON.stringify(customDefault) })).status, 303);
+  assert.match((await request('index.php?page=custom-default-caption')).body, /<track kind="captions" default[^>]*srclang="ja-JP" label="日本語">/);
+  customDefault.rows[0].columns[0].blocks[0].attributes.captionLanguageTag = 'invalid tag';
+  assert.equal((await request(admin, { ...film, slug: 'invalid-default-caption', layout: JSON.stringify(customDefault) })).status, 422);
   const alternateLayout = JSON.parse(film.layout);
   alternateLayout.rows[0].columns[0].blocks[0].attributes.sources = [
     { path: '/films/tour.webm', mime: 'video/webm' },

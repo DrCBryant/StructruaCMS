@@ -382,6 +382,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'poster' => ['type' => 'image-url', 'label' => 'Poster image', 'default' => '', 'maxLength' => 2048],
         'captions' => ['type' => 'site-path', 'label' => 'WebVTT captions path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'language' => ['type' => 'select', 'label' => 'Caption language', 'default' => 'en', 'options' => ['en', 'es', 'fr', 'de', 'it', 'pt']],
+        'captionLanguageTag' => ['type' => 'language-tag', 'label' => 'Other default caption language tag (optional)', 'default' => '', 'maxLength' => 63],
+        'captionLabel' => ['type' => 'text', 'label' => 'Default caption label (optional)', 'default' => '', 'maxLength' => 100],
         'captionTracks' => ['type' => 'repeater', 'label' => 'Additional caption tracks', 'maxItems' => 8, 'default' => [], 'fields' => [
             'path' => ['type' => 'site-path', 'label' => 'WebVTT captions path', 'default' => '', 'maxLength' => 2048],
             'language' => ['type' => 'select', 'label' => 'Caption language', 'default' => 'en', 'options' => ['en', 'es', 'fr', 'de', 'it', 'pt']],
@@ -410,8 +412,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $title = $settings['title'] === '' ? 'Video' : $settings['title'];
         $captionLanguages = ['en' => 'English', 'es' => 'Spanish', 'fr' => 'French',
             'de' => 'German', 'it' => 'Italian', 'pt' => 'Portuguese'];
+        $primaryLanguage = $settings['captionLanguageTag'] !== '' ? $settings['captionLanguageTag'] : $settings['language'];
+        $primaryLabel = $settings['captionLabel'] !== '' ? $settings['captionLabel'] : ($captionLanguages[$primaryLanguage] ?? $primaryLanguage);
         $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
-            . '" srclang="' . $settings['language'] . '" label="' . $captionLanguages[$settings['language']] . '">';
+            . '" srclang="' . escape($primaryLanguage) . '" label="' . escape($primaryLabel) . '">';
         foreach ($settings['captionTracks'] as $caption) {
             if ($caption['path'] !== '') {
                 $language = $caption['languageTag'] !== '' ? $caption['languageTag'] : $caption['language'];

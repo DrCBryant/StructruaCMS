@@ -58,6 +58,8 @@ Video Player accepts up to eight additional caption tracks in supported language
 
 Additional caption tracks accept a language tag and custom label for languages outside the built-in list.
 
+The default caption track also accepts a custom language tag and label.
+
 Chrome integration checks cover adding a caption track in the editor and loading an additional track’s cues.
 
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
