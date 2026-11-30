@@ -1,5 +1,8 @@
 # Status
 
+Hero Image supports image or text slides, plain-text headlines and copy, and a button per slide with shared manual navigation. Rich text, video backgrounds, additional buttons and design controls remain pending.
+
+
 Image Slider supports media, captions, links and lightbox with manual previous/next controls. All slides remain visible without JavaScript; autoplay, video frames, dots and transitions remain pending.
 
 

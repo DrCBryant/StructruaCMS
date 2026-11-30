@@ -147,6 +147,25 @@ try {
     throw new RuntimeException('Accepted an invalid slider link.');
 } catch (DomainException) {
 }
+$hero = ['type' => 'core/hero', 'version' => 1, 'attributes' => [
+    'label' => 'Highlights', 'slides' => [
+        ['source' => '/hero.webp', 'alt' => 'Garden', 'heading' => 'Welcome <all>', 'copy' => 'A place for everyone',
+            'buttonLabel' => 'Visit', 'buttonUrl' => '/visit'],
+        ['heading' => 'Another story'],
+    ],
+]];
+$markup = $registry->render($hero);
+check(str_contains($markup, 'aria-label="Highlights"'));
+check(str_contains($markup, 'Welcome &lt;all&gt;'));
+check(str_contains($markup, 'href="/visit"'));
+check(substr_count($markup, 'data-slide role=') === 2);
+check(in_array('./assets/widget-slider.js', $registry->scripts($hero), true));
+$hero['attributes']['slides'][0]['buttonUrl'] = 'javascript:alert(1)';
+try {
+    $registry->render($hero);
+    throw new RuntimeException('Accepted an invalid hero button destination.');
+} catch (DomainException) {
+}
 $masonry = ['type' => 'core/masonry', 'version' => 1, 'attributes' => [
     'columns' => 4, 'spacing' => 'wide', 'images' => [
         ['source' => '/first.webp', 'alt' => 'First', 'caption' => '<First>'],

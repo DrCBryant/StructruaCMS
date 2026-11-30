@@ -1,5 +1,8 @@
 # Roadmap
 
+Hero Image supports image or text slides, plain-text content and a button per slide through the shared slider. Advanced backgrounds, rich text and design controls remain pending.
+
+
 Image Slider provides an initial shared slider controller with manual navigation and a no-script fallback. Autoplay, video frames, dots, gestures and transitions remain pending.
 
 

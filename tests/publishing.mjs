@@ -537,6 +537,20 @@ try {
   assert.match(sliderPublic, /First photograph[\s\S]*Second photograph/);
   assert.match(sliderPublic, /widget-slider\.js/);
   assert.match(sliderPublic, /image-lightbox\.js/);
+  const heroLayout = JSON.stringify({ rows: [{ id: 'hero-row', columns: [{ id: 'hero-column', width: 100, blocks: [
+    { id: 'hero', type: 'core/hero', version: 1, attributes: { label: 'Featured stories', slides: [
+      { source: '?media=' + mediaId, alt: 'Campus', heading: 'Visit our campus', copy: 'Everyone is welcome', buttonLabel: 'Plan a visit', buttonUrl: '/visit' },
+      { heading: 'Explore the library', copy: 'Open to all' },
+    ] } },
+  ] }] }] });
+  const heroForm = { title: 'Hero page', slug: 'hero-page', version: '0', layout: heroLayout, action: 'publish' };
+  assert.equal((await request(admin, heroForm, true)).status, 403);
+  const heroPage = await request(admin, heroForm);
+  assert.equal(heroPage.status, 303);
+  const heroPublic = (await request('index.php?page=hero-page')).body;
+  assert.match(heroPublic, /aria-label="Featured stories"/);
+  assert.match(heroPublic, /Visit our campus[\s\S]*href="\/visit"[\s\S]*Explore the library/);
+  assert.match(heroPublic, /widget-slider\.js/);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -774,6 +788,23 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL('index.php?page=hero-page', base).href);
+      const hero = editorPage.getByRole('region', { name: 'Featured stories' });
+      assert.equal(await hero.getByRole('heading', { name: 'Visit our campus' }).isVisible(), true);
+      assert.equal(await hero.getByRole('link', { name: 'Plan a visit' }).getAttribute('href'), '/visit');
+      await hero.getByRole('button', { name: 'Next slide' }).click();
+      assert.equal(await hero.getByRole('heading', { name: 'Explore the library' }).isVisible(), true);
+      const heroFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await heroFallback.newPage();
+        await page.goto(new URL('index.php?page=hero-page', base).href);
+        assert.equal(await page.getByRole('heading', { name: 'Visit our campus' }).isVisible(), true);
+        assert.equal(await page.getByRole('heading', { name: 'Explore the library' }).isVisible(), true);
+      } finally { await heroFallback.close(); }
+      await editorPage.goto(new URL(heroPage.location, base).href);
+      const heroEditor = editorPage.getByRole('group', { name: 'Hero Image', exact: true });
+      assert.equal(await heroEditor.getByLabel('Headline').first().inputValue(), 'Visit our campus');
+      assert.equal(await heroEditor.getByLabel('Button destination').first().inputValue(), '/visit');
       await editorPage.goto(new URL('index.php?page=slider-page', base).href);
       const slider = editorPage.getByRole('region', { name: 'Campus photographs' });
       const slides = slider.locator('[data-slide]');

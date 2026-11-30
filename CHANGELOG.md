@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an initial Hero Image widget using the shared slider and button components.
+
+
 - Add an initial image slider with accessible manual navigation and a no-script fallback.
 
 

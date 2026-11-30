@@ -15,7 +15,7 @@ The middle columns describe the required functional scope and intended Structura
 | Image | Source, alt, title, caption, link, lightbox, dimensions, fit, borders and responsive variants | Media library and shared lightbox |
 | Image Grid | Repeating images, links and captions, spacing, size, crop, columns and optional lightbox | Media, grid and lightbox |
 | Image Slider | Image slides, captions, links, lightbox and manual previous/next navigation implemented with a no-script fallback. Video frames, overlays, dots, gestures, transitions and autoplay remain pending | Shared slider and media |
-| Hero Image | Image, color, gradient or video backgrounds, overlays, headlines, rich text, buttons, responsive dimensions, parallax and transitions | Shared slider, media and rich text |
+| Hero Image | Image or text slides, plain-text headlines and copy, one button per slide and manual navigation implemented. Rich text, multiple buttons, video or gradient backgrounds, parallax, transitions and design controls remain pending | Shared slider, media and rich text |
 | Layout Slider | Independently edited layouts per slide, backgrounds, arrows, dots, playback and transitions | Shared slider and nested layout |
 | Simple Masonry Layout | Repeatable images, captions, links, responsive natural-height columns and lightbox implemented. Row and column spans, additional fitting and design options remain pending | Media and lightbox |
 | Anything Carousel | Nested layouts, visible and advance counts, responsive breakpoints, spacing, arrows, looping, autoplay and touch | Shared carousel and nested layout |

@@ -168,16 +168,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
-    $registry->register('core/image-slider', 'Image Slider', 'Images', 1, [
-        'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Image slider', 'maxLength' => 200],
-        'images' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 32,
-            'fields' => $imageFields],
-    ], static function (array $settings) use ($registry): string {
-        $slides = [];
-        foreach ($settings['images'] as $image) {
-            $rendered = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
-            if ($rendered !== '') $slides[] = $rendered;
-        }
+    $renderSlider = static function (array $slides, string $label): string {
         if ($slides === []) return '';
         $count = count($slides);
         $items = '';
@@ -188,12 +179,52 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $controls = $count < 2 ? '' : '<div data-slider-controls hidden><button type="button" data-slider-previous>Previous slide</button>'
             . '<button type="button" data-slider-next>Next slide</button> <span data-slider-status aria-live="polite"></span></div>';
         return '<section class="widget-slider" data-slider role="region" aria-roledescription="carousel" aria-label="'
-            . escape(trim($settings['label']) ?: 'Image slider') . '">' . $items . $controls . '</section>';
+            . escape($label) . '">' . $items . $controls . '</section>';
+    };
+
+    $registry->register('core/image-slider', 'Image Slider', 'Images', 1, [
+        'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Image slider', 'maxLength' => 200],
+        'images' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 32,
+            'fields' => $imageFields],
+    ], static function (array $settings) use ($registry, $renderSlider): string {
+        $slides = [];
+        foreach ($settings['images'] as $image) {
+            $rendered = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
+            if ($rendered !== '') $slides[] = $rendered;
+        }
+        return $renderSlider($slides, trim($settings['label']) ?: 'Image slider');
     }, static function (array $settings) use ($opensLightbox, $lightboxScript): array {
         $scripts = ['./assets/widget-slider.js'];
         if (array_filter($settings['images'], $opensLightbox) !== []) $scripts[] = $lightboxScript;
         return $scripts;
     });
+
+    $registry->register('core/hero', 'Hero Image', 'Images', 1, [
+        'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Featured content', 'maxLength' => 200],
+        'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20, 'fields' => [
+            'source' => $imageFields['source'],
+            'alt' => $imageFields['alt'],
+            'heading' => ['type' => 'text', 'label' => 'Headline', 'default' => '', 'maxLength' => 500],
+            'copy' => ['type' => 'textarea', 'label' => 'Supporting text', 'default' => '', 'maxLength' => 4000],
+            'buttonLabel' => ['type' => 'text', 'label' => 'Button label', 'default' => '', 'maxLength' => 200],
+            'buttonUrl' => ['type' => 'url', 'label' => 'Button destination', 'default' => '', 'maxLength' => 2048],
+        ]],
+    ], static function (array $settings) use ($registry, $renderSlider): string {
+        $slides = [];
+        foreach ($settings['slides'] as $slide) {
+            if ($slide['source'] === '' && trim($slide['heading']) === '' && trim($slide['copy']) === ''
+                && ($slide['buttonLabel'] === '' || $slide['buttonUrl'] === '')) continue;
+            $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
+                'source' => $slide['source'], 'alt' => $slide['alt']]]);
+            $heading = trim($slide['heading']) === '' ? '' : '<h2>' . escape($slide['heading']) . '</h2>';
+            $copy = trim($slide['copy']) === '' ? '' : '<p class="copy">' . escape($slide['copy']) . '</p>';
+            $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => [
+                'label' => $slide['buttonLabel'], 'destination' => $slide['buttonUrl']]]);
+            $slides[] = '<div class="widget-hero-slide">' . $image . '<div class="widget-hero-content">'
+                . $heading . $copy . $button . '</div></div>';
+        }
+        return $renderSlider($slides, trim($settings['label']) ?: 'Featured content');
+    }, static fn (array $settings): array => ['./assets/widget-slider.js']);
 
     $registry->register('core/masonry', 'Simple Masonry Layout', 'Images', 1, [
         'images' => ['type' => 'repeater', 'label' => 'Images', 'default' => [], 'maxItems' => 32,
