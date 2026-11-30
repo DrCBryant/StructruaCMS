@@ -110,6 +110,16 @@ try {
                     $results[] = ['title' => $published['title'], 'url' => pageUrl($key, $path, $site)];
                 }
             }
+            $collections = $site['collections'] ?? [];
+            Collections::validate($collections);
+            foreach ($collections as $slug => $collection) {
+                foreach ($collection['entries'] as $id => $entry) {
+                    $published = $entry['published'];
+                    if ($published !== null && stripos($published['title'] . "\n" . $published['body'], $query) !== false) {
+                        $results[] = ['title' => $published['title'], 'url' => url(['collection' => $slug, 'entry' => $id])];
+                    }
+                }
+            }
         }
         $total = count($results);
         $perPage = 20;

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Include published collection entries in public search.
+
 - Add collection entry unpublishing and confirmed deletion.
 
 - Verify collection draft isolation, stale edits and backup restoration.

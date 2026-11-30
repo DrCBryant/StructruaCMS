@@ -96,7 +96,7 @@ Entries can be unpublished or permanently deleted after confirmation, with stale
 
 HTTP integration tests cover stale entry edits, draft isolation and restoration of collection drafts and published entries from backup.
 
-Public page search matches published, indexable page titles, body text and rendered widget text, with 20 results per page. Collection search and broader indexing remain pending.
+Public search matches published, indexable page titles, body text and rendered widget text, plus published collection entry titles and body text. Results are paginated at 20 per page. Broader indexing remains pending.
 
 The Page Search widget provides an editable search form that submits to the public page search workflow.
 

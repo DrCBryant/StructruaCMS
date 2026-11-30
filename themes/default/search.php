@@ -3,13 +3,13 @@
 <main id="main" class="panel">
 <h1>Search</h1>
 <form method="get" action="./index.php">
-<label>Search pages <input type="search" name="search" maxlength="200" value="<?= escape($query) ?>"></label>
+<label>Search site <input type="search" name="search" maxlength="200" value="<?= escape($query) ?>"></label>
 <button type="submit">Search</button>
 </form>
 <?php if ($query !== ''): ?>
 <h2>Results</h2>
-<p><?= escape((string) $total) ?> matching pages</p>
-<?php if ($results === []): ?><p>No matching pages found.</p><?php else: ?>
+<p><?= escape((string) $total) ?> matching results</p>
+<?php if ($results === []): ?><p>No matches found.</p><?php else: ?>
 <ul><?php foreach ($results as $result): ?><li><a href="<?= escape($result['url']) ?>"><?= escape($result['title']) ?></a></li><?php endforeach; ?></ul>
 <?php endif; ?>
 <?php if ($pageCount > 1): ?>

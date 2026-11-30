@@ -116,14 +116,18 @@ try {
   const entryUrl = news.body.match(/href="([^"]*entry=[a-f0-9]{32})"/)[1].replaceAll('&amp;', '&');
   const newsEntryId = new URL(entryUrl, base).searchParams.get('entry');
   assert.match((await request(entryUrl)).body, /Public content/);
+  assert.match((await request('index.php?search=Public%20content')).body, /Published story/);
+  assert.doesNotMatch((await request('index.php?search=Private%20draft')).body, /Private draft<\/a>/);
   assert.equal((await request(newsAdmin, { action: 'save-entry', id: newsEntryId, version: '1', title: 'Edited draft', body: 'Private update' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '1', title: 'Stale', body: 'Stale' })).status, 422);
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.doesNotMatch((await request(entryUrl)).body, /Private update/);
+  assert.doesNotMatch((await request('index.php?search=Private%20update')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '1' })).status, 422);
   assert.equal((await request(newsAdmin, { action: 'delete-entry', id: newsEntryId, version: '2' })).status, 422);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '2' })).status, 303);
   assert.equal((await request(entryUrl)).status, 404);
+  assert.doesNotMatch((await request('index.php?search=Public%20content')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '3', title: 'Published story', body: 'Public content' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'save-entry', id: newsEntryId, version: '4', title: 'Edited draft', body: 'Private update' })).status, 303);
   assert.match(editor.body, /New page/);
