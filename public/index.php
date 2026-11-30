@@ -59,6 +59,26 @@ try {
 
     [$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);
     $paths = Pages::paths($records, 'published');
+    if (array_key_exists('search', $_GET)) {
+        $query = trim(field($_GET, 'search'));
+        if (strlen($query) > 200 || preg_match('//u', $query) !== 1) {
+            http_response_code(400);
+            exit('Enter a valid search of 200 bytes or fewer.');
+        }
+        header('X-Robots-Tag: noindex');
+        $results = [];
+        if ($query !== '') {
+            foreach ($paths as $key => $path) {
+                $published = $records[$key]['published'];
+                if (($published['indexing'] ?? 'allow') === 'exclude') continue;
+                if (stripos($published['title'] . "\n" . $published['body'], $query) !== false) {
+                    $results[] = ['title' => $published['title'], 'url' => pageUrl($key, $path, $site)];
+                }
+            }
+        }
+        render('search', compact('site', 'query', 'results'));
+        return;
+    }
     $requestedPath = field($_GET, 'page');
     $id = array_key_exists('page', $_GET)
         ? array_search($requestedPath, $paths, true)

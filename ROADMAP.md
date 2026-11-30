@@ -1,5 +1,7 @@
 # Roadmap
 
+Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
+
 Phase 2B.3 includes native playback of site-hosted video and WebVTT captions.
 
 Native video settings include muted autoplay and preload control.

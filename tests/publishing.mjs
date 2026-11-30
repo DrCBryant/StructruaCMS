@@ -70,6 +70,12 @@ try {
   assert.equal((await request('core/Store.php')).status, 404);
   const home = await request();
   assert.match(home.body, /Welcome to your new site/);
+  assert.match(home.body, /search=/);
+  const searchHome = await request('index.php?search=Welcome');
+  assert.equal(searchHome.status, 200);
+  assert.equal(searchHome.robots, 'noindex');
+  assert.match(searchHome.body, /Home/);
+  assert.equal((await request('index.php?search=' + 'x'.repeat(201))).status, 400);
   const homeFile = join(storage, 'pages', '00000000000000000000000000000001.json');
   const storedHome = JSON.parse(await readFile(homeFile, 'utf8'));
   storedHome.draft.layout.rows = [{
@@ -122,6 +128,7 @@ try {
   assert.match((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.equal((await request(campaign.location, { ...templateForm, version: '2' })).status, 303);
   assert.equal((await request('index.php?page=campaign')).robots, 'noindex');
+  assert.doesNotMatch((await request('index.php?search=Campaign')).body, /href="\.\/index.php\?page=campaign"/);
   assert.ok((await request('index.php?page=campaign')).body.includes(canonicalLink));
   const shared = (await request('index.php?page=campaign')).body;
   const structured = markup => JSON.parse(markup.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1]);

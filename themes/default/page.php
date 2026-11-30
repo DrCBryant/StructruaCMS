@@ -43,6 +43,7 @@ $navigation = function (?string $parent = null) use (&$navigation, $children, $p
 ?>
 <header class="bar">
 <a href="<?= escape(url()) ?>"><?= escape($site['title']) ?></a>
+<a href="<?= escape(url(['search' => ''])) ?>">Search</a>
 </header>
 <?php $fullWidth = ($page['template'] ?? 'default') === 'full-width'; ?>
 <div class="<?= $fullWidth ? 'page-full-width' : 'workspace' ?>">

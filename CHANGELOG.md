@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add public search for published, indexable page titles and body text.
+
 - Add primary button appearance, size and new-tab settings to Call to Action.
 
 - Add size presets to shared Button actions.
