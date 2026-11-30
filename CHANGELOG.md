@@ -11,4 +11,5 @@
 - Wire an initial button-operated structural editor to validated draft and publication storage.
 - Add subtitle, divider and alignment controls to the Heading widget.
 - Add a native Call to Action widget backed by the shared Button renderer.
+- Enable row reordering and cross-column widget movement with SortableJS and retain button alternatives.
 - Add an HTTP integration test and document the initial deployment layout.

@@ -81,6 +81,10 @@ try {
   const editor = await request(admin);
   assert.match(editor.body, /New page/);
   assert.match(editor.body, /id="layout-editor"/);
+  assert.match(editor.body, /sortable-1\.15\.6\.min\.js/);
+  const sortable = await request('assets/vendor/sortable-1.15.6.min.js');
+  assert.equal(sortable.status, 200);
+  assert.match(sortable.body, /Sortable 1\.15\.6/);
   assert.match(editor.body, /core\/heading/);
   const built = { rows: [{ id: 'row', columns: [
     { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],

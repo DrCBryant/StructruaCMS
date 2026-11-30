@@ -75,6 +75,9 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 #layout-editor fieldset > * + * { margin-top: .35rem; }
 #layout-editor fieldset > button { margin-inline-end: .35rem; }
 #layout-editor legend { font-weight: 600; }
+.layout-grip { display: inline-block; cursor: grab; padding-inline: .35rem; touch-action: none; }
+.layout-grip:active { cursor: grabbing; }
+[data-column-id] { min-block-size: .6rem; }
 .widget-inserter { display: grid; gap: .5rem; }
 .widget-inserter [role=status] { margin: 0; }
 .widget-inserter [role=status]:empty { position: absolute; }

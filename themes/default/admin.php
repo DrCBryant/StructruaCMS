@@ -82,6 +82,7 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
+<script src="./assets/vendor/sortable-1.15.6.min.js" defer></script>
 <script src="./assets/layout-editor.js" defer></script>
 <div class="actions">
 <button name="action" value="save">Save draft</button>

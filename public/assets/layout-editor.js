@@ -231,7 +231,23 @@
     }
   }
 
+  const sortables = [];
+
+  function grip(className) {
+    const handle = document.createElement('span');
+    handle.className = 'layout-grip ' + className;
+    handle.setAttribute('aria-hidden', 'true');
+    handle.textContent = '⠿';
+    return handle;
+  }
+
+  function finishDrag(nodeId) {
+    remember();
+    queueMicrotask(() => refresh(nodeId));
+  }
+
   function refresh(focusId) {
+    for (const sortable of sortables.splice(0)) sortable.destroy();
     sync();
     rows.replaceChildren();
     const columns = layout.rows.flatMap(row => row.columns);
@@ -241,6 +257,7 @@
       rowBox.tabIndex = -1;
       const title = document.createElement('legend');
       title.textContent = 'Row ' + (rowIndex + 1);
+      title.append(grip('row-grip'));
       rowBox.append(title);
       rowBox.append(
         button('Move row up', () => {
@@ -296,6 +313,8 @@
           }, column.blocks.length > 0));
         }
 
+        const blockList = document.createElement('div');
+        blockList.dataset.columnId = column.id;
         column.blocks.forEach((block, index) => {
           const card = document.createElement('fieldset');
           card.id = 'layout-' + block.id;
@@ -304,6 +323,7 @@
           const definition = Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
           caption.textContent = definition?.version === block.version
             ? definition.title : 'Unavailable widget: ' + block.type;
+          caption.append(grip('widget-grip'));
           card.append(caption);
           if (definition?.version === block.version) insertFields(card, block, definition);
           const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
@@ -335,14 +355,45 @@
               return column.id;
             }),
           );
-          columnBox.append(card);
+          blockList.append(card);
         });
 
-        columnBox.append(createInserter(column));
+        columnBox.append(blockList, createInserter(column));
+        if (window.Sortable) {
+          sortables.push(new window.Sortable(blockList, {
+            group: 'structura-widgets',
+            handle: '.widget-grip',
+            draggable: '>fieldset',
+            emptyInsertThreshold: 12,
+            onMove: event => {
+              const target = columns.find(item => item.id === event.to.dataset.columnId);
+              return event.from === event.to || target.blocks.length < 50;
+            },
+            onEnd: event => {
+              if (event.from === event.to && event.oldIndex === event.newIndex) return;
+              const target = columns.find(item => item.id === event.to.dataset.columnId);
+              const [block] = column.blocks.splice(event.oldIndex, 1);
+              target.blocks.splice(event.newIndex, 0, block);
+              finishDrag(block.id);
+            },
+          }));
+        }
         rowBox.append(columnBox);
       });
       rows.append(rowBox);
     });
+    if (window.Sortable) {
+      sortables.push(new window.Sortable(rows, {
+        handle: '.row-grip',
+        draggable: '>fieldset',
+        onEnd: event => {
+          if (event.oldIndex === event.newIndex) return;
+          const [row] = layout.rows.splice(event.oldIndex, 1);
+          layout.rows.splice(event.newIndex, 0, row);
+          finishDrag(row.id);
+        },
+      }));
+    }
     editor.querySelector('[data-add-row]').disabled = layout.rows.length >= 50;
     if (focusId) document.getElementById('layout-' + focusId)?.focus();
   }
