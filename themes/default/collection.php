@@ -4,6 +4,8 @@
 <?php if ($preview ?? false): ?><p>Draft preview</p><?php endif; ?>
 <?php if ($entry !== null): ?>
 <h1><?= escape($entry['title']) ?></h1><div class="copy"><?= escape($entry['body']) ?></div>
+<?php if (($entry['fields'] ?? []) !== []): ?><dl><?php foreach ($collection['fields'] ?? [] as $key => $definition): $value = $entry['fields'][$key] ?? ''; if ($value === '') continue; ?>
+<dt><?= escape($definition['label']) ?></dt><dd class="copy"><?= escape($value) ?></dd><?php endforeach; ?></dl><?php endif; ?>
 <?php else: ?>
 <h1><?= escape($collection['title']) ?></h1><ul>
 <?php foreach ($collection['entries'] as $id => $item): if ($item['published'] === null) continue; ?>

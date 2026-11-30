@@ -1,5 +1,8 @@
 # Status
 
+Collections support additive optional short and long text fields with stale-schema checks, draft and published snapshots, revisions, preview, search and backup validation. Field editing, removal and additional types remain pending.
+
+
 Collections migrate on their next administrative change into separate metadata and entry documents. Backups and journal recovery support both old and new formats. Updates currently rewrite the complete collection set under one lock; scalable incremental writes remain pending.
 
 

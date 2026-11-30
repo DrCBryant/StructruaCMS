@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add configurable short and long text fields for collection entries.
+
+
 - Migrate collections and entries into separate private documents with journaled updates and backup compatibility.
 
 

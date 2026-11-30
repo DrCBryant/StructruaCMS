@@ -16,11 +16,34 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label><input type="checkbox" name="confirm" value="yes"> Confirm collection deletion</label>
 <button name="action" value="delete-collection">Delete empty collection</button></form>
+<h3>Fields</h3>
+<ul><?php foreach ($collection['fields'] ?? [] as $key => $definition): ?><li><?= escape($definition['label']) ?> (<?= escape($key) ?>, <?= escape($definition['type']) ?>)</li><?php endforeach; ?></ul>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<label>Field label <input name="fieldLabel" maxlength="200" required></label>
+<label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
+<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option></select></label>
+<button name="action" value="add-field">Add field</button></form>
+<?php
+$renderFields = static function (array $fields, array $values): void {
+    foreach ($fields as $key => $definition) {
+        $name = 'fields[' . $key . ']';
+        $value = $values[$key] ?? '';
+        echo '<label>' . escape($definition['label']) . ' ';
+        if ($definition['type'] === 'textarea') {
+            echo '<textarea name="' . escape($name) . '" maxlength="10000">' . escape($value) . '</textarea>';
+        } else {
+            echo '<input name="' . escape($name) . '" maxlength="1000" value="' . escape($value) . '">';
+        }
+        echo '</label>';
+    }
+};
+?>
 <?php foreach ($collection['entries'] as $id => $entry): ?>
 <p><a href="<?= escape(url(['route' => 'collection-preview', 'collection' => $slug, 'entry' => $id])) ?>">Preview saved draft</a></p>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
+<input type="hidden" name="fieldVersion" value="<?= count($collection['fields'] ?? []) ?>"><?php $renderFields($collection['fields'] ?? [], $entry['draft']['fields'] ?? []); ?>
 <span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php if (!empty($entry['revisions'])): ?>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
@@ -34,6 +57,7 @@
 <?php endforeach; ?>
 <h3>New entry</h3><form method="post"><?= token() ?><input type="hidden" name="version" value="0">
 <label>Entry title <input name="title" maxlength="200" required></label><label>Entry content <textarea name="body" maxlength="100000"></textarea></label>
+<input type="hidden" name="fieldVersion" value="<?= count($collection['fields'] ?? []) ?>"><?php $renderFields($collection['fields'] ?? [], []); ?>
 <button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php endif; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

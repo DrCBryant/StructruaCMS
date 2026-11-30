@@ -124,7 +124,8 @@ try {
             foreach ($collections as $slug => $collection) {
                 foreach ($collection['entries'] as $id => $entry) {
                     $published = $entry['published'];
-                    if ($published !== null && stripos($published['title'] . "\n" . $published['body'], $query) !== false) {
+                    if ($published !== null && stripos($published['title'] . "\n" . $published['body']
+                        . "\n" . implode("\n", $published['fields'] ?? []), $query) !== false) {
                         $results[] = ['title' => $published['title'], 'url' => url(['collection' => $slug, 'entry' => $id])];
                     }
                 }

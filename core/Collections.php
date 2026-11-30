@@ -17,6 +17,17 @@ final class Collections
                 || !is_array($collection['entries'] ?? null) || count($collection['entries']) > 1000) {
                 throw new DomainException('Invalid collection document.');
             }
+            $fields = $collection['fields'] ?? [];
+            if (!is_array($fields) || count($fields) > 20) throw new DomainException('Invalid collection fields.');
+            foreach ($fields as $key => $field) {
+                if (!is_string($key) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key)
+                    || !is_array($field) || !is_string($field['label'] ?? null)
+                    || trim($field['label']) === '' || strlen($field['label']) > 200
+                    || preg_match('//u', $field['label']) !== 1
+                    || !in_array($field['type'] ?? null, ['text', 'textarea'], true)) {
+                    throw new DomainException('Invalid collection field.');
+                }
+            }
             foreach ($collection['entries'] as $id => $entry) {
                 if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($entry)
                     || !is_int($entry['version'] ?? null) || $entry['version'] < 1
@@ -36,6 +47,15 @@ final class Collections
                         || !is_string($snapshot['body'] ?? null) || strlen($snapshot['body']) > 100000
                         || preg_match('//u', $snapshot['title'] . $snapshot['body']) !== 1) {
                         throw new DomainException('Invalid collection entry content.');
+                    }
+                    $values = $snapshot['fields'] ?? [];
+                    if (!is_array($values) || count($values) > count($fields)) throw new DomainException('Invalid collection field values.');
+                    foreach ($values as $key => $value) {
+                        if (!is_string($key) || !isset($fields[$key]) || !is_string($value)
+                            || strlen($value) > ($fields[$key]['type'] === 'text' ? 1000 : 10000)
+                            || preg_match('//u', $value) !== 1) {
+                            throw new DomainException('Invalid collection field value.');
+                        }
                     }
                 }
             }

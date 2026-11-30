@@ -1,6 +1,9 @@
 # Roadmap
 
-Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, schemas, relationships and scalable querying remain pending.
+Collections support additive optional short and long text fields. Field editing, removal, additional types and relationships remain pending.
+
+
+Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, additional schema types, relationships and scalable querying remain pending.
 
 
 Initial contact forms collect name, email and message in a bounded private administrator inbox. Custom forms, email delivery, export, retention and stronger spam controls remain pending.
@@ -29,7 +32,7 @@ Numeric collection slugs work through the collection lifecycle.
 
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
-Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Configurable schemas, templates, taxonomies, relationships and scalable incremental storage remain pending.
+Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Additional field types, templates, taxonomies, relationships and scalable incremental storage remain pending.
 
 Collection entries have an authenticated saved-draft preview.
 

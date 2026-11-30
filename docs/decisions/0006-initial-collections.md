@@ -10,3 +10,8 @@ This first representation is bounded and is not the final scaling model. Before 
 On the next successful collection mutation, migrate the legacy site-document collections under the exclusive lock to one metadata document per collection and one document per entry, including revisions. Metadata retains entry order and unknown fields. File keys use the first 128 bits of SHA-256 with collision detection; they are storage identifiers, not secrets. The restore journal installs site configuration and both collection directories as one transaction. Backups validate and include both directories and continue to accept the legacy format.
 
 This is a compatibility migration, not a scalable query engine: reads load all collections and each mutation currently stages the entire collection set. Do not increase current bounds until incremental transactions and bounded queries replace this approach.
+
+
+## Additive text fields
+
+Collections may add up to 20 optional short or long text fields using stable keys. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Existing fields cannot yet be renamed, changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
