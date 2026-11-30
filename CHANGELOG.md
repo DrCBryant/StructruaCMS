@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Price Table surface and featured highlight in Chrome.
+
 - Add plan surface settings to Price Table.
 
 - Verify Price Table alignment and spacing in Chrome.
