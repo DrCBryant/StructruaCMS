@@ -48,6 +48,8 @@ Video and caption path fields use the URL keyboard on supported mobile devices.
 
 Chrome integration checks verify playback and WebVTT cue loading from real files served by the test server.
 
+The media usage check covers Video Player posters in saved drafts and prevents deletion while they are referenced.
+
 Chrome integration checks verify muted autoplay in a fresh browser context without a playback gesture.
 
 Administrators can select a published page for missing page URLs and restore the standard 404 response from its editor. Redirects take precedence. The response retains HTTP 404 and noindex.

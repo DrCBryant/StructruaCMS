@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify media deletion protection for saved video posters.
+
 - Verify muted video autoplay in Chrome.
 
 - Add muted autoplay and preload settings to Video Player.

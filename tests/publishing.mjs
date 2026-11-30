@@ -264,6 +264,12 @@ try {
   const mediaIds = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]);
   const unused = mediaIds.find(id => id !== mediaId);
   assert.ok(unused);
+  const posterLayout = JSON.parse(film.layout);
+  posterLayout.rows[0].columns[0].blocks[0].attributes.poster = '?media=' + unused;
+  const posterPage = await request(admin, { ...film, slug: 'poster-check', action: 'save', layout: JSON.stringify(posterLayout) });
+  assert.equal(posterPage.status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: unused, confirm: 'yes' })).status, 422);
+  assert.equal((await request(posterPage.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
   assert.equal((await request(mediaRoute, { action: 'delete', id: unused })).status, 422);
   assert.equal((await request(mediaRoute, { action: 'delete', id: unused, confirm: 'yes' })).status, 303);
   assert.equal((await request('index.php?media=' + unused)).status, 404);
