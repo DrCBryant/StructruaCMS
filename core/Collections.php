@@ -20,10 +20,16 @@ final class Collections
             foreach ($collection['entries'] as $id => $entry) {
                 if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($entry)
                     || !is_int($entry['version'] ?? null) || $entry['version'] < 1
-                    || !is_array($entry['draft'] ?? null) || !array_key_exists('published', $entry)) {
+                    || !is_array($entry['draft'] ?? null) || !array_key_exists('published', $entry)
+                    || !is_array($entry['revisions'] ?? []) || count($entry['revisions'] ?? []) > 30) {
                     throw new DomainException('Invalid collection entry.');
                 }
-                foreach ([$entry['draft'], $entry['published']] as $snapshot) {
+                foreach ($entry['revisions'] ?? [] as $revision => $snapshot) {
+                    if (!is_int($revision) || $revision < 1 || $revision >= $entry['version'] || !is_array($snapshot)) {
+                        throw new DomainException('Invalid collection revision.');
+                    }
+                }
+                foreach ([$entry['draft'], $entry['published'], ...array_values($entry['revisions'] ?? [])] as $snapshot) {
                     if ($snapshot === null) continue;
                     if (!is_array($snapshot) || !is_string($snapshot['title'] ?? null)
                         || trim($snapshot['title']) === '' || strlen($snapshot['title']) > 200

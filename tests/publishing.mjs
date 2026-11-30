@@ -142,6 +142,15 @@ try {
   const collectionPreview = 'index.php?route=collection-preview&collection=news&entry=' + newsEntryId;
   assert.equal((await request(collectionPreview, undefined, true)).status, 403);
   assert.match((await request(collectionPreview)).body, /Private update/);
+  const revisionPage = await request(newsAdmin);
+  assert.match(revisionPage.body, /Restore as draft/);
+  const revisionId = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  assert.equal((await request(newsAdmin, { action: 'save-entry', id: revisionId, version: '0', title: 'First revision', body: 'Original' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', id: revisionId, version: '1', title: 'Second revision', body: 'Published version' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'restore-entry', id: revisionId, version: '1', revision: '1' })).status, 422);
+  assert.equal((await request(newsAdmin, { action: 'restore-entry', id: revisionId, version: '2', revision: '1' })).status, 303);
+  assert.match((await request('index.php?route=collection-preview&collection=news&entry=' + revisionId)).body, /Original/);
+  assert.match((await request('index.php?collection=news&entry=' + revisionId)).body, /Published version/);
   assert.equal((await request(collectionPreview)).robots, 'noindex, nofollow');
   assert.doesNotMatch((await request('index.php?search=Private%20update')).body, /Published story/);
   assert.equal((await request(newsAdmin, { action: 'unpublish-entry', id: newsEntryId, version: '1' })).status, 422);

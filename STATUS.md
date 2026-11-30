@@ -98,6 +98,8 @@ Entries can be unpublished or permanently deleted after confirmation, with stale
 
 Administrators can preview saved collection drafts through an authenticated, no-store route.
 
+Collection entry edits retain up to 30 draft revisions. A revision can be restored as a draft without changing the publication.
+
 Collection names can be updated, and empty collections can be deleted after confirmation. Both operations check the collection version.
 
 HTTP integration tests cover stale entry edits, draft isolation and restoration of collection drafts and published entries from backup.

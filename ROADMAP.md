@@ -6,6 +6,8 @@ Collections have an initial authenticated create, rename, empty-collection delet
 
 Collection entries have an authenticated saved-draft preview.
 
+Collection entries retain bounded revisions that can be restored as drafts.
+
 An initial Collection List widget displays published entries. Dynamic queries, sorting and filtering remain pending.
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.

@@ -22,6 +22,11 @@
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
 <span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
+<?php if (!empty($entry['revisions'])): ?>
+<form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
+<label>Revision <select name="revision"><?php foreach (array_reverse($entry['revisions'], true) as $revision => $snapshot): ?><option value="<?= escape((string) $revision) ?>"><?= escape($revision . ' · ' . $snapshot['title']) ?></option><?php endforeach; ?></select></label>
+<button name="action" value="restore-entry">Restore as draft</button></form>
+<?php endif; ?>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <?php if ($entry['published'] !== null): ?><button name="action" value="unpublish-entry">Unpublish</button><?php endif; ?>
 <label><input type="checkbox" name="confirm" value="yes"> Confirm permanent deletion</label>

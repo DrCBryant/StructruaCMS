@@ -29,12 +29,16 @@ if ($post) {
                 if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) throw new DomainException('Invalid entry.');
                 $entry = $collections[$slug]['entries'][$id] ?? ['version' => 0, 'draft' => null, 'published' => null];
                 if ((string) $entry['version'] !== field($_POST, 'version')) throw new DomainException('Entry changed. Reload and try again.');
+                if ($entry['draft'] !== null) {
+                    $entry['revisions'][$entry['version']] = $entry['draft'];
+                    $entry['revisions'] = array_slice($entry['revisions'], -30, null, true);
+                }
                 $entry['draft'] = ['title' => trim(field($_POST, 'title')), 'body' => field($_POST, 'body')];
                 if ($action === 'publish-entry') $entry['published'] = $entry['draft'];
                 ++$entry['version'];
                 $collections[$slug]['entries'][$id] = $entry;
                 ++$collections[$slug]['version'];
-            } elseif (in_array($action, ['unpublish-entry', 'delete-entry'], true) && isset($collections[$slug])) {
+            } elseif (in_array($action, ['unpublish-entry', 'delete-entry', 'restore-entry'], true) && isset($collections[$slug])) {
                 $id = field($_POST, 'id');
                 $entry = $collections[$slug]['entries'][$id] ?? null;
                 if ($entry === null || (string) $entry['version'] !== field($_POST, 'version')) {
@@ -43,6 +47,15 @@ if ($post) {
                 if ($action === 'delete-entry') {
                     if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm permanent deletion first.');
                     unset($collections[$slug]['entries'][$id]);
+                } elseif ($action === 'restore-entry') {
+                    $revision = filter_var(field($_POST, 'revision'), FILTER_VALIDATE_INT);
+                    if ($revision === false || !isset($entry['revisions'][$revision])) throw new DomainException('Revision not found.');
+                    $restored = $entry['revisions'][$revision];
+                    $entry['revisions'][$entry['version']] = $entry['draft'];
+                    $entry['revisions'] = array_slice($entry['revisions'], -30, null, true);
+                    $entry['draft'] = $restored;
+                    ++$entry['version'];
+                    $collections[$slug]['entries'][$id] = $entry;
                 } else {
                     if ($entry['published'] === null) throw new DomainException('Entry is already unpublished.');
                     $entry['published'] = null;

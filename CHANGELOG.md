@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add collection entry revisions and restore-as-draft controls.
+
 - Add authenticated saved-draft previews for collection entries.
 
 - Add collection renaming and confirmed deletion of empty collections.
