@@ -75,6 +75,9 @@ try {
     if ($page === null) {
         http_response_code(404);
     }
+    if ($page === null || ($page['indexing'] ?? 'allow') === 'exclude') {
+        header('X-Robots-Tag: noindex');
+    }
     render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => false]);
 } catch (Throwable $failure) {
     error_log((string) $failure);

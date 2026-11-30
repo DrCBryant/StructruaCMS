@@ -87,6 +87,11 @@ final class Pages
                         throw new DomainException('Choose an available page template.');
                     }
                     $page['draft']['template'] = $template;
+                    $indexing = $input['indexing'] ?? $previous['indexing'] ?? 'allow';
+                    if (!in_array($indexing, PageDocument::INDEXING, true)) {
+                        throw new DomainException('Choose a valid search indexing setting.');
+                    }
+                    $page['draft']['indexing'] = $indexing;
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;

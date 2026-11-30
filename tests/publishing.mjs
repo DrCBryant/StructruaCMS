@@ -40,7 +40,7 @@ async function request(path = 'index.php', form, anonymous = false) {
     cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
     csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
   }
-  return { status: response.status, location: response.headers.get('location'), body };
+  return { status: response.status, location: response.headers.get('location'), robots: response.headers.get('x-robots-tag'), body };
 }
 async function restoreUpload(path, bytes, fields = {}) {
   const form = new FormData();
@@ -100,10 +100,15 @@ try {
   assert.equal((await request(admin, { ...templateForm, template: '../other' })).status, 422);
   const campaign = await request(admin, templateForm);
   assert.equal(campaign.status, 303);
-  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width' })).status, 303);
+  assert.equal(editor.robots, 'noindex, nofollow');
+  assert.equal((await request(campaign.location.replace('route=admin','route=preview'))).robots, 'noindex, nofollow');
+  assert.equal((await request(campaign.location, { ...templateForm, version: '1', indexing: 'invalid' })).status, 422);
+  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width', indexing: 'exclude' })).status, 303);
+  assert.equal((await request('index.php?page=campaign')).robots, null);
   assert.match((await request(campaign.location.replace('route=admin','route=preview'))).body, /class="page-full-width"/);
   assert.match((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.equal((await request(campaign.location, { ...templateForm, version: '2' })).status, 303);
+  assert.equal((await request('index.php?page=campaign')).robots, 'noindex');
   assert.doesNotMatch((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.match(editor.body, /id="layout-editor"/);
   assert.match(editor.body, /sortable-1\.15\.6\.min\.js/);

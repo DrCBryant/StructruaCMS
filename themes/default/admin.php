@@ -85,6 +85,10 @@ $showTree();
 </select></label>
 <label><span><input type="checkbox" name="navigationVisible" value="yes" <?= ($editing['navigationVisible'] ?? true) ? 'checked' : '' ?>> Show in site navigation</span></label>
 <label>Search title <input name="seoTitle" maxlength="200" value="<?= escape($editing['seoTitle'] ?? '') ?>"></label>
+<label>Search indexing <select name="indexing">
+<option value="allow">Allow indexing</option>
+<option value="exclude" <?= ($editing['indexing'] ?? 'allow') === 'exclude' ? 'selected' : '' ?>>Ask search engines to exclude this page</option>
+</select></label>
 <label>Search description <textarea name="seoDescription" maxlength="400" rows="3"><?= escape($editing['seoDescription'] ?? '') ?></textarea></label>
 <?php
 $layoutJson = json_encode($editing['layout'] ?? ['rows' => []], JSON_THROW_ON_ERROR);

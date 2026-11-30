@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class PageDocument
 {
     public const TEMPLATES = ['default' => 'With site navigation', 'full-width' => 'Full width'];
+    public const INDEXING = ['allow', 'exclude'];
     public static function validate(array $record, string $id): void
     {
         if (($record['schemaVersion'] ?? null) !== 1 || ($record['id'] ?? null) !== $id
@@ -58,6 +59,7 @@ final class PageDocument
             && ($snapshot['position'] ?? 0) >= 0 && ($snapshot['position'] ?? 0) <= 999999
             && is_bool($snapshot['navigationVisible'] ?? true)
             && (!array_key_exists('template', $snapshot) || (is_string($snapshot['template']) && isset(self::TEMPLATES[$snapshot['template']])))
+            && (!array_key_exists('indexing', $snapshot) || in_array($snapshot['indexing'], self::INDEXING, true))
             && is_string($snapshot['seoTitle'] ?? '') && strlen($snapshot['seoTitle'] ?? '') <= 200
             && is_string($snapshot['seoDescription'] ?? '') && strlen($snapshot['seoDescription'] ?? '') <= 400;
     }

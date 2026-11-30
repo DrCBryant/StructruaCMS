@@ -1,5 +1,7 @@
 # Roadmap
 
+Phase 1 includes per-page search indexing preferences and automatic exclusion directives for administration and preview routes.
+
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Architecture, storage contract, contributor workflow | Initial foundation documented |
