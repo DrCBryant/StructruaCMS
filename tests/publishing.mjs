@@ -103,6 +103,18 @@ try {
   assert.equal((await request(admin, { action: 'login', password })).status, 303);
   assert.notEqual(cookie, precedingCookie);
   const editor = await request(admin);
+  const collectionsAdmin = 'index.php?route=collections';
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' }, true)).status, 403);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: '../bad', title: 'Bad' })).status, 422);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' })).status, 303);
+  const newsAdmin = collectionsAdmin + '&collection=news';
+  assert.equal((await request(newsAdmin, { action: 'save-entry', version: '0', title: 'Private draft', body: 'private' })).status, 303);
+  assert.doesNotMatch((await request('index.php?collection=news')).body, /Private draft/);
+  assert.equal((await request(newsAdmin, { action: 'publish-entry', version: '0', title: 'Published story', body: 'Public content' })).status, 303);
+  const news = await request('index.php?collection=news');
+  assert.match(news.body, /Published story/);
+  const entryUrl = news.body.match(/href="([^"]*entry=[a-f0-9]{32})"/)[1].replaceAll('&amp;', '&');
+  assert.match((await request(entryUrl)).body, /Public content/);
   assert.match(editor.body, /New page/);
   assert.match(editor.body, /Page template <select name="template">/);
   const templateForm = { title: 'Campaign', slug: 'campaign', action: 'publish', version: '0' };

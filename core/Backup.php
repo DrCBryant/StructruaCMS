@@ -22,6 +22,7 @@ final class Backup
     public static function validateDirectory(string $root, bool $strict = false): void
     {
         $site = self::readJson($root . '/site.json', 'site');
+        Collections::validate($site['collections'] ?? []);
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {

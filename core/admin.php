@@ -50,6 +50,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'collections') {
+    require __DIR__ . '/collections-admin.php';
+    return;
+}
+
 if ($route === 'widgets') {
     require __DIR__ . '/widgets.php';
     return;

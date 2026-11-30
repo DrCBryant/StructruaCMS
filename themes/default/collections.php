@@ -1,0 +1,23 @@
+<?php $heading = 'Collections · ' . $site['title']; require __DIR__ . '/header.php'; ?>
+<header class="bar"><a href="<?= escape(url(['route' => 'admin'])) ?>">Pages</a><strong>Collections</strong></header>
+<main id="main" class="panel">
+<h1>Collections</h1>
+<?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
+<ul><?php foreach ($collections as $key => $item): ?><li><a href="<?= escape(url(['route' => 'collections', 'collection' => $key])) ?>"><?= escape($item['title']) ?></a></li><?php endforeach; ?></ul>
+<form method="post" action="<?= escape(url(['route' => 'collections'])) ?>"><?= token() ?>
+<label>Collection name <input name="title" maxlength="200" required></label>
+<label>Collection slug <input name="slug" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>
+<button name="action" value="create">Create collection</button></form>
+<?php if ($collection !== null): ?>
+<h2><?= escape($collection['title']) ?></h2>
+<?php foreach ($collection['entries'] as $id => $entry): ?>
+<form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
+<label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
+<label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
+<span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
+<?php endforeach; ?>
+<h3>New entry</h3><form method="post"><?= token() ?><input type="hidden" name="version" value="0">
+<label>Entry title <input name="title" maxlength="200" required></label><label>Entry content <textarea name="body" maxlength="100000"></textarea></label>
+<button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
+<?php endif; ?>
+</main><?php require __DIR__ . '/footer.php'; ?>

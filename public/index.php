@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/core/PageDocument.php';
 require dirname(__DIR__) . '/core/Store.php';
 require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
+require dirname(__DIR__) . '/core/Collections.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
@@ -43,7 +44,7 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
@@ -54,6 +55,25 @@ try {
 
     if (array_key_exists('media', $_GET)) {
         Media::serve($store, field($_GET, 'media'), field($_GET, 'width'));
+        return;
+    }
+
+    if (array_key_exists('collection', $_GET)) {
+        $collections = $site['collections'] ?? [];
+        Collections::validate($collections);
+        $collection = $collections[field($_GET, 'collection')] ?? null;
+        if ($collection === null) {
+            http_response_code(404);
+            exit('Collection not found.');
+        }
+        $entryId = field($_GET, 'entry');
+        $entry = $entryId === '' ? null : ($collection['entries'][$entryId]['published'] ?? null);
+        if ($entryId !== '' && $entry === null) {
+            http_response_code(404);
+            exit('Entry not found.');
+        }
+        $slug = field($_GET, 'collection');
+        render('collection', compact('site', 'collection', 'entry', 'slug'));
         return;
     }
 

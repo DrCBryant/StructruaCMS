@@ -3,6 +3,7 @@
 <strong><?= escape($site['title']) ?></strong>
 <a href="<?= escape(url()) ?>">View site</a>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
+<a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
 <a href="<?= escape(url(['route' => 'media'])) ?>">Media</a>
 <a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a>
 <a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a>

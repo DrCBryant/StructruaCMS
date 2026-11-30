@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add initial collection creation, draft entry editing and public publication.
+
 - Paginate public search results.
 
 - Include published widget text in public page search.

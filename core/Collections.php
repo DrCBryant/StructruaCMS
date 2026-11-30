@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+
+final class Collections
+{
+    public static function validate(mixed $collections): void
+    {
+        if (!is_array($collections) || count($collections) > 100) {
+            throw new DomainException('Invalid collections.');
+        }
+        foreach ($collections as $slug => $collection) {
+            if (!is_string($slug) || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
+                || strlen($slug) > 80 || !is_array($collection)
+                || !is_string($collection['title'] ?? null) || trim($collection['title']) === ''
+                || strlen($collection['title']) > 200 || preg_match('//u', $collection['title']) !== 1
+                || !is_int($collection['version'] ?? null) || $collection['version'] < 1
+                || !is_array($collection['entries'] ?? null) || count($collection['entries']) > 1000) {
+                throw new DomainException('Invalid collection document.');
+            }
+            foreach ($collection['entries'] as $id => $entry) {
+                if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($entry)
+                    || !is_int($entry['version'] ?? null) || $entry['version'] < 1
+                    || !is_array($entry['draft'] ?? null) || !array_key_exists('published', $entry)) {
+                    throw new DomainException('Invalid collection entry.');
+                }
+                foreach ([$entry['draft'], $entry['published']] as $snapshot) {
+                    if ($snapshot === null) continue;
+                    if (!is_array($snapshot) || !is_string($snapshot['title'] ?? null)
+                        || trim($snapshot['title']) === '' || strlen($snapshot['title']) > 200
+                        || !is_string($snapshot['body'] ?? null) || strlen($snapshot['body']) > 100000
+                        || preg_match('//u', $snapshot['title'] . $snapshot['body']) !== 1) {
+                        throw new DomainException('Invalid collection entry content.');
+                    }
+                }
+            }
+        }
+    }
+}
