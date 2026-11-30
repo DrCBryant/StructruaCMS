@@ -139,4 +139,17 @@ check(str_contains($markup, 'widget-price-featured'));
 check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
 check(str_contains($markup, '<li>Books &amp; events</li>'));
 check(str_contains($markup, 'href="/join">Join</a>'));
+$features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
+    'columns' => 4, 'surface' => 'tinted', 'items' => [
+        ['heading' => 'Explore', 'description' => '<Collections>', 'source' => '/library.webp',
+            'alt' => 'Library', 'destination' => '?page=explore'],
+        ['description' => 'Skipped if untitled'],
+    ],
+]];
+$markup = $registry->render($features);
+check(substr_count($markup, '<article') === 1);
+check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
+check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
+check(str_contains($markup, '&lt;Collections&gt;'));
+check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
 echo "Layout checks passed.\n";

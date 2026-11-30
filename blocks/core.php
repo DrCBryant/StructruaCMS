@@ -288,6 +288,35 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return $plans === '' ? '' : '<div class="widget-price-table">' . $plans . '</div>';
     });
 
+    $registry->register('core/features', 'Features', 'Marketing', 1, [
+        'items' => ['type' => 'repeater', 'label' => 'Features', 'default' => [], 'maxItems' => 24, 'fields' => [
+            'heading' => ['type' => 'text', 'label' => 'Feature title', 'default' => '', 'maxLength' => 200],
+            'description' => ['type' => 'textarea', 'label' => 'Feature description', 'default' => '', 'maxLength' => 4000],
+            'destination' => ['type' => 'url', 'label' => 'Feature destination', 'default' => '', 'maxLength' => 2048],
+        ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
+        'columns' => ['type' => 'select', 'label' => 'Desktop columns', 'default' => 3, 'options' => [1, 2, 3, 4]],
+        'surface' => ['type' => 'select', 'label' => 'Card surface', 'default' => 'plain', 'options' => ['plain', 'outlined', 'tinted']],
+    ], static function (array $settings) use ($registry): string {
+        $cards = '';
+        foreach ($settings['items'] as $item) {
+            $heading = trim($item['heading']);
+            if ($heading === '') {
+                continue;
+            }
+            $title = escape($heading);
+            if ($item['destination'] !== '') {
+                $title = '<a href="' . escape($item['destination']) . '">' . $title . '</a>';
+            }
+            $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
+                'source' => $item['source'], 'alt' => $item['alt'],
+            ]]);
+            $description = $item['description'] === '' ? '' : '<p class="copy">' . escape($item['description']) . '</p>';
+            $cards .= '<article class="widget-feature">' . $image . '<h2>' . $title . '</h2>' . $description . '</article>';
+        }
+        return $cards === '' ? '' : '<div class="widget-features widget-features-' . $settings['columns']
+            . ' widget-features-' . $settings['surface'] . '">' . $cards . '</div>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

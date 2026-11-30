@@ -22,6 +22,8 @@ A native Testimonials widget supports editable entries, portraits, names, roles,
 
 Price Table supports repeatable plans and feature lists, regular and sale prices, a featured plan marker, and optional shared Button actions. Feature icons and expanded design controls remain pending.
 
+Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, responsive columns, and three surfaces. Icon controls and additional design settings remain pending.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

@@ -6,7 +6,7 @@
 | 1 | Browser setup, sign-in, hierarchical pages, draft preview, publication and revisions | Core workflow, nested page tree, sibling ordering and archiving verified locally. Hosting verification and additional routing and page controls pending |
 | 2 | Registered blocks, structural editor, drag and drop, preview, autosave and undo | Initial registry, renderer and button-operated structural editor wired to publishing. Session layout undo and redo implemented. SortableJS drag and drop integrated. Vue, browser interaction verification and remaining builder functionality pending |
 | 2B.1 | Widget registry, dashboard, inserter, global settings and parity matrix | Reference inventory, registry, and widget dashboard with search, usage and insertion controls implemented. Category grouping, inserter search and repeater item reordering implemented. Global settings, favorites and remaining inserter features pending |
-| 2B.2 | Essential content widgets and shared configuration fields | Pending |
+| 2B.2 | Essential content widgets and shared configuration fields | Initial Button, Button Grid, Heading, Image, Image Grid, Call to Action, and Features widgets available. Remaining widgets and parity work pending |
 | 2B.3 | Media widgets, shared carousel and nested layouts | Pending |
 | 2B.4 | Interactive and marketing widgets, providers and contact forms | Native Accordion and Tabs available with plain-text panels, Call to Action supports multiple buttons, and initial Testimonials and Price Table widgets are available. Remaining interactive widgets and parity work pending |
 | 2B.5 | Collection widgets and template widgets | Pending after collections |

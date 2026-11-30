@@ -40,6 +40,18 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-tabs-vertical:has([role=tablist]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: .75rem; }
 .widget-tabs-vertical [role=tablist]:not([hidden]) { flex-direction: column; align-items: start; }
 @media (max-width: 42rem) { .widget-tabs-vertical:has([role=tablist]) { grid-template-columns: 1fr; } }
+.widget-features { display: grid; gap: 1rem; }
+.widget-features-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.widget-features-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.widget-features-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.widget-feature h2 { margin-block: .5rem; }
+.widget-feature .widget-image { margin: 0; }
+.widget-features-outlined .widget-feature { border: 1px solid #cdd8d1; padding: 1rem; border-radius: .35rem; }
+.widget-features-tinted .widget-feature { background: #e7f1e9; color: #182821; padding: 1rem; border-radius: .35rem; }
+@media (max-width: 48rem) {
+  .widget-features-3, .widget-features-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 34rem) { .widget-features { grid-template-columns: minmax(0, 1fr); } }
 .widget-price-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .85rem; }
 .widget-price-plan { display: flex; flex-direction: column; padding: 1rem; border: 1px solid #cdd8d1; border-radius: .35rem; }
 .widget-price-plan h2 { margin-block: .25rem; }

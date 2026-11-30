@@ -28,4 +28,5 @@
 - Add keyboard-operable reordering of repeater items.
 - Add native Testimonials with repeatable entries, optional photos and ratings.
 - Add native Price Table with repeatable plans and nested features.
+- Add a native, responsive Features widget with repeatable cards.
 - Add an HTTP integration test and document the initial deployment layout.

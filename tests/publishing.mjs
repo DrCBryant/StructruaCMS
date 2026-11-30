@@ -154,6 +154,10 @@ try {
       { id: 'readers', type: 'core/testimonials', version: 1, attributes: { entries: [
         { name: 'Reader 1', quote: 'Great library', source: '?media=' + mediaId, rating: 4 },
       ] } },
+      { id: 'highlights', type: 'core/features', version: 1, attributes: { columns: 3, items: [
+        { heading: 'Browse the catalog', destination: '?page=about', source: '?media=' + mediaId },
+        { heading: 'Borrow materials', description: 'Use your library card.' },
+      ] } },
       { id: 'resources', type: 'core/tabs', version: 1, attributes: {
         label: 'Resources', initial: 2, orientation: 'vertical', panels: [
           { heading: 'Directions', content: 'Find the library.' },
@@ -207,6 +211,7 @@ try {
   assert.match(builtPublic.body, /First &lt;answer&gt;/);
   assert.match(builtPublic.body, /<blockquote><p class="copy">Great library/);
   assert.match(builtPublic.body, /4 out of 5/);
+  assert.match(builtPublic.body, /<h2><a href="\?page=about">Browse the catalog<\/a><\/h2>/);
   assert.match(builtPublic.body, /widget-tabs\.js/);
   assert.match(builtPublic.body, /Find the library\./);
   assert.match(builtPublic.body, /Open until five\./);
