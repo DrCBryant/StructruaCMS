@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Enable the URL keyboard for site-hosted video and caption paths.
+
 - Verify native video playback and WebVTT captions in Chrome.
 
 - Add a native Video Player for site-hosted files with controls, poster images, looping and WebVTT captions.
