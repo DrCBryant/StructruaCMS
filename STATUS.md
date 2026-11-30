@@ -30,6 +30,8 @@ Price Table supports shared plan alignment and spacing controls.
 
 Price Table offers outlined, plain and tinted plan surfaces while retaining the featured plan highlight.
 
+Featured plans support an editable badge label, including an empty label when only the visual highlight is wanted.
+
 Chrome verifies that the featured highlight remains visible when a tinted surface is selected.
 
 Chrome verifies the alignment and spacing selected in the editor on the published table.

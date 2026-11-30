@@ -136,6 +136,9 @@ $pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['colu
 ]]]];
 $markup = $registry->render($pricing);
 check(str_contains($markup, 'widget-price-featured'));
+check(str_contains($markup, '<p class="widget-price-badge">Featured plan</p>'));
+$pricing['attributes']['plans'][0]['featuredLabel'] = 'Popular & flexible';
+check(str_contains($registry->render($pricing), 'Popular &amp; flexible'));
 check(str_contains($markup, '<h2 class="widget-price-heading">Library supporter</h2>'));
 $pricing['attributes']['headingLevel'] = 3;
 check(str_contains($registry->render($pricing), '<h3 class="widget-price-heading">Library supporter</h3>'));

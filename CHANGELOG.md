@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Allow custom featured plan labels in Price Table.
+
 - Verify Price Table surface and featured highlight in Chrome.
 
 - Add plan surface settings to Price Table.

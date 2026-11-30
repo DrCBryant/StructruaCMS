@@ -22,6 +22,8 @@ Price Table supports shared plan alignment and spacing.
 
 Price Table has selectable plan surfaces.
 
+Featured Price Table plans support editable badge labels.
+
 Features links support optional new-tab behavior.
 
 Features columns can be configured separately for tablet and mobile.

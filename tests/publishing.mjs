@@ -744,6 +744,7 @@ try {
       await pricing.getByRole('button', { name: 'Add item', exact: true }).first().click();
       await pricing.getByLabel('Plan name', { exact: true }).fill('Library supporter');
       await pricing.locator('label').filter({ hasText: /^Featured plan/ }).locator('select').selectOption('yes');
+      await pricing.getByLabel('Featured plan label').fill('Popular choice');
       await pricing.getByLabel('Regular price', { exact: true }).fill('20');
       await pricing.getByRole('group', { name: 'Features', exact: true }).getByRole('button', { name: 'Add item', exact: true }).click();
       await pricing.getByLabel('Feature', { exact: true }).fill('Books & events');
@@ -795,6 +796,7 @@ try {
       assert.ok(widgetsMarkup.includes('<track kind="captions" default src="/films/spanish.vtt" srclang="es-MX" label="Español mexicano">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h3 class="widget-price-heading">Library supporter<\/h3>/);
+      assert.match(widgetsMarkup, /<p class="widget-price-badge">Popular choice<\/p>/);
       assert.match(widgetsMarkup, /<li><div class="widget-icon[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?Books &amp; events<\/li>/);
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);

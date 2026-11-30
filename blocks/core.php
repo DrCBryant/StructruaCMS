@@ -262,6 +262,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'currency' => ['type' => 'text', 'label' => 'Currency label', 'default' => '', 'maxLength' => 12],
             'period' => ['type' => 'text', 'label' => 'Billing period', 'default' => '', 'maxLength' => 80],
             'featured' => ['type' => 'select', 'label' => 'Featured plan', 'default' => 'no', 'options' => ['no', 'yes']],
+            'featuredLabel' => ['type' => 'text', 'label' => 'Featured plan label', 'default' => 'Featured plan', 'maxLength' => 100],
             'features' => ['type' => 'repeater', 'label' => 'Features', 'default' => [], 'maxItems' => 25, 'fields' => [
                 'text' => ['type' => 'text', 'label' => 'Feature', 'default' => '', 'maxLength' => 250],
                 'icon' => ['type' => 'select', 'label' => 'Feature icon', 'default' => 'none',
@@ -292,7 +293,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'attributes' => $plan + ['alignment' => $settings['alignment']]]);
             $featured = $plan['featured'] === 'yes';
             $plans .= '<article class="widget-price-plan' . ($featured ? ' widget-price-featured' : '') . '">'
-                . ($featured ? '<p class="widget-price-badge">Featured plan</p>' : '')
+                . ($featured && trim($plan['featuredLabel']) !== '' ? '<p class="widget-price-badge">' . escape($plan['featuredLabel']) . '</p>' : '')
                 . '<h' . $settings['headingLevel'] . ' class="widget-price-heading">' . escape($plan['name'])
                 . '</h' . $settings['headingLevel'] . '>'
                 . ($plan['description'] === '' ? '' : '<p class="copy">' . escape($plan['description']) . '</p>')
