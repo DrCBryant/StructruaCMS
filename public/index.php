@@ -95,7 +95,8 @@ try {
         $results = [];
         if ($query !== '') {
             $registry = new BlockRegistry();
-            registerCoreBlocks($registry);
+            Collections::validate($site['collections'] ?? []);
+            registerCoreBlocks($registry, null, $site['collections'] ?? []);
             foreach ($paths as $key => $path) {
                 $published = $records[$key]['published'];
                 if (($published['indexing'] ?? 'allow') === 'exclude') continue;

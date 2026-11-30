@@ -113,6 +113,14 @@ try {
   assert.equal((await request(newsAdmin, { action: 'publish-entry', version: '0', title: 'Published story', body: 'Public content' })).status, 303);
   const news = await request('index.php?collection=news');
   assert.match(news.body, /Published story/);
+  const collectionLayout = JSON.stringify({ rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [
+    { id: 'list', type: 'core/collection-list', version: 1, attributes: { collection: 'news', heading: 'Latest news' } },
+  ] }] }] });
+  const collectionPage = await request(admin, { action: 'publish', version: '0', title: 'News index', slug: 'news-index', layout: collectionLayout });
+  assert.equal(collectionPage.status, 303);
+  const collectionMarkup = (await request('index.php?page=news-index')).body;
+  assert.match(collectionMarkup, /Latest news[\s\S]*Published story/);
+  assert.doesNotMatch(collectionMarkup, /Private draft/);
   const entryUrl = news.body.match(/href="([^"]*entry=[a-f0-9]{32})"/)[1].replaceAll('&amp;', '&');
   const newsEntryId = new URL(entryUrl, base).searchParams.get('entry');
   assert.match((await request(entryUrl)).body, /Public content/);

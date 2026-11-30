@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null): void
+function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null): void
 {
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
@@ -487,6 +487,27 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ($autoplay || $settings['muted'] === 'yes' ? ' muted' : '') . ($autoplay ? ' autoplay' : '')
             . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $sources . $track
             . '<a href="' . escape($fallbackSource) . '">' . escape($title) . '</a></video>';
+    });
+
+    $registry->register('core/collection-list', 'Collection List', 'Collections', 1, [
+        'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'limit' => ['type' => 'select', 'label' => 'Maximum entries', 'default' => 10, 'options' => [5, 10, 20, 50]],
+    ], static function (array $settings) use ($collections): string {
+        $slug = $settings['collection'];
+        if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) || !isset($collections[$slug])) return '';
+        $items = '';
+        $count = 0;
+        foreach ($collections[$slug]['entries'] as $id => $entry) {
+            if ($entry['published'] === null) continue;
+            $items .= '<li><a href="' . escape(url(['collection' => $slug, 'entry' => $id])) . '">'
+                . escape($entry['published']['title']) . '</a></li>';
+            if (++$count >= $settings['limit']) break;
+        }
+        if ($items === '') return '';
+        return '<section class="widget-collection-list">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
+            . '<ul>' . $items . '</ul></section>';
     });
 
     $registry->register('core/search', 'Page Search', 'Content', 1, [

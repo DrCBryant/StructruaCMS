@@ -4,6 +4,8 @@ Development now prioritizes initial working coverage of major CMS components and
 
 Collections have an initial authenticated create, draft, publish, unpublish, confirmed entry deletion and public listing workflow. Configurable schemas, collection deletion, templates, taxonomies, relationships, search and migration to scalable separate documents remain pending.
 
+An initial Collection List widget displays published entries. Dynamic queries, sorting and filtering remain pending.
+
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.
 
 Phase 2B.3 includes native playback of site-hosted video and WebVTT captions.

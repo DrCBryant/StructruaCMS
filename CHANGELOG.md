@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a Collection List widget for published entries.
+
 - Include published collection entries in public search.
 
 - Add collection entry unpublishing and confirmed deletion.

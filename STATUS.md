@@ -92,6 +92,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 Initial collections are stored in the site document so existing backups include them atomically. Administrators can create collections and create or update text entries with draft and published snapshots. Public collection lists expose only published entries. This initial storage has a 100-collection and 1,000-entry-per-collection limit. Configurable fields, taxonomy, templates, search and scalable storage remain pending.
 
+The Collection List widget displays published entry links from a named collection. Sorting, filtering, pagination and configurable fields remain pending.
+
 Entries can be unpublished or permanently deleted after confirmation, with stale version checks.
 
 HTTP integration tests cover stale entry edits, draft isolation and restoration of collection drafts and published entries from backup.
