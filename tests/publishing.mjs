@@ -734,6 +734,9 @@ try {
       await editorPage.locator('.widget-inserter select').first().selectOption('core/price-table');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const pricing = editorPage.getByRole('group', { name: 'Price Table', exact: true });
+      await pricing.locator('label').filter({ hasText: /^Price table desktop columns/ }).locator('select').selectOption('4');
+      await pricing.locator('label').filter({ hasText: /^Price table tablet columns/ }).locator('select').selectOption('3');
+      await pricing.locator('label').filter({ hasText: /^Price table mobile columns/ }).locator('select').selectOption('2');
       await pricing.getByRole('button', { name: 'Add item', exact: true }).first().click();
       await pricing.getByLabel('Plan name', { exact: true }).fill('Library supporter');
       await pricing.getByLabel('Regular price', { exact: true }).fill('20');
@@ -790,10 +793,14 @@ try {
       assert.match(widgetsMarkup, /<li><div class="widget-icon[^"]*"><svg[^>]*aria-hidden="true"[\s\S]*?Books &amp; events<\/li>/);
       await editorPage.goto(new URL(publishedWidgets, base).href);
       const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      const priceColumns = () => editorPage.locator('.widget-price-table').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      assert.equal(await priceColumns(), 4);
       await editorPage.setViewportSize({ width: 700, height: 800 });
       assert.equal(await featureColumns(), 3);
+      assert.equal(await priceColumns(), 3);
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await featureColumns(), 2);
+      assert.equal(await priceColumns(), 2);
       await editorPage.setViewportSize({ width: 1280, height: 2000 });
       const publicGallery = editorPage.locator('.widget-image-grid');
       await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();

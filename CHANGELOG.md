@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify responsive Price Table columns through the browser editor.
+
 - Add responsive column controls to Price Table.
 
 - Add decorative icons to Price Table feature items.
