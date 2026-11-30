@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Include published widget text in public page search.
+
 - Add an insertable Page Search widget connected to public page search.
 
 - Add public search for published, indexable page titles and body text.

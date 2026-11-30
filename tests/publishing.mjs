@@ -393,6 +393,7 @@ try {
     ...builtForm, action: 'publish', version: '1',
   })).status, 303);
   const builtPublic = await request('index.php?page=builder');
+  assert.match((await request('index.php?search=Right%20column')).body, /page=builder/);
   assert.match(builtPublic.body, /Right column/);
   assert.match(builtPublic.body, /<details name="accordion-questions" open><summary>First question/);
   assert.match(builtPublic.body, /<details name="accordion-questions"><summary>Second question/);
@@ -906,6 +907,7 @@ try {
   assert.equal(autosaveResult.status, 200);
   assert.equal(JSON.parse(autosaveResult.body).version, Number(autosaveVersion) + 1);
   assert.match((await request(builtPreview)).body, /Autosaved layout text/);
+  assert.doesNotMatch((await request('index.php?search=Autosaved%20layout%20text')).body, /page=builder/);
   assert.doesNotMatch((await request('index.php?page=builder')).body, /Autosaved layout text/);
   assert.equal((await request(builtPage.location, autoForm)).status, 422);
   const mediaVersion = markup => markup.match(new RegExp('name="id" value="' + mediaId

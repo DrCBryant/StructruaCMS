@@ -68,10 +68,19 @@ try {
         header('X-Robots-Tag: noindex');
         $results = [];
         if ($query !== '') {
+            $registry = new BlockRegistry();
+            registerCoreBlocks($registry);
             foreach ($paths as $key => $path) {
                 $published = $records[$key]['published'];
                 if (($published['indexing'] ?? 'allow') === 'exclude') continue;
-                if (stripos($published['title'] . "\n" . $published['body'], $query) !== false) {
+                $text = $published['title'] . "\n" . $published['body'];
+                foreach (Layout::blocks($published['layout']) as $block) {
+                    $markup = $registry->render($block);
+                    if ($markup !== null) {
+                        $text .= "\n" . html_entity_decode(strip_tags($markup), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                    }
+                }
+                if (stripos($text, $query) !== false) {
                     $results[] = ['title' => $published['title'], 'url' => pageUrl($key, $path, $site)];
                 }
             }
