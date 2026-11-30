@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify alternate video source editing and publication in Chrome.
+
 - Verify browser fallback to an alternate video source.
 
 - Add alternate site-hosted video sources with validated formats.

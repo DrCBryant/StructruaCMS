@@ -700,12 +700,17 @@ try {
       await videoWidget.getByLabel('Video file path (starting with / or ./)').fill('/films/tour.mp4');
       await videoWidget.getByLabel('Choose from Media').selectOption('?media=' + mediaId);
       assert.equal(await videoWidget.getByLabel('Poster image', { exact: true }).inputValue(), '?media=' + mediaId);
+      const alternateSources = videoWidget.getByRole('group', { name: 'Additional video sources' });
+      await alternateSources.getByRole('button', { name: 'Add item', exact: true }).click();
+      await alternateSources.getByLabel('Video file path', { exact: true }).fill('/films/tour.webm');
+      await videoWidget.getByRole('group', { name: 'Additional video sources' }).locator('select').selectOption('video/webm');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
       assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
+      assert.ok(widgetsMarkup.includes('<source src="/films/tour.webm" type="video/webm">'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);
