@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify selecting and publishing a Video Player poster from the media library.
+
 - Verify media deletion protection for saved video posters.
 
 - Verify muted video autoplay in Chrome.

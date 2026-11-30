@@ -642,11 +642,18 @@ try {
       await pricing.getByLabel('Regular price', { exact: true }).fill('20');
       await pricing.getByRole('group', { name: 'Features', exact: true }).getByRole('button', { name: 'Add item', exact: true }).click();
       await pricing.getByLabel('Feature', { exact: true }).fill('Books & events');
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
+      await videoWidget.getByLabel('Video file path (starting with / or ./)').fill('/films/tour.mp4');
+      await videoWidget.getByLabel('Choose from Media').selectOption('?media=' + mediaId);
+      assert.equal(await videoWidget.getByLabel('Poster image', { exact: true }).inputValue(), '?media=' + mediaId);
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
       const widgetsMarkup = (await request(publishedWidgets)).body;
+      assert.ok(widgetsMarkup.includes('poster="?media=' + mediaId + '"'));
       assert.match(widgetsMarkup, /href="\/start">Start here<\/a>/);
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);
