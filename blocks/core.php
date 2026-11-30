@@ -28,6 +28,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $buttonFields = [
         'label' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Learn more', 'maxLength' => 200],
         'destination' => ['type' => 'url', 'label' => 'Destination URL', 'default' => '', 'maxLength' => 2048],
+        'newWindow' => ['type' => 'select', 'label' => 'Open button link in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
         'appearance' => ['type' => 'select', 'label' => 'Appearance', 'default' => 'filled',
             'options' => ['filled', 'outline', 'text']],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
@@ -37,8 +38,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         if ($settings['destination'] === '' || trim($settings['label']) === '') {
             return '';
         }
+        $target = $settings['newWindow'] === 'yes' ? ' target="_blank" rel="noopener noreferrer"' : '';
         return '<div class="widget-button-align-' . $settings['alignment'] . '"><a class="widget-button widget-button-'
-            . $settings['appearance'] . '" href="' . escape($settings['destination']) . '">'
+            . $settings['appearance'] . '" href="' . escape($settings['destination']) . '"' . $target . '>'
             . escape($settings['label']) . '</a></div>';
     });
 

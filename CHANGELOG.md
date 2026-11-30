@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional new-tab behavior to shared Button actions.
+
 - Allow custom featured plan labels in Price Table.
 
 - Verify Price Table surface and featured highlight in Chrome.

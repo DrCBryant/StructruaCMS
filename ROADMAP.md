@@ -20,6 +20,8 @@ Price Table plan headings support configurable semantic levels.
 
 Price Table supports shared plan alignment and spacing.
 
+Shared Button actions support optional new-tab links.
+
 Price Table has selectable plan surfaces.
 
 Featured Price Table plans support editable badge labels.
