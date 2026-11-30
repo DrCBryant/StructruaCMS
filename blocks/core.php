@@ -25,20 +25,36 @@ function registerCoreBlocks(BlockRegistry $registry): void
             . $heading . $divider . $subtitle . '</div>';
     });
 
-    $registry->register('core/button', 'Button', 'Content', 1, [
+    $buttonFields = [
         'label' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Learn more', 'maxLength' => 200],
         'destination' => ['type' => 'url', 'label' => 'Destination URL', 'default' => '', 'maxLength' => 2048],
         'appearance' => ['type' => 'select', 'label' => 'Appearance', 'default' => 'filled',
             'options' => ['filled', 'outline', 'text']],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end', 'full']],
-    ], static function (array $settings): string {
+    ];
+    $registry->register('core/button', 'Button', 'Content', 1, $buttonFields, static function (array $settings): string {
         if ($settings['destination'] === '' || trim($settings['label']) === '') {
             return '';
         }
         return '<div class="widget-button-align-' . $settings['alignment'] . '"><a class="widget-button widget-button-'
             . $settings['appearance'] . '" href="' . escape($settings['destination']) . '">'
             . escape($settings['label']) . '</a></div>';
+    });
+
+    $registry->register('core/button-grid', 'Button Grid', 'Content', 1, [
+        'buttons' => ['type' => 'repeater', 'label' => 'Buttons', 'default' => [], 'maxItems' => 24,
+            'fields' => $buttonFields],
+        'columns' => ['type' => 'select', 'label' => 'Columns', 'default' => 2, 'options' => [1, 2, 3, 4]],
+        'spacing' => ['type' => 'select', 'label' => 'Spacing', 'default' => 'regular',
+            'options' => ['compact', 'regular', 'wide']],
+    ], static function (array $settings) use ($registry): string {
+        $items = '';
+        foreach ($settings['buttons'] as $button) {
+            $items .= $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $button]);
+        }
+        return $items === '' ? '' : '<div class="widget-button-grid widget-button-grid-' . $settings['columns']
+            . ' widget-button-grid-' . $settings['spacing'] . '">' . $items . '</div>';
     });
 
     $registry->register('core/cta', 'Call to Action', 'Marketing', 1, [

@@ -54,6 +54,13 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-button-text { border-color: transparent; }
 .widget-button-align-center { text-align: center; }
 .widget-button-align-end { text-align: end; }
+.widget-button-grid { display: grid; gap: 1rem; align-items: start; }
+.widget-button-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.widget-button-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.widget-button-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.widget-button-grid-compact { gap: .5rem; }
+.widget-button-grid-wide { gap: 1.5rem; }
+@media (max-width: 42rem) { .widget-button-grid { grid-template-columns: minmax(0, 1fr); } }
 .widget-button-align-full .widget-button { display: block; text-align: center; }
 .widget-cta { padding: clamp(1rem, 4vw, 2rem); border-radius: .35rem; }
 .widget-cta > :first-child { margin-block-start: 0; }

@@ -205,14 +205,42 @@
     return inserter;
   }
 
-  function insertFields(card, block, definition) {
-    for (const [key, field] of Object.entries(definition.fields)) {
+  function insertFields(card, attributes, fields, focusId) {
+    for (const [key, field] of Object.entries(fields)) {
+      if (field.type === 'repeater') {
+        const items = attributes[key] ?? structuredClone(field.default);
+        const list = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = field.label;
+        list.append(legend);
+        items.forEach((item, index) => {
+          if (Array.isArray(item)) item = items[index] = { ...item };
+          const itemBox = document.createElement('fieldset');
+          const itemLegend = document.createElement('legend');
+          itemLegend.textContent = 'Item ' + (index + 1);
+          itemBox.append(itemLegend);
+          insertFields(itemBox, item, field.fields, focusId);
+          itemBox.append(button('Remove item', () => {
+            items.splice(index, 1);
+            return focusId;
+          }));
+          list.append(itemBox);
+        });
+        list.append(button('Add item', () => {
+          attributes[key] = items;
+          items.push({});
+          return focusId;
+        }, items.length >= field.maxItems));
+        if (items.length > 0 && attributes[key] === undefined) attributes[key] = items;
+        card.append(list);
+        continue;
+      }
       let control;
       if (field.type === 'select') {
         control = select(field.options.map(value => [value, value]));
-        control.value = block.attributes[key] ?? field.default;
+        control.value = attributes[key] ?? field.default;
         control.addEventListener('change', () => {
-          block.attributes[key] = field.options[control.selectedIndex];
+          attributes[key] = field.options[control.selectedIndex];
           remember();
           sync();
         });
@@ -220,9 +248,9 @@
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
         if (field.type === 'url' || field.type === 'image-url') control.inputMode = 'url';
         control.maxLength = field.maxLength;
-        control.value = block.attributes[key] ?? field.default;
+        control.value = attributes[key] ?? field.default;
         control.addEventListener('input', () => {
-          block.attributes[key] = control.value;
+          attributes[key] = control.value;
           remember(control);
           sync();
         });
@@ -325,7 +353,10 @@
             ? definition.title : 'Unavailable widget: ' + block.type;
           caption.append(grip('widget-grip'));
           card.append(caption);
-          if (definition?.version === block.version) insertFields(card, block, definition);
+          if (definition?.version === block.version) {
+            if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
+            insertFields(card, block.attributes, definition.fields, block.id);
+          }
           const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
           destination.value = column.id;
           card.append(

@@ -28,9 +28,26 @@ final class BlockRegistry
         if ($definition === null || $definition['version'] !== $block['version']) {
             return null;
         }
+        return self::fieldValues($definition['fields'], $block['attributes']);
+    }
+
+    private static function fieldValues(array $fields, array $attributes): array
+    {
         $values = [];
-        foreach ($definition['fields'] as $key => $field) {
-            $value = $block['attributes'][$key] ?? $field['default'];
+        foreach ($fields as $key => $field) {
+            $value = $attributes[$key] ?? $field['default'];
+            if ($field['type'] === 'repeater') {
+                if (!is_array($value) || !array_is_list($value) || count($value) > $field['maxItems']) {
+                    throw new DomainException('Invalid widget list: ' . $field['label']);
+                }
+                $values[$key] = array_map(static function (mixed $item) use ($field): array {
+                    if (!is_array($item)) {
+                        throw new DomainException('Invalid widget list item.');
+                    }
+                    return self::fieldValues($field['fields'], $item);
+                }, $value);
+                continue;
+            }
             $valid = match ($field['type']) {
                 'text', 'textarea' => is_string($value) && strlen($value) <= $field['maxLength']
                     && preg_match('//u', $value) === 1,

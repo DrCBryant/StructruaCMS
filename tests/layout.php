@@ -85,4 +85,20 @@ check(str_contains($markup, 'widget-cta-outlined widget-cta-align-center'));
 check(str_contains($markup, '<h2>Join us</h2>'));
 check(str_contains($markup, '&lt;Details&gt;'));
 check(str_contains($markup, 'href="/register">Register</a>'));
+$grid = ['type' => 'core/button-grid', 'version' => 1, 'attributes' => [
+    'columns' => 3, 'spacing' => 'wide', 'buttons' => [
+        ['label' => 'Start', 'destination' => '/start'],
+        ['label' => 'Finish', 'destination' => '/finish', 'appearance' => 'outline'],
+    ],
+]];
+$markup = $registry->render($grid);
+check(str_contains($markup, 'widget-button-grid-3 widget-button-grid-wide'));
+check(str_contains($markup, 'href="/start">Start</a>'));
+check(str_contains($markup, 'href="/finish">Finish</a>'));
+$grid['attributes']['buttons'][0]['destination'] = 'javascript:alert(1)';
+try {
+    $registry->render($grid);
+    throw new RuntimeException('Accepted an invalid repeater destination.');
+} catch (DomainException) {
+}
 echo "Layout checks passed.\n";

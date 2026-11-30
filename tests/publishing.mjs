@@ -286,6 +286,15 @@ try {
       await drag(rows.nth(1).locator('.row-grip'), rows.first(), true);
       const rowOrder = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
       assert.equal('layout-' + rowOrder.rows[0].id, secondRowId);
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/button-grid');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      await editorPage.getByRole('button', { name: 'Add item', exact: true }).click();
+      await editorPage.getByLabel('Button label', { exact: true }).fill('Start here');
+      await editorPage.getByLabel('Destination URL', { exact: true }).fill('/start');
+      await editorPage.locator('input[name=title]').fill('Button group');
+      await editorPage.locator('input[name=slug]').fill('button-group');
+      await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
+      assert.match((await request('index.php?page=button-group')).body, /href="\/start">Start here<\/a>/);
     } finally {
       await browser.close();
     }
