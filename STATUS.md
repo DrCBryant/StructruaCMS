@@ -32,7 +32,7 @@ Existing pages offer opt-in, debounced layout autosave. It saves a private revis
 
 ## Outstanding
 
-Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.
+Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, template selection, and additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
 
 The structural builder, media, collections, extensions, backup and restoration, accessibility and performance verification, and production packaging remain open.
 

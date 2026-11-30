@@ -32,4 +32,5 @@
 - Add opt-in draft autosave for existing page layouts.
 - Add a Social Links widget with safe destinations and accessible network labels.
 - Add an Icon widget with a fixed inline catalog and accessible link behavior.
+- Add authenticated manual redirects to published pages.
 - Add an HTTP integration test and document the initial deployment layout.

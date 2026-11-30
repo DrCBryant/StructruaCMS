@@ -55,6 +55,11 @@ if ($route === 'widgets') {
     return;
 }
 
+if ($route === 'redirects') {
+    require __DIR__ . '/redirects-admin.php';
+    return;
+}
+
 if ($post && $route === 'admin' && $action === 'validate-layout') {
     header('Content-Type: application/json; charset=UTF-8');
     try {

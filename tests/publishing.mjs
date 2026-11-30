@@ -111,6 +111,35 @@ try {
   assert.equal(iconPage.status, 303);
   assert.match((await request('index.php?page=icon-catalog')).body,
     /href="\/mission" aria-label="Our mission"><svg[^>]+width="48"[^>]+role="img" aria-label="Our mission"/);
+  const redirectsRoute = 'index.php?route=redirects';
+  assert.doesNotMatch((await request(redirectsRoute, undefined, true)).body, /Manual redirects/);
+  assert.match((await request(redirectsRoute)).body, /Manual redirects/);
+  const iconId = new URL(iconPage.location, base).searchParams.get('id');
+  const redirectForm = { action: 'save-redirect', source: 'old-campaign/summer-2024', target: iconId };
+  assert.equal((await request(redirectsRoute, { ...redirectForm, csrf: 'invalid' })).status, 403);
+  assert.equal((await request(redirectsRoute, { ...redirectForm, target: 'invalid' })).status, 422);
+  assert.equal((await request(redirectsRoute, { ...redirectForm, source: 'home' })).status, 422);
+  assert.equal((await request(redirectsRoute, { ...redirectForm, source: 'a'.repeat(501) })).status, 422);
+  assert.equal((await request(redirectsRoute, redirectForm)).status, 303);
+  assert.match((await request(redirectsRoute)).body, /\/old-campaign\/summer-2024[\s\S]*\/icon-catalog/);
+  const manualRedirect = await request('index.php?page=old-campaign%2Fsummer-2024');
+  assert.equal(manualRedirect.status, 301);
+  assert.equal(manualRedirect.location, './index.php?page=icon-catalog');
+  assert.equal((await request(iconPage.location, { version: '1', title: 'Icon catalog moved', slug: 'icon-catalog-renamed',
+    body: '', parent: '', position: '0', navigationVisible: 'yes', seoTitle: '', seoDescription: '', layout: iconLayout, action: 'publish' })).status, 303);
+  assert.equal((await request('index.php?page=old-campaign%2Fsummer-2024')).location, './index.php?page=icon-catalog-renamed');
+  assert.equal((await request(iconPage.location, { action: 'unpublish', version: '2' })).status, 303);
+  assert.match((await request(redirectsRoute)).body, /Destination is unpublished or unavailable/);
+  assert.equal((await request('index.php?page=old-campaign%2Fsummer-2024')).status, 404);
+  assert.equal((await request(redirectsRoute, { ...redirectForm, action: 'delete-redirect' })).status, 303);
+  assert.equal((await request('index.php?page=old-campaign%2Fsummer-2024')).status, 404);
+  const reusableRedirect = { action: 'save-redirect', source: 'reusable-path', target: '00000000000000000000000000000001' };
+  assert.equal((await request(redirectsRoute, reusableRedirect)).status, 303);
+  const reusedPathPage = await request(admin, { version: '0', title: 'Reused path', slug: 'reusable-path', body: 'Current page',
+    parent: '', position: '0', navigationVisible: 'yes', seoTitle: '', seoDescription: '', action: 'publish' });
+  assert.equal(reusedPathPage.status, 303);
+  assert.match((await request('index.php?page=reusable-path')).body, /Current page/);
+  assert.equal((await request(redirectsRoute, { ...reusableRedirect, action: 'delete-redirect' })).status, 303);
   const mediaRoute = 'index.php?route=media';
   assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
   assert.match((await request(mediaRoute)).body, /Upload image/);

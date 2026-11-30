@@ -4,6 +4,7 @@
 <a href="<?= escape(url()) ?>">View site</a>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'media'])) ?>">Media</a>
+<a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
 <?= token() ?><button name="action" value="logout">Sign out</button>
 </form>

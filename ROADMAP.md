@@ -3,7 +3,7 @@
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Architecture, storage contract, contributor workflow | Initial foundation documented |
-| 1 | Browser setup, sign-in, hierarchical pages, draft preview, publication and revisions | Core workflow, nested page tree, sibling ordering and archiving verified locally. Hosting verification and additional routing and page controls pending |
+| 1 | Browser setup, sign-in, hierarchical pages, draft preview, publication and revisions | Core workflow, nested page tree, sibling ordering, archiving, historical aliases, and authenticated manual redirects verified locally. Hosting verification and other page controls pending |
 | 2 | Registered blocks, structural editor, drag and drop, preview, autosave and undo | Initial registry, renderer and button-operated structural editor wired to publishing. Session layout undo, redo and opt-in draft autosave implemented. SortableJS drag and drop integrated. Vue, browser interaction verification and remaining builder functionality pending |
 | 2B.1 | Widget registry, dashboard, inserter, global settings and parity matrix | Reference inventory, registry, and widget dashboard with search, usage and insertion controls implemented. Category grouping, inserter search and repeater item reordering implemented. Global settings, favorites and remaining inserter features pending |
 | 2B.2 | Essential content widgets and shared configuration fields | Initial Button, Button Grid, Heading, Image, Image Grid, Call to Action, Features, Social Links, and Icon widgets available. Remaining widgets and parity work pending |

@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/core/PageDocument.php';
 require dirname(__DIR__) . '/core/Store.php';
 require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
+require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Web.php';
 
 ini_set('display_errors', '0');
@@ -40,7 +41,7 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
@@ -61,7 +62,8 @@ try {
         ? array_search($requestedPath, $paths, true)
         : Pages::homepageId($site);
     if ($id === false) {
-        $target = Pages::redirectTarget($records, $requestedPath);
+        $target = Redirects::target($site['redirects'] ?? [], $requestedPath)
+            ?? Pages::redirectTarget($records, $requestedPath);
         if ($target !== null && isset($paths[$target])) {
             header('Location: ' . pageUrl($target, $paths[$target], $site), true, 301);
             return;
