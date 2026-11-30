@@ -388,6 +388,7 @@ try {
   assert.match(builtPublic.body, /widget-feature[\s\S]*?<svg[^>]*aria-hidden="true"/);
   assert.match(builtPublic.body, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);
   assert.match(builtPublic.body, /widget-features-align-center widget-features-spacing-spacious/);
+  assert.match(builtPublic.body, /widget-image-align-center/);
   assert.match(builtPublic.body, /widget-tabs\.js/);
   assert.match(builtPublic.body, /Find the library\./);
   assert.match(builtPublic.body, /Open until five\./);

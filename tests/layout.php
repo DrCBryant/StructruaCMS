@@ -152,6 +152,7 @@ check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
 check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
+check(str_contains($markup, 'widget-image-align-center'));
 check(str_contains($markup, 'aria-hidden="true"'));
 check(str_contains($markup, 'widget-feature-icon-circle'));
 check(str_contains($markup, 'widget-features-align-center widget-features-spacing-spacious'));

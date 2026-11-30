@@ -314,7 +314,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 $title = '<a href="' . escape($item['destination']) . '">' . $title . '</a>';
             }
             $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
-                'source' => $item['source'], 'alt' => $item['alt'],
+                'source' => $item['source'], 'alt' => $item['alt'], 'alignment' => $settings['alignment'],
             ]]);
             $icon = $item['icon'] === 'none' ? '' : $registry->render([
                 'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $item['icon'], 'size' => $settings['iconSize']],

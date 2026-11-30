@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Apply Features card alignment to image content.
+
 - Verify Features alignment and spacing settings through the editor.
 
 - Add alignment and spacing controls to Features cards.
