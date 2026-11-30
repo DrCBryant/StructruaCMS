@@ -6,6 +6,8 @@ Native video settings include muted autoplay and preload control.
 
 Features cards support the built-in decorative icon catalog.
 
+Features icon presentation supports size and container shape.
+
 Video Player supports multiple site-hosted source formats.
 
 Video Player supports multiple caption tracks.

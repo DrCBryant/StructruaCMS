@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add icon size and container settings to Features cards.
+
 - Verify Features icon selection and publication in Chrome.
 
 - Add built-in decorative icons to Features cards.

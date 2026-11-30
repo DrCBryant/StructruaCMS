@@ -24,6 +24,8 @@ Price Table supports repeatable plans and feature lists, regular and sale prices
 
 Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, built-in decorative icons, responsive columns, and three surfaces. Additional design settings remain pending.
 
+Features icons support shared size and plain, circular or square containers.
+
 Chrome integration checks cover selecting and publishing a Features card icon through the editor.
 
 Social Links supports up to 16 validated profiles across ten network choices, optional accessible labels, safe new-tab behavior, alignment, and filled, outlined, or text styles. Brand icon assets and detailed per-network styling remain pending.

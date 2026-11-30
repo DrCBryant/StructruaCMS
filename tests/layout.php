@@ -140,7 +140,7 @@ check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</stro
 check(str_contains($markup, '<li>Books &amp; events</li>'));
 check(str_contains($markup, 'href="/join">Join</a>'));
 $features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
-    'columns' => 4, 'surface' => 'tinted', 'items' => [
+    'columns' => 4, 'surface' => 'tinted', 'iconSize' => 48, 'iconContainer' => 'circle', 'items' => [
         ['heading' => 'Explore', 'description' => '<Collections>', 'source' => '/library.webp',
             'alt' => 'Library', 'destination' => '?page=explore', 'icon' => 'star'],
         ['description' => 'Skipped if untitled'],
@@ -153,6 +153,8 @@ check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
 check(str_contains($markup, 'aria-hidden="true"'));
+check(str_contains($markup, 'widget-feature-icon-circle'));
+check(str_contains($markup, 'width="48" height="48"'));
 $social = ['type' => 'core/social-links', 'version' => 1, 'attributes' => [
     'alignment' => 'center', 'style' => 'outline', 'links' => [
         ['network' => 'Instagram', 'destination' => 'https://example.test/profile?a=1&b=2', 'label' => 'Follow our studio', 'newWindow' => 'yes'],

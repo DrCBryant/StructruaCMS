@@ -60,6 +60,10 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-features-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .widget-feature h2 { margin-block: .5rem; }
 .widget-feature .widget-image { margin: 0; }
+.widget-feature-icon { display: inline-flex; color: #153d30; }
+.widget-feature-icon-circle, .widget-feature-icon-square { padding: .75rem; background: #e7f1e9; }
+.widget-feature-icon-circle { border-radius: 50%; }
+.widget-feature-icon-square { border-radius: .25rem; }
 .widget-social-links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .widget-social-links-center { justify-content: center; }
 .widget-social-links-end { justify-content: end; }

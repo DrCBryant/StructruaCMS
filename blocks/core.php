@@ -298,6 +298,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
         'columns' => ['type' => 'select', 'label' => 'Desktop columns', 'default' => 3, 'options' => [1, 2, 3, 4]],
         'surface' => ['type' => 'select', 'label' => 'Card surface', 'default' => 'plain', 'options' => ['plain', 'outlined', 'tinted']],
+        'iconSize' => ['type' => 'select', 'label' => 'Icon size', 'default' => 32, 'options' => [24, 32, 48, 64]],
+        'iconContainer' => ['type' => 'select', 'label' => 'Icon container', 'default' => 'plain', 'options' => ['plain', 'circle', 'square']],
     ], static function (array $settings) use ($registry): string {
         $cards = '';
         foreach ($settings['items'] as $item) {
@@ -313,8 +315,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'source' => $item['source'], 'alt' => $item['alt'],
             ]]);
             $icon = $item['icon'] === 'none' ? '' : $registry->render([
-                'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $item['icon']],
+                'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $item['icon'], 'size' => $settings['iconSize']],
             ]);
+            if ($icon !== '') {
+                $icon = '<div class="widget-feature-icon widget-feature-icon-' . $settings['iconContainer'] . '">' . $icon . '</div>';
+            }
             $description = $item['description'] === '' ? '' : '<p class="copy">' . escape($item['description']) . '</p>';
             $cards .= '<article class="widget-feature">' . $icon . $image . '<h2>' . $title . '</h2>' . $description . '</article>';
         }
