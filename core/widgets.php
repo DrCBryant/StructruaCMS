@@ -4,19 +4,20 @@ declare(strict_types=1);
 $definitions = blockRegistry()->settings();
 if ($post) {
     $type = field($_POST, 'widget');
-    if (!isset($definitions[$type]) || !in_array($action, ['enable', 'disable'], true)) {
+    if (!isset($definitions[$type]) || !in_array($action, ['enable', 'disable', 'favorite', 'unfavorite'], true)) {
         http_response_code(422);
         $problem = 'Choose an installed widget and a valid action.';
     } else {
         $store->locked(function () use ($store, $type, $action): void {
             $current = $store->read('site') ?? throw new RuntimeException('Missing site configuration.');
-            $disabled = array_fill_keys($current['disabledWidgets'] ?? [], true);
-            if ($action === 'disable') {
-                $disabled[$type] = true;
+            $setting = in_array($action, ['enable', 'disable'], true) ? 'disabledWidgets' : 'favoriteWidgets';
+            $selected = array_fill_keys($current[$setting] ?? [], true);
+            if (in_array($action, ['disable', 'favorite'], true)) {
+                $selected[$type] = true;
             } else {
-                unset($disabled[$type]);
+                unset($selected[$type]);
             }
-            $current['disabledWidgets'] = array_keys($disabled);
+            $current[$setting] = array_keys($selected);
             $store->write('site', $current);
         }, true);
         go(['route' => 'widgets']);

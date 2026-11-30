@@ -490,6 +490,13 @@ try {
   const widgets = 'index.php?route=widgets';
   assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
   assert.match((await request(widgets + '&q=heading')).body, /In use: 2 draft instances and 2 published instances/);
+  assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading', csrf: 'bad' })).status, 403);
+  assert.equal((await request(widgets, { action: 'favorite', widget: 'core/nonexistent' })).status, 422);
+  assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
+  assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
+  assert.match((await request(admin)).body, /&quot;favorite&quot;:true/);
+  assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
+  assert.doesNotMatch((await request(admin)).body, /&quot;favorite&quot;:true/);
   assert.equal((await request(widgets, { action: 'disable', widget: 'core/heading', csrf: 'bad' })).status, 403);
   assert.equal((await request(widgets, { action: 'disable', widget: 'core/heading' })).status, 303);
   assert.match((await request(widgets)).body, /Enable Heading/);
@@ -758,6 +765,7 @@ try {
       } finally {
         await fallback.close();
       }
+      assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
       await editorPage.goto(new URL(admin, base).href);
       await editorPage.getByLabel('New row columns').selectOption('1');
       await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
@@ -771,6 +779,11 @@ try {
         await delay(200);
         await editorPage.mouse.up();
       };
+      const favoriteFilter = editorPage.getByLabel('Favorites only').first();
+      await favoriteFilter.check();
+      assert.deepEqual(await editorPage.locator('.widget-inserter select').first().locator('option').allTextContents(), ['Heading']);
+      await favoriteFilter.uncheck();
+      assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
       const columns = editorPage.locator('[data-column-id]');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const grip = columns.first().locator('.widget-grip');
@@ -1017,11 +1030,13 @@ try {
   assert.match((await request(backupsRoute)).body, /Back up and restore/);
   assert.equal((await request(backupsRoute, { action: 'restore', confirm: 'yes' }, true)).status, 403);
   assert.equal((await request(backupsRoute, { action: 'restore' })).status, 422);
+  assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
   const download = await fetch(new URL(downloadRoute, base), { headers: { cookie }, redirect: 'manual' });
   assert.equal(download.status, 200);
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '5', title: 'Changed after backup', body: 'Later content' })).status, 303);
   assert.ok(backupBytes.length > 100);
   const changedTar = gunzipSync(backupBytes);
@@ -1038,6 +1053,7 @@ try {
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.match((await request(newsAdmin)).body, /Private update/);

@@ -217,6 +217,8 @@
     const search = document.createElement('input');
     search.type = 'search';
     const widgets = document.createElement('select');
+    const favorites = document.createElement('input');
+    favorites.type = 'checkbox';
     const results = document.createElement('p');
     results.setAttribute('role', 'status');
     const add = button('Add widget', () => {
@@ -234,7 +236,7 @@
       widgets.replaceChildren();
       for (const [type, widget] of insertable) {
         const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
-        if (!terms.every(term => searchable.includes(term))) continue;
+        if ((favorites.checked && !widget.favorite) || !terms.every(term => searchable.includes(term))) continue;
         if (!groups.has(widget.category)) {
           const group = document.createElement('optgroup');
           group.label = widget.category;
@@ -252,6 +254,7 @@
     }
 
     search.addEventListener('input', filter);
+    favorites.addEventListener('change', filter);
     search.addEventListener('keydown', event => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
@@ -260,7 +263,7 @@
     filter();
     const inserter = document.createElement('div');
     inserter.className = 'widget-inserter';
-    inserter.append(labeled('Find a widget', search), labeled('Widget', widgets), results, add);
+    inserter.append(labeled('Find a widget', search), labeled('Favorites only', favorites), labeled('Widget', widgets), results, add);
     return inserter;
   }
 

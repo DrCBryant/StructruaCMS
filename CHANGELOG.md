@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add persistent widget favorites and a favorites filter in the layout editor.
+
+
 - Fix numeric collection slugs across creation, publication, search and deletion.
 
 

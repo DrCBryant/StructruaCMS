@@ -16,6 +16,7 @@
 <?php foreach ($widgets as $type => $widget): ?>
 <?php
 $disabled = in_array($type, $site['disabledWidgets'] ?? [], true);
+$favorite = in_array($type, $site['favoriteWidgets'] ?? [], true);
 $drafts = $usage[$type]['draft'] ?? 0;
 $published = $usage[$type]['published'] ?? 0;
 ?>
@@ -29,6 +30,11 @@ $published = $usage[$type]['published'] ?? 0;
 <?= token() ?>
 <input type="hidden" name="widget" value="<?= escape($type) ?>">
 <button name="action" value="<?= $disabled ? 'enable' : 'disable' ?>"><?= $disabled ? 'Enable' : 'Disable' ?> <?= escape($widget['title']) ?></button>
+</form>
+<form method="post" action="<?= escape(url(['route' => 'widgets'])) ?>">
+<?= token() ?>
+<input type="hidden" name="widget" value="<?= escape($type) ?>">
+<button name="action" value="<?= $favorite ? 'unfavorite' : 'favorite' ?>"><?= $favorite ? 'Remove favorite' : 'Favorite' ?> <?= escape($widget['title']) ?></button>
 </form>
 </section>
 <?php endforeach; ?>

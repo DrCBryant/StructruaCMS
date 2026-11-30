@@ -164,12 +164,15 @@ final class Backup
         if (($site['schemaVersion'] ?? null) !== 1 || !is_string($site['title'] ?? null)
             || trim($site['title']) === '' || strlen($site['title']) > 200 || preg_match('//u', $site['title']) !== 1
             || !is_string($site['passwordHash'] ?? null) || password_get_info($site['passwordHash'])['algo'] === null
-            || $pages === [] || !is_array($site['disabledWidgets'] ?? [])) {
+            || $pages === [] || !is_array($site['disabledWidgets'] ?? [])
+            || !is_array($site['favoriteWidgets'] ?? [])) {
             throw new DomainException('The backup site configuration is invalid.');
         }
-        foreach ($site['disabledWidgets'] ?? [] as $type) {
-            if (!is_string($type) || strlen($type) > 200) {
-                throw new DomainException('The backup widget settings are invalid.');
+        foreach (['disabledWidgets', 'favoriteWidgets'] as $setting) {
+            foreach ($site[$setting] ?? [] as $type) {
+                if (!is_string($type) || strlen($type) > 200) {
+                    throw new DomainException('The backup widget settings are invalid.');
+                }
             }
         }
         foreach ($pages as $id => $page) {

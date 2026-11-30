@@ -40,6 +40,8 @@ The middle columns describe the required functional scope and intended Structura
 | Post Content (Page Builder) | Render current collection entry content inside a template | Collection context and rendering |
 | Post Loop (Page Builder) | Query collection entries and render configurable templates | Collection queries and templates |
 
+The widget dashboard supports persistent favorites, and the layout inserter can filter to favorite widgets. Global widget-specific defaults and dependency reporting remain pending.
+
 ## Stable release field inventory
 
 These keys and type names were read from the widget entry points without running the reference plugin. This inventory does not expand reused schemas, conditional fields added at runtime, or type definitions held in shared files. Those cases require inspection when implementing the affected widget.
