@@ -91,6 +91,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],
         'caption' => ['type' => 'text', 'label' => 'Caption', 'default' => '', 'maxLength' => 500],
         'destination' => ['type' => 'url', 'label' => 'Image link destination', 'default' => '', 'maxLength' => 2048],
+        'newWindow' => ['type' => 'select', 'label' => 'Open image link in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
         'lightbox' => ['type' => 'select', 'label' => 'Open full-size image', 'default' => 'off', 'options' => ['off', 'on']],
         'linkLabel' => ['type' => 'text', 'label' => 'Image link label (optional)', 'default' => '', 'maxLength' => 200],
     ];
@@ -127,8 +128,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 $label = trim($settings['caption']) ?: 'Open linked content';
             }
             $labelAttribute = $label === '' ? '' : ' aria-label="' . escape($label) . '"';
+            $target = $settings['newWindow'] === 'yes' ? ' target="_blank" rel="noopener noreferrer"' : '';
             $image = '<a class="widget-image-link" href="' . escape($settings['destination']) . '"'
-                . $labelAttribute . '>' . $image . '</a>';
+                . $labelAttribute . $target . '>' . $image . '</a>';
         }
         if ($opensLightbox($settings)) {
             $label = trim($settings['alt']) ?: (trim($settings['caption']) ?: 'Full-size image');
@@ -322,7 +324,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
                 'source' => $item['source'], 'alt' => $item['alt'], 'alignment' => $settings['alignment'],
                 'destination' => $item['linkImage'] === 'yes' ? $item['destination'] : '',
-                'linkLabel' => $heading,
+                'linkLabel' => $heading, 'newWindow' => $item['newWindow'],
             ]]);
             $icon = $item['icon'] === 'none' ? '' : $registry->render([
                 'type' => 'core/icon', 'version' => 1, 'attributes' => ['icon' => $item['icon'], 'size' => $settings['iconSize']],

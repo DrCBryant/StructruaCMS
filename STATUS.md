@@ -34,6 +34,8 @@ Features links can open in a new tab with safe relationship attributes.
 
 Feature images can optionally link to the card destination with the title as their accessible link name.
 
+Linked feature images follow the card’s new-tab setting. Image widgets also expose that setting for their own links.
+
 Chrome integration checks cover selecting and publishing that option from the editor.
 
 Chrome verifies selecting a heading level in the editor and publishing it.
