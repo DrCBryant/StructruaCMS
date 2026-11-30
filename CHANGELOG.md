@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an initial image slider with accessible manual navigation and a no-script fallback.
+
+
 - Add an initial Simple Masonry Layout widget with media links, captions and lightbox support.
 
 

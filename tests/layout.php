@@ -127,6 +127,26 @@ check(str_contains($markup, 'widget-image-grid-square'));
 check(substr_count($markup, '<figure') === 2);
 check(str_contains($markup, '<figcaption>Front &amp; garden</figcaption>'));
 check(str_contains($markup, 'href="?page=front"><img src="/one.webp" alt="Front"'));
+$slider = ['type' => 'core/image-slider', 'version' => 1, 'attributes' => [
+    'label' => 'Our <gallery>', 'images' => [
+        ['source' => '/first.webp', 'alt' => 'First', 'caption' => 'First image'],
+        ['source' => '/second.webp', 'alt' => 'Second', 'lightbox' => 'on'],
+        ['source' => ''],
+    ],
+]];
+$markup = $registry->render($slider);
+check(str_contains($markup, 'aria-label="Our &lt;gallery&gt;"'));
+check(substr_count($markup, 'data-slide role=') === 2);
+check(str_contains($markup, 'aria-label="2 of 2"'));
+check(str_contains($markup, 'data-slider-controls hidden'));
+check(in_array('./assets/widget-slider.js', $registry->scripts($slider), true));
+check(in_array('./assets/image-lightbox.js', $registry->scripts($slider), true));
+$slider['attributes']['images'][0]['destination'] = 'javascript:alert(1)';
+try {
+    $registry->render($slider);
+    throw new RuntimeException('Accepted an invalid slider link.');
+} catch (DomainException) {
+}
 $masonry = ['type' => 'core/masonry', 'version' => 1, 'attributes' => [
     'columns' => 4, 'spacing' => 'wide', 'images' => [
         ['source' => '/first.webp', 'alt' => 'First', 'caption' => '<First>'],

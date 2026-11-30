@@ -191,6 +191,9 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-image-grid-landscape img { aspect-ratio: 16 / 9; }
 @media (max-width: 42rem) { .widget-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 28rem) { .widget-image-grid { grid-template-columns: minmax(0, 1fr); } }
+.widget-slider [data-slide] .widget-image { margin: 0; }
+.widget-slider [data-slide] img { inline-size: 100%; }
+.widget-slider [data-slider-controls]:not([hidden]) { display: flex; align-items: center; gap: .5rem; margin-block-start: .75rem; }
 .widget-masonry { --masonry-gap: 1rem; column-count: 3; column-gap: var(--masonry-gap); }
 .widget-masonry-2 { column-count: 2; }
 .widget-masonry-4 { column-count: 4; }

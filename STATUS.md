@@ -1,5 +1,8 @@
 # Status
 
+Image Slider supports media, captions, links and lightbox with manual previous/next controls. All slides remain visible without JavaScript; autoplay, video frames, dots and transitions remain pending.
+
+
 Simple Masonry Layout displays images at natural proportions in responsive columns, with captions, links and lightbox support. Per-item spans and further design controls remain pending.
 
 

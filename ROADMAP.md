@@ -1,5 +1,8 @@
 # Roadmap
 
+Image Slider provides an initial shared slider controller with manual navigation and a no-script fallback. Autoplay, video frames, dots, gestures and transitions remain pending.
+
+
 Simple Masonry Layout supports responsive image columns, links, captions and lightbox. Per-item spans and detailed controls remain pending.
 
 

@@ -522,6 +522,21 @@ try {
   assert.match(masonryPublic, /data-image-lightbox/);
   assert.match(masonryPublic, /image-lightbox\.js/);
   assert.match((await request(masonryPage.location)).body, /Simple Masonry Layout/);
+  const sliderLayout = JSON.stringify({ rows: [{ id: 'slider-row', columns: [{ id: 'slider-column', width: 100, blocks: [
+    { id: 'slider', type: 'core/image-slider', version: 1, attributes: { label: 'Campus photographs', images: [
+      { source: '?media=' + mediaId, alt: 'Front entrance', caption: 'First photograph' },
+      { source: '?media=' + mediaId, alt: 'Garden', caption: 'Second photograph', lightbox: 'on' },
+    ] } },
+  ] }] }] });
+  const sliderForm = { title: 'Slider page', slug: 'slider-page', version: '0', layout: sliderLayout, action: 'publish' };
+  assert.equal((await request(admin, sliderForm, true)).status, 403);
+  const sliderPage = await request(admin, sliderForm);
+  assert.equal(sliderPage.status, 303);
+  const sliderPublic = (await request('index.php?page=slider-page')).body;
+  assert.match(sliderPublic, /aria-label="Campus photographs"/);
+  assert.match(sliderPublic, /First photograph[\s\S]*Second photograph/);
+  assert.match(sliderPublic, /widget-slider\.js/);
+  assert.match(sliderPublic, /image-lightbox\.js/);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -759,6 +774,32 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL('index.php?page=slider-page', base).href);
+      const slider = editorPage.getByRole('region', { name: 'Campus photographs' });
+      const slides = slider.locator('[data-slide]');
+      assert.equal(await slides.nth(0).isVisible(), true);
+      assert.equal(await slides.nth(1).isVisible(), false);
+      await slider.getByRole('button', { name: 'Next slide' }).click();
+      assert.equal(await slides.nth(0).isVisible(), false);
+      assert.equal(await slides.nth(1).isVisible(), true);
+      assert.equal(await slider.locator('[data-slider-status]').textContent(), '2 of 2');
+      await slider.getByRole('link', { name: 'Enlarge: Garden' }).click();
+      await editorPage.getByRole('dialog', { name: 'Full-size image' }).getByRole('img', { name: 'Garden' }).waitFor();
+      await editorPage.keyboard.press('Escape');
+      await slider.getByRole('button', { name: 'Previous slide' }).click();
+      assert.equal(await slides.nth(0).isVisible(), true);
+      const noScriptSlider = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const fallbackSlider = await noScriptSlider.newPage();
+        await fallbackSlider.goto(new URL('index.php?page=slider-page', base).href);
+        assert.equal(await fallbackSlider.getByText('First photograph').isVisible(), true);
+        assert.equal(await fallbackSlider.getByText('Second photograph').isVisible(), true);
+        assert.equal(await fallbackSlider.getByRole('button', { name: 'Next slide' }).count(), 0);
+      } finally { await noScriptSlider.close(); }
+      await editorPage.goto(new URL(sliderPage.location, base).href);
+      const sliderEditor = editorPage.getByRole('group', { name: 'Image Slider', exact: true });
+      assert.equal(await sliderEditor.getByLabel('Slider label').inputValue(), 'Campus photographs');
+      assert.equal(await sliderEditor.getByLabel('Caption').nth(1).inputValue(), 'Second photograph');
       await editorPage.goto(new URL('index.php?page=masonry-page', base).href);
       const masonry = editorPage.locator('.widget-masonry');
       assert.equal(await masonry.locator('figure').count(), 2);

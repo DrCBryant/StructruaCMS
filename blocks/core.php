@@ -168,6 +168,33 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
+    $registry->register('core/image-slider', 'Image Slider', 'Images', 1, [
+        'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Image slider', 'maxLength' => 200],
+        'images' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 32,
+            'fields' => $imageFields],
+    ], static function (array $settings) use ($registry): string {
+        $slides = [];
+        foreach ($settings['images'] as $image) {
+            $rendered = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
+            if ($rendered !== '') $slides[] = $rendered;
+        }
+        if ($slides === []) return '';
+        $count = count($slides);
+        $items = '';
+        foreach ($slides as $index => $slide) {
+            $items .= '<div data-slide role="group" aria-roledescription="slide" aria-label="'
+                . ($index + 1) . ' of ' . $count . '">' . $slide . '</div>';
+        }
+        $controls = $count < 2 ? '' : '<div data-slider-controls hidden><button type="button" data-slider-previous>Previous slide</button>'
+            . '<button type="button" data-slider-next>Next slide</button> <span data-slider-status aria-live="polite"></span></div>';
+        return '<section class="widget-slider" data-slider role="region" aria-roledescription="carousel" aria-label="'
+            . escape(trim($settings['label']) ?: 'Image slider') . '">' . $items . $controls . '</section>';
+    }, static function (array $settings) use ($opensLightbox, $lightboxScript): array {
+        $scripts = ['./assets/widget-slider.js'];
+        if (array_filter($settings['images'], $opensLightbox) !== []) $scripts[] = $lightboxScript;
+        return $scripts;
+    });
+
     $registry->register('core/masonry', 'Simple Masonry Layout', 'Images', 1, [
         'images' => ['type' => 'repeater', 'label' => 'Images', 'default' => [], 'maxItems' => 32,
             'fields' => $imageFields],
