@@ -79,6 +79,45 @@ final class Store
         return $pages;
     }
 
+    public function collections(array $site): array
+    {
+        return Backup::readCollections($this->root, $site);
+    }
+
+    public function replaceCollections(array $site, array $collections): void
+    {
+        Collections::validate($collections);
+        $transaction = bin2hex(random_bytes(16));
+        $stage = $this->root . '/restore-stage-' . $transaction;
+        if (!mkdir($stage, 0700) || !mkdir($stage . '/collections', 0700) || !mkdir($stage . '/collection-entries', 0700)) {
+            $this->removeTree($stage);
+            throw new RuntimeException('Unable to prepare collection storage.');
+        }
+        try {
+            $keys = [];
+            foreach ($collections as $slug => $collection) {
+                $slug = (string) $slug;
+                $key = substr(hash('sha256', $slug), 0, 32);
+                if (isset($keys[$key])) throw new DomainException('Collection storage key collision.');
+                $keys[$key] = true;
+                $metadata = ['schemaVersion' => 1, 'slug' => $slug,
+                    'collection' => array_diff_key($collection, ['entries' => true]),
+                    'entries' => array_keys($collection['entries'])];
+                $this->writeJson($stage . '/collections/' . $key . '.json', $metadata);
+                foreach ($collection['entries'] as $id => $entry) {
+                    $this->writeJson($stage . '/collection-entries/' . $key . '--' . $id . '.json', ['schemaVersion' => 1, 'entry' => $entry]);
+                }
+            }
+            unset($site['collections']);
+            $site['collectionStorage'] = 1;
+            $this->writeJson($stage . '/site.json', $site);
+            $this->installRestoreStage($transaction, $stage, ['site.json', 'collections', 'collection-entries']);
+        } catch (Throwable $error) {
+            if (!is_file($this->root . '/.restore-transaction.json')) $this->removeTree($stage);
+            throw $error;
+        }
+    }
+
     public function createBackupArchive(): string
     {
         return $this->locked(function (): string {
@@ -119,6 +158,11 @@ final class Store
                         throw new RuntimeException('A page filename is invalid.');
                     }
                     $add($path, 'pages/' . $id . '.json');
+                }
+                foreach (['collections', 'collection-entries'] as $directory) {
+                    foreach (glob($this->root . '/' . $directory . '/*.json') ?: [] as $path) {
+                        $add($path, $directory . '/' . basename($path));
+                    }
                 }
                 foreach ($this->media() as $record) {
                     $id = $record['id'] ?? '';
@@ -163,7 +207,8 @@ final class Store
             $transaction = bin2hex(random_bytes(16));
             $stageName = 'restore-stage-' . $transaction;
             $stage = $this->root . '/' . $stageName;
-            if (!mkdir($stage, 0700) || !mkdir($stage . '/pages', 0700) || !mkdir($stage . '/media', 0700)) {
+            if (!mkdir($stage, 0700) || !mkdir($stage . '/pages', 0700) || !mkdir($stage . '/media', 0700)
+                || !mkdir($stage . '/collections', 0700) || !mkdir($stage . '/collection-entries', 0700)) {
                 $this->removeTree($stage);
                 throw new RuntimeException('Unable to prepare a private restore workspace.');
             }
@@ -178,13 +223,13 @@ final class Store
         }, true);
     }
 
-    private function installRestoreStage(string $transaction, string $stage, array $entries = ['site.json', 'pages', 'media']): void
+    private function installRestoreStage(string $transaction, string $stage, array $entries = ['site.json', 'pages', 'media', 'collections', 'collection-entries']): void
     {
         if ($entries === [] || !array_is_list($entries)) {
             throw new RuntimeException('A storage transaction contains invalid entries.');
         }
         foreach ($entries as $entry) {
-            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media'], true)) {
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries'], true)) {
                 throw new RuntimeException('A storage transaction contains invalid entries.');
             }
         }
@@ -403,7 +448,7 @@ final class Store
         }
         $seen = [];
         foreach ($state['entries'] as $entry) {
-            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media'], true)
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries'], true)
                 || isset($seen[$entry]) || !is_bool($state['had'][$entry] ?? null)) {
                 throw new RuntimeException('A restore recovery record is invalid.');
             }

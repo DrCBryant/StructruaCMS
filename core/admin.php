@@ -62,8 +62,10 @@ if ($route === 'collections') {
 if ($route === 'collection-preview') {
     $slug = field($_GET, 'collection');
     $id = field($_GET, 'entry');
-    $site = $store->locked(fn () => $store->read('site'));
-    $collections = $site['collections'] ?? [];
+    [$site, $collections] = $store->locked(function () use ($store): array {
+        $site = $store->read('site');
+        return [$site, $store->collections($site)];
+    });
     Collections::validate($collections);
     $collection = $collections[$slug] ?? null;
     $entry = $collection['entries'][$id]['draft'] ?? null;

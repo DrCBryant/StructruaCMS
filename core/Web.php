@@ -55,7 +55,10 @@ function render(string $template, array $data): void
     if ($template === 'page') {
         $registry = new BlockRegistry();
         $store = $data['store'];
-        $collections = $data['site']['collections'] ?? [];
+        $collections = $data['collections'] ?? $store->locked(function () use ($store): array {
+            $site = $store->read('site');
+            return $store->collections($site);
+        });
         Collections::validate($collections);
         registerCoreBlocks($registry, static fn (string $id): ?array =>
             $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null);

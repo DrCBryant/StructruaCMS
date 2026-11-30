@@ -1,5 +1,8 @@
 # Status
 
+Collections migrate on their next administrative change into separate metadata and entry documents. Backups and journal recovery support both old and new formats. Updates currently rewrite the complete collection set under one lock; scalable incremental writes remain pending.
+
+
 Contact Form provides a published-widget link to a CSRF-protected name, email and message form, with bounded private inbox storage and administrator deletion. Email delivery, custom fields, export, retention controls and broader spam protection remain pending.
 
 

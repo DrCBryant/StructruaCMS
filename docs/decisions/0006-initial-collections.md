@@ -3,3 +3,10 @@
 Store initial collections and entry draft and published snapshots inside the private site document. The existing exclusive storage lock and atomic site replacement serialize changes, and full-site backups and restoration include the records. Validate the complete collection structure on writes, public reads, and backup validation. Entry versions reject stale edits.
 
 This first representation is bounded and is not the final scaling model. Before expanding collection sizes or adding schemas and relationships, migrate to separately addressable documents and extend the backup manifest and recovery journal in the same slice. Preserve existing site-document collections during migration.
+
+
+## Migration to separate documents
+
+On the next successful collection mutation, migrate the legacy site-document collections under the exclusive lock to one metadata document per collection and one document per entry, including revisions. Metadata retains entry order and unknown fields. File keys use the first 128 bits of SHA-256 with collision detection; they are storage identifiers, not secrets. The restore journal installs site configuration and both collection directories as one transaction. Backups validate and include both directories and continue to accept the legacy format.
+
+This is a compatibility migration, not a scalable query engine: reads load all collections and each mutation currently stages the entire collection set. Do not increase current bounds until incremental transactions and bounded queries replace this approach.

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, rmdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 
 const reservation = createServer().listen(0, '127.0.0.1');
 await once(reservation, 'listening');
@@ -103,6 +103,19 @@ try {
   assert.equal((await request(admin, { action: 'login', password })).status, 303);
   assert.notEqual(cookie, precedingCookie);
   const editor = await request(admin);
+  const siteFile = join(storage, 'site.json');
+  const legacySite = JSON.parse(await readFile(siteFile, 'utf8'));
+  const legacyId = 'cccccccccccccccccccccccccccccccc';
+  legacySite.collections = { legacy: { title: 'Legacy articles', version: 1, extensionData: { marker: 'preserve me' }, entries: {
+    [legacyId]: { version: 2, extensionData: { marker: 'preserve entry' }, draft: { title: 'Legacy draft', body: 'Unpublished changes' },
+      published: { title: 'Legacy article', body: 'Preserved public text' },
+      revisions: { 1: { title: 'Legacy revision', body: 'Earlier text' } } },
+  } } };
+  await writeFile(siteFile, JSON.stringify(legacySite));
+  assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
+  const legacyDownload = await fetch(new URL('index.php?route=backup-download', base), { headers: { cookie }, redirect: 'manual' });
+  assert.equal(legacyDownload.status, 200);
+  const legacyBackup = Buffer.from(await legacyDownload.arrayBuffer());
   const collectionsAdmin = 'index.php?route=collections';
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' }, true)).status, 403);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: '../bad', title: 'Bad' })).status, 422);
@@ -115,6 +128,16 @@ try {
   assert.match((await request('index.php?search=Yearly%20summary')).body, /Annual report/);
   assert.equal((await request(numericAdmin, { action: 'delete-entry', id: numericId, version: '1', confirm: 'yes' })).status, 303);
   assert.equal((await request(numericAdmin, { action: 'delete-collection', version: '3', confirm: 'yes' })).status, 303);
+  const migratedSite = JSON.parse(await readFile(siteFile, 'utf8'));
+  assert.equal(migratedSite.collectionStorage, 1);
+  assert.equal('collections' in migratedSite, false);
+  assert.equal((await readdir(join(storage, 'collection-entries'))).length, 1);
+  const legacyMetadata = createHash('sha256').update('legacy').digest('hex').slice(0, 32) + '.json';
+  assert.equal(JSON.parse(await readFile(join(storage, 'collections', legacyMetadata), 'utf8')).collection.extensionData.marker, 'preserve me');
+  const [legacyEntryFile] = await readdir(join(storage, 'collection-entries'));
+  assert.equal(JSON.parse(await readFile(join(storage, 'collection-entries', legacyEntryFile), 'utf8')).entry.extensionData.marker, 'preserve entry');
+  assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
+  assert.match((await request('index.php?route=collection-preview&collection=legacy&entry=' + legacyId)).body, /Unpublished changes/);
   const newsAdmin = collectionsAdmin + '&collection=news';
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Stale' })).status, 422);
@@ -1257,11 +1280,17 @@ try {
   assert.notEqual(siteTitle, -1);
   changedTar[siteTitle] ^= 1;
   const checksumFailure = gzipSync(changedTar);
+  const changedCollectionTar = gunzipSync(backupBytes);
+  const collectionText = changedCollectionTar.indexOf(Buffer.from('Preserved public text'));
+  assert.notEqual(collectionText, -1);
+  changedCollectionTar[collectionText] ^= 1;
+  const collectionChecksumFailure = gzipSync(changedCollectionTar);
   const sentinel = await request(admin, { version: '0', title: 'After backup', slug: 'after-backup', body: 'Remove me on restore',
     parent: '', position: '0', navigationVisible: 'yes', seoTitle: '', seoDescription: '', action: 'publish' });
   assert.equal(sentinel.status, 303);
   assert.equal((await restoreUpload(backupsRoute, Buffer.from('not a tar archive'), { action: 'restore', confirm: 'yes' })).status, 422);
   assert.equal((await restoreUpload(backupsRoute, checksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
+  assert.equal((await restoreUpload(backupsRoute, collectionChecksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?page=after-backup')).body, /Remove me on restore/);
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
@@ -1277,6 +1306,24 @@ try {
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);
+  assert.equal((await restoreUpload(backupsRoute, legacyBackup, { action: 'restore', confirm: 'yes' })).status, 303);
+  assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
+  const legacyAdmin = 'index.php?route=collections&collection=legacy';
+  assert.equal((await request(legacyAdmin, { action: 'rename-collection', version: '1', title: 'Legacy restored' })).status, 303);
+  assert.match((await request('index.php?route=collection-preview&collection=legacy&entry=' + legacyId)).body, /Unpublished changes/);
+  assert.equal((await request(legacyAdmin, { action: 'restore-entry', id: legacyId, version: '2', revision: '1' })).status, 303);
+  assert.match((await request('index.php?route=collection-preview&collection=legacy&entry=' + legacyId)).body, /Earlier text/);
+  const transaction = randomUUID().replaceAll('-', '');
+  const rollbackDir = join(storage, 'restore-old-' + transaction);
+  const stageDir = join(storage, 'restore-stage-' + transaction);
+  await mkdir(rollbackDir);
+  await mkdir(stageDir);
+  await writeFile(join(storage, '.restore-transaction.json'), JSON.stringify({ schemaVersion: 1, transaction, phase: 'prepared',
+    entries: ['site.json', 'collections', 'collection-entries'], had: { 'site.json': true, collections: true, 'collection-entries': true } }));
+  await rename(siteFile, join(rollbackDir, 'site.json'));
+  await rename(join(storage, 'collections'), join(rollbackDir, 'collections'));
+  assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
+  assert.match((await request('index.php?route=collection-preview&collection=legacy&entry=' + legacyId)).body, /Earlier text/);
   assert.equal((await request(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);
   console.log('Publishing integration checks passed.');

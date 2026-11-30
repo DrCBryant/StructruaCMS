@@ -6,7 +6,7 @@ if ($post) {
     try {
         $store->locked(function () use ($store, $slug, $action): void {
             $site = $store->read('site');
-            $collections = $site['collections'] ?? [];
+            $collections = $store->collections($site);
             Collections::validate($collections);
             if ($action === 'create') {
                 $key = field($_POST, 'slug');
@@ -67,8 +67,7 @@ if ($post) {
                 throw new DomainException('Choose a valid collection action.');
             }
             Collections::validate($collections);
-            $site['collections'] = $collections;
-            $store->write('site', $site);
+            $store->replaceCollections($site, $collections);
         }, true);
         go(['route' => 'collections'] + ($slug === '' || $action === 'delete-collection' ? [] : ['collection' => $slug]));
     } catch (DomainException $error) {
@@ -76,8 +75,10 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-$site = $store->locked(fn () => $store->read('site'));
-$collections = $site['collections'] ?? [];
+[$site, $collections] = $store->locked(function () use ($store): array {
+    $site = $store->read('site');
+    return [$site, $store->collections($site)];
+});
 Collections::validate($collections);
 $collection = $collections[$slug] ?? null;
 render('collections', compact('site', 'collections', 'collection', 'slug', 'problem'));

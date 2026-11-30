@@ -22,7 +22,7 @@ final class Backup
     public static function validateDirectory(string $root, bool $strict = false): void
     {
         $site = self::readJson($root . '/site.json', 'site');
-        Collections::validate($site['collections'] ?? []);
+        self::readCollections($root, $site, $strict);
         ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
         $pages = [];
         $expectedPages = [];
@@ -61,6 +61,66 @@ final class Backup
         }
     }
 
+    public static function readCollections(string $root, array $site, bool $strict = false): array
+    {
+        $metadataPaths = glob($root . '/collections/*.json') ?: [];
+        $entryPaths = glob($root . '/collection-entries/*.json') ?: [];
+        if (count($metadataPaths) > 100 || count($entryPaths) > 100000) throw new DomainException('Too many collection files.');
+        if (($site['collectionStorage'] ?? null) !== 1) {
+            if (isset($site['collectionStorage']) || $metadataPaths !== [] || $entryPaths !== []) {
+                throw new DomainException('Invalid collection storage.');
+            }
+            $collections = $site['collections'] ?? [];
+            Collections::validate($collections);
+            if ($strict && (!self::directoryMatches($root . '/collections', [])
+                || !self::directoryMatches($root . '/collection-entries', []))) {
+                throw new DomainException('Unexpected collection files.');
+            }
+            return $collections;
+        }
+        if (isset($site['collections'])) throw new DomainException('Mixed collection storage.');
+        $collections = [];
+        $expectedMetadata = [];
+        $expectedEntries = [];
+        foreach ($metadataPaths as $path) {
+            $key = basename($path, '.json');
+            if (is_link($path) || !preg_match('/\A[a-f0-9]{32}\z/', $key)) throw new DomainException('Invalid collection filename.');
+            $document = self::readJson($path, 'collection');
+            $slug = $document['slug'] ?? null;
+            if (($document['schemaVersion'] ?? null) !== 1 || !is_string($slug)
+                || substr(hash('sha256', $slug), 0, 32) !== $key || !is_array($document['entries'] ?? null)
+                || !array_is_list($document['entries']) || count($document['entries']) > 1000
+                || !is_array($document['collection'] ?? null) || array_key_exists('entries', $document['collection'])
+                || isset($collections[$slug])) {
+                throw new DomainException('Invalid collection document.');
+            }
+            $entries = [];
+            foreach ($document['entries'] as $id) {
+                if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || isset($entries[$id])) {
+                    throw new DomainException('Invalid collection entry identifier.');
+                }
+                $name = $key . '--' . $id . '.json';
+                $entryPath = $root . '/collection-entries/' . $name;
+                if (is_link($entryPath)) throw new DomainException('Invalid collection entry file.');
+                $entry = self::readJson($entryPath, 'collection entry');
+                if (($entry['schemaVersion'] ?? null) !== 1 || !is_array($entry['entry'] ?? null)) {
+                    throw new DomainException('Invalid collection entry document.');
+                }
+                $entries[$id] = $entry['entry'];
+                $expectedEntries[] = $name;
+            }
+            $collections[$slug] = $document['collection'] + ['entries' => $entries];
+            $expectedMetadata[] = basename($path);
+        }
+        Collections::validate($collections);
+        if (count($entryPaths) !== count($expectedEntries)
+            || !self::directoryMatches($root . '/collections', $expectedMetadata)
+            || !self::directoryMatches($root . '/collection-entries', $expectedEntries)) {
+            throw new DomainException('Unexpected collection files.');
+        }
+        return $collections;
+    }
+
     public static function extractArchive(string $archivePath, string $destination): void
     {
         $size = @filesize($archivePath);
@@ -88,7 +148,7 @@ final class Backup
                     throw new DomainException('The backup contains an unsupported link.');
                 }
                 if ($entry->isDir()) {
-                    if (!in_array($relative, ['pages', 'media'], true)) {
+                    if (!in_array($relative, ['pages', 'media', 'collections', 'collection-entries'], true)) {
                         throw new DomainException('The backup contains an unexpected directory.');
                     }
                     continue;
@@ -286,6 +346,8 @@ final class Backup
     {
         return $path === 'manifest.json' || $path === 'site.json'
             || preg_match('~\Apages/[a-f0-9]{32}\.json\z~', $path) === 1
+            || preg_match('~\Acollections/[a-f0-9]{32}\.json\z~', $path) === 1
+            || preg_match('~\Acollection-entries/[a-f0-9]{32}--[a-f0-9]{32}\.json\z~', $path) === 1
             || preg_match('~\Amedia/[a-f0-9]{32}\.json(?:\.blob(?:-[a-f0-9]{32})?(?:-(?:320|640|1280))?)?\z~', $path) === 1;
     }
 

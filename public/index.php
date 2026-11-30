@@ -64,7 +64,10 @@ try {
     }
 
     if (array_key_exists('collection', $_GET)) {
-        $collections = $site['collections'] ?? [];
+        [$site, $collections] = $store->locked(function () use ($store): array {
+            $site = $store->read('site');
+            return [$site, $store->collections($site)];
+        });
         Collections::validate($collections);
         $collection = $collections[field($_GET, 'collection')] ?? null;
         if ($collection === null) {
@@ -82,7 +85,10 @@ try {
         return;
     }
 
-    [$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);
+    [$site, $records, $collections] = $store->locked(function () use ($store): array {
+        $site = $store->read('site');
+        return [$site, $store->pages(), $store->collections($site)];
+    });
     $paths = Pages::paths($records, 'published');
     if (array_key_exists('search', $_GET)) {
         $query = trim(field($_GET, 'search'));
@@ -100,8 +106,7 @@ try {
         $results = [];
         if ($query !== '') {
             $registry = new BlockRegistry();
-            Collections::validate($site['collections'] ?? []);
-            registerCoreBlocks($registry, null, $site['collections'] ?? []);
+            registerCoreBlocks($registry, null, $collections);
             foreach ($paths as $key => $path) {
                 $published = $records[$key]['published'];
                 if (($published['indexing'] ?? 'allow') === 'exclude') continue;
@@ -116,8 +121,6 @@ try {
                     $results[] = ['title' => $published['title'], 'url' => pageUrl($key, $path, $site)];
                 }
             }
-            $collections = $site['collections'] ?? [];
-            Collections::validate($collections);
             foreach ($collections as $slug => $collection) {
                 foreach ($collection['entries'] as $id => $entry) {
                     $published = $entry['published'];
@@ -159,7 +162,7 @@ try {
     if ($missing || ($page['indexing'] ?? 'allow') === 'exclude') {
         header('X-Robots-Tag: noindex');
     }
-    render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing') + ['preview' => false, 'pageId' => $missing ? null : $id]);
+    render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing', 'collections') + ['preview' => false, 'pageId' => $missing ? null : $id]);
 } catch (Throwable $failure) {
     error_log((string) $failure);
     http_response_code(500);

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Migrate collections and entries into separate private documents with journaled updates and backup compatibility.
+
+
 - Add an initial contact form and private, backed-up administrator inbox.
 
 
