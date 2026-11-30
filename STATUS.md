@@ -54,6 +54,8 @@ Chrome verifies square, 16:9 and 4:3 video frames after media metadata loads. Th
 
 Caption tracks expose their language as a readable label in browser playback controls.
 
+Video Player accepts up to eight additional caption tracks in supported languages. The original caption remains the default track.
+
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
 
 Video and caption path fields use the URL keyboard on supported mobile devices.

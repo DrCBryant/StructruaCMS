@@ -6,6 +6,8 @@ Native video settings include muted autoplay and preload control.
 
 Video Player supports multiple site-hosted source formats.
 
+Video Player supports multiple caption tracks.
+
 Video Player supports natural, widescreen, standard and square aspect ratios.
 
 Missing public page routes can render an administrator-selected published page.

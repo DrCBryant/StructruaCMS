@@ -175,9 +175,11 @@ try {
   alternateLayout.rows[0].columns[0].blocks[0].attributes.sources = [
     { path: '/films/tour.webm', mime: 'video/webm' },
   ];
+  alternateLayout.rows[0].columns[0].blocks[0].attributes.captionTracks = [{ path: '/films/spanish.vtt', language: 'es' }];
   const alternateFilm = { ...film, slug: 'alternate-film', layout: JSON.stringify(alternateLayout) };
   assert.equal((await request(admin, alternateFilm)).status, 303);
   assert.match((await request('index.php?page=alternate-film')).body, /<source src="\/films\/tour.webm" type="video\/webm">/);
+  assert.match((await request('index.php?page=alternate-film')).body, /<track kind="captions" src="\/films\/spanish.vtt" srclang="es" label="Spanish">/);
   alternateLayout.rows[0].columns[0].blocks[0].attributes.sources[0].path = '//other.test/video.webm';
   assert.equal((await request(admin, { ...alternateFilm, slug: 'invalid-source', layout: JSON.stringify(alternateLayout) })).status, 422);
   const autoplayFilm = { ...film, slug: 'autoplay-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes","preload":"none"') };
