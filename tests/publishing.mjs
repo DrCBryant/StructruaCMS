@@ -162,6 +162,7 @@ try {
   const film = { action: 'publish', version: '0', slug: 'tour-film', title: 'Tour film',
     layout: JSON.stringify({ rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [videoBlock] }] }] }) };
   assert.equal((await request(admin, { ...film, layout: film.layout.replace('/films/tour.mp4', '//other.test/tour.mp4') })).status, 422);
+  assert.equal((await request(admin, { ...film, layout: film.layout.replace('/films/tour.mp4', '//other.test/tour.mp4#fragment') })).status, 422);
   assert.equal((await request(admin, film)).status, 303);
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);

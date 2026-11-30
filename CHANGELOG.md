@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject protocol-relative video and caption paths.
+
 - Enable the URL keyboard for site-hosted video and caption paths.
 
 - Verify native video playback and WebVTT captions in Chrome.

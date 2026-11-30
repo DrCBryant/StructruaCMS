@@ -53,7 +53,7 @@ final class BlockRegistry
                     && preg_match('//u', $value) === 1,
                 'url' => is_string($value) && self::validUrl($value),
                 'site-path' => is_string($value) && self::validUrl($value)
-                    && ($value === '' || str_starts_with($value, '/')),
+                    && ($value === '' || (str_starts_with($value, '/') && !str_starts_with($value, '//'))),
                 'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
                     || str_starts_with($value, '/') || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value)
                     || strtolower((string) parse_url($value, PHP_URL_SCHEME)) === 'https'),
