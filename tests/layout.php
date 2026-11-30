@@ -93,7 +93,7 @@ $cta['attributes']['buttonLayout'] = 'stack';
 $markup = $registry->render($cta);
 check(str_contains($markup, 'widget-cta-actions-stack'));
 check(substr_count($markup, '<a ') === 3);
-check(str_contains($markup, 'widget-button-outline" href="/details">Details</a>'));
+check(str_contains($markup, 'widget-button-outline widget-button-size-regular" href="/details">Details</a>'));
 $grid = ['type' => 'core/button-grid', 'version' => 1, 'attributes' => [
     'columns' => 3, 'spacing' => 'wide', 'buttons' => [
         ['label' => 'Start', 'destination' => '/start'],
@@ -136,6 +136,8 @@ $pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['colu
 ]]]];
 $markup = $registry->render($pricing);
 check(str_contains($markup, 'widget-price-featured'));
+$pricing['attributes']['plans'][0]['size'] = 'large';
+check(str_contains($registry->render($pricing), 'widget-button-size-large'));
 check(str_contains($markup, '<p class="widget-price-badge">Featured plan</p>'));
 $pricing['attributes']['plans'][0]['featuredLabel'] = 'Popular & flexible';
 check(str_contains($registry->render($pricing), 'Popular &amp; flexible'));

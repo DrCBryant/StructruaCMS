@@ -30,6 +30,8 @@ Price Table supports shared plan alignment and spacing controls.
 
 Shared Button links, including Price Table actions, can open in a new tab with safe relationship attributes.
 
+Shared Button actions offer small, regular and large sizes.
+
 Price Table offers outlined, plain and tinted plan surfaces while retaining the featured plan highlight.
 
 Featured plans support an editable badge label, including an empty label when only the visual highlight is wanted.

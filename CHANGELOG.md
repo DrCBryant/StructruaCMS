@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add size presets to shared Button actions.
+
 - Add optional new-tab behavior to shared Button actions.
 
 - Allow custom featured plan labels in Price Table.

@@ -31,6 +31,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'newWindow' => ['type' => 'select', 'label' => 'Open button link in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
         'appearance' => ['type' => 'select', 'label' => 'Appearance', 'default' => 'filled',
             'options' => ['filled', 'outline', 'text']],
+        'size' => ['type' => 'select', 'label' => 'Button size', 'default' => 'regular', 'options' => ['small', 'regular', 'large']],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end', 'full']],
     ];
@@ -40,7 +41,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         }
         $target = $settings['newWindow'] === 'yes' ? ' target="_blank" rel="noopener noreferrer"' : '';
         return '<div class="widget-button-align-' . $settings['alignment'] . '"><a class="widget-button widget-button-'
-            . $settings['appearance'] . '" href="' . escape($settings['destination']) . '"' . $target . '>'
+            . $settings['appearance'] . ' widget-button-size-' . $settings['size'] . '" href="' . escape($settings['destination']) . '"' . $target . '>'
             . escape($settings['label']) . '</a></div>';
     });
 

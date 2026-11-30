@@ -22,6 +22,8 @@ Price Table supports shared plan alignment and spacing.
 
 Shared Button actions support optional new-tab links.
 
+Shared Button actions support three size presets.
+
 Price Table has selectable plan surfaces.
 
 Featured Price Table plans support editable badge labels.

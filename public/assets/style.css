@@ -151,6 +151,8 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-spacer-6 { block-size: 6rem; }
 .widget-spacer-8 { block-size: 8rem; }
 .widget-button { display: inline-block; border: 1px solid currentColor; border-radius: .3rem; padding: .45rem .85rem; }
+.widget-button-size-small { padding: .3rem .65rem; font-size: .875rem; }
+.widget-button-size-large { padding: .7rem 1.2rem; font-size: 1.125rem; }
 .widget-button-filled { background: #153d30; color: white; border-color: #153d30; }
 .widget-button-filled:hover { background: #245643; }
 .widget-button-outline:hover { background: #e7f1e9; }
