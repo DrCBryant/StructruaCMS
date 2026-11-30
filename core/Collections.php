@@ -9,8 +9,8 @@ final class Collections
             throw new DomainException('Invalid collections.');
         }
         foreach ($collections as $slug => $collection) {
-            if (!is_string($slug) || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug)
-                || strlen($slug) > 80 || !is_array($collection)
+            if ((!is_string($slug) && !is_int($slug)) || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', (string) $slug)
+                || strlen((string) $slug) > 80 || !is_array($collection)
                 || !is_string($collection['title'] ?? null) || trim($collection['title']) === ''
                 || strlen($collection['title']) > 200 || preg_match('//u', $collection['title']) !== 1
                 || !is_int($collection['version'] ?? null) || $collection['version'] < 1

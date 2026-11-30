@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fix numeric collection slugs across creation, publication, search and deletion.
+
+
 - Add collection entry revisions and restore-as-draft controls.
 
 - Add authenticated saved-draft previews for collection entries.

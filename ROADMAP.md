@@ -1,5 +1,8 @@
 # Roadmap
 
+Numeric collection slugs work through the collection lifecycle.
+
+
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
 Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Configurable schemas, templates, taxonomies, relationships and migration to scalable separate documents remain pending.

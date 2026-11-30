@@ -1,5 +1,8 @@
 # Status
 
+Numeric collection slugs are accepted consistently through their full lifecycle.
+
+
 ## Verified publishing slice
 
 On PHP 8.4.28 and Node.js 24, PHP lint and the HTTP integration suite passed. The suite exercises browser setup, CSRF rejection, sign-in and sign-out, session ID rotation, configurable homepage selection, historical URL redirects for published pages and descendants, page creation, hierarchy validation, stale-write rejection, private draft preview, publication, revision restoration, duplication, archiving and return to draft, draft-isolated sibling ordering, navigation visibility, SEO metadata, unpublishing, deletion, and exclusion of private files from the web root.

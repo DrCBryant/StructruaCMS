@@ -107,6 +107,14 @@ try {
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' }, true)).status, 403);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: '../bad', title: 'Bad' })).status, 422);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' })).status, 303);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: '2026', title: 'Year' })).status, 303);
+  const numericAdmin = collectionsAdmin + '&collection=2026';
+  const numericId = 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+  assert.equal((await request(numericAdmin, { action: 'publish-entry', id: numericId, version: '0', title: 'Annual report', body: 'Yearly summary' })).status, 303);
+  assert.match((await request('index.php?collection=2026&entry=' + numericId)).body, /Yearly summary/);
+  assert.match((await request('index.php?search=Yearly%20summary')).body, /Annual report/);
+  assert.equal((await request(numericAdmin, { action: 'delete-entry', id: numericId, version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(numericAdmin, { action: 'delete-collection', version: '3', confirm: 'yes' })).status, 303);
   const newsAdmin = collectionsAdmin + '&collection=news';
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Stale' })).status, 422);
