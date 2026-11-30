@@ -543,8 +543,19 @@ try {
           }));
           throw new Error(JSON.stringify(playback), { cause: error });
         });
-        await editorPage.goto(new URL('index.php?page=square-film', base).href);
-        assert.equal(await editorPage.locator('video').evaluate(video => getComputedStyle(video).aspectRatio), '1 / 1');
+        const squarePlayback = playbackLayout.replace('"loop":"yes"', '"loop":"yes","aspectRatio":"1:1"');
+        assert.equal((await request(admin, { ...film, slug: 'square-playback', layout: squarePlayback })).status, 303);
+        await editorPage.goto(new URL('index.php?page=square-playback', base).href);
+        await editorPage.locator('video').evaluate(video => new Promise(resolve => {
+          if (video.readyState >= 1) resolve();
+          else video.addEventListener('loadedmetadata', resolve, { once: true });
+        }));
+        const squareDimensions = await editorPage.locator('video').boundingBox();
+        assert.ok(Math.abs(squareDimensions.width / squareDimensions.height - 1) < 0.02);
+        await editorPage.setViewportSize({ width: 375, height: 800 });
+        const mobileSquare = await editorPage.locator('video').boundingBox();
+        assert.ok(Math.abs(mobileSquare.width / mobileSquare.height - 1) < 0.02);
+        await editorPage.setViewportSize({ width: 1280, height: 2000 });
         const autoPlayback = playbackLayout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes"');
         assert.equal((await request(admin, { ...film, slug: 'video-autoplay-check', layout: autoPlayback })).status, 303);
         const autoplayContext = await browser.newContext();

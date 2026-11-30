@@ -44,6 +44,8 @@ Video Player also supports muted autoplay and configurable preload. Autoplay alw
 
 Video Player can use its natural aspect ratio or a responsive 16:9, 4:3 or square frame.
 
+Chrome verifies a square video frame after media metadata loads at desktop and mobile viewport widths.
+
 Caption tracks expose their language as a readable label in browser playback controls.
 
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.

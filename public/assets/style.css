@@ -1,8 +1,9 @@
 * { box-sizing: border-box; }
 .widget-video { display: block; width: 100%; height: auto; }
+.widget-video-wide, .widget-video-standard, .widget-video-square { height: auto; object-fit: contain; }
 .widget-video-wide { aspect-ratio: 16 / 9; }
 .widget-video-standard { aspect-ratio: 4 / 3; }
-.widget-video-square { aspect-ratio: 1; }
+.widget-video-square { aspect-ratio: 1 / 1; }
 body { margin: 0; color: #182821; background: #f4f7f4; font: 1rem/1.6 system-ui, sans-serif; }
 a { color: #1a513e; }
 :focus-visible { outline: 3px solid #a34513; outline-offset: 3px; }

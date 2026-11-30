@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify loaded video aspect ratio dimensions at desktop and mobile sizes.
+
 - Add responsive aspect ratio settings to Video Player.
 
 - Label video caption tracks with their language in browser playback controls.
