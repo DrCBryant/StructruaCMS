@@ -10,7 +10,7 @@ The Widgets dashboard supports search, version and category display, draft and p
 
 Image and Image Grid can open full-size images in a keyboard-operable dialog. Its script loads only when a lightbox trigger renders.
 
-The Media dashboard accepts JPEG, PNG, GIF and WebP uploads and displays previews and copyable widget URLs. Metadata and bytes are stored outside the document root. Image and Image Grid can select uploaded images in the editor and use the asset’s alternative text when the field is blank. Variants, replacement and safe deletion remain pending.
+The Media dashboard accepts JPEG, PNG, GIF and WebP uploads and displays previews and copyable widget URLs. Metadata and bytes are stored outside the document root. Image and Image Grid can select uploaded images in the editor and use the asset’s alternative text when the field is blank. Media usage checks cover drafts, live pages and revisions. Unused images can be deleted after explicit confirmation. Responsive variants and replacement remain pending.
 
 ## Outstanding
 

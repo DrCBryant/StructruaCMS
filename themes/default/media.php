@@ -19,6 +19,17 @@
 <img class="media-thumbnail" src="<?= escape(url(['media' => $asset['id']])) ?>" alt="<?= escape($asset['alt']) ?>" loading="lazy">
 <p><?= escape($asset['width'] . ' × ' . $asset['height'] . ' px') ?></p>
 <label>Widget image URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
+<?php $pageCount = count($usage[$asset['id']] ?? []); ?>
+<?php if ($pageCount > 0): ?>
+<p>In use by <?= $pageCount ?> page<?= $pageCount === 1 ? '' : 's' ?> or their saved revisions.</p>
+<?php else: ?>
+<form method="post" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
+<label><span><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</span></label>
+<button name="action" value="delete">Delete image</button>
+</form>
+<?php endif; ?>
 </section>
 <?php endforeach; ?>
 </main>

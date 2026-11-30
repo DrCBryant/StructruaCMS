@@ -85,6 +85,11 @@ final class Pages
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;
+                    foreach (Media::references($page['draft']) as $mediaId) {
+                        if ($this->store->read('media/' . $mediaId) === null) {
+                            throw new DomainException('A referenced media image is unavailable. Choose another image.');
+                        }
+                    }
                     $position = filter_var($input['position'], FILTER_VALIDATE_INT, [
                         'options' => ['min_range' => 0, 'max_range' => 999999],
                     ]);

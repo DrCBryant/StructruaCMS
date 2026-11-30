@@ -109,6 +109,24 @@ try {
   assert.equal(mediaResponse.headers.get('x-content-type-options'), 'nosniff');
   assert.deepEqual(Buffer.from(await mediaResponse.arrayBuffer()), png);
   assert.equal((await request('index.php?media=invalid')).status, 404);
+  assert.equal((await upload(png)).status, 303);
+  const mediaIds = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]);
+  const unused = mediaIds.find(id => id !== mediaId);
+  assert.ok(unused);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: unused })).status, 422);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: unused, confirm: 'yes' })).status, 303);
+  assert.equal((await request('index.php?media=' + unused)).status, 404);
+  assert.equal((await upload(png)).status, 303);
+  const historicalMedia = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g),
+    match => match[1]).find(id => id !== mediaId);
+  assert.ok(historicalMedia);
+  const historyForm = { title: 'Media history', slug: 'media-history', version: '0', body: '?media=' + historicalMedia };
+  const historyPage = await request(admin, { ...historyForm, action: 'save' });
+  assert.equal(historyPage.status, 303);
+  assert.equal((await request(historyPage.location, { ...historyForm, action: 'save', version: '1', body: '' })).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: historicalMedia, confirm: 'yes' })).status, 422);
+  assert.equal((await request(historyPage.location, { action: 'delete', version: '2', confirm: 'yes' })).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: historicalMedia, confirm: 'yes' })).status, 303);
   const built = { rows: [{ id: 'row', columns: [
     { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],
       attributes: { text: 'Heading edited in the builder', level: 4 } }] },
@@ -127,6 +145,13 @@ try {
   assert.equal((await request('index.php?page=builder')).status, 404);
   const builtPage = await request(admin, { ...builtForm, action: 'save' });
   assert.equal(builtPage.status, 303);
+  assert.match((await request(mediaRoute)).body, /In use by 1 page/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: mediaId, confirm: 'yes' })).status, 422);
+  const orphanedLayout = JSON.parse(builtForm.layout);
+  orphanedLayout.rows[0].columns[1].blocks[1].attributes.source = '?media=' + unused;
+  assert.equal((await request(admin, {
+    ...builtForm, action: 'save', layout: JSON.stringify(orphanedLayout),
+  })).status, 422);
   assert.equal((await request('index.php?page=builder')).status, 404);
   const builtPreview = builtPage.location.replace('route=admin', 'route=preview');
   assert.equal((await request(builtPreview + '&device=mobile', undefined, true)).status, 403);

@@ -39,6 +39,48 @@ final class Media
         $store->locked(fn () => $store->writeMedia($id, $record, $bytes), true);
     }
 
+    public static function references(array $snapshot): array
+    {
+        $ids = [];
+        array_walk_recursive($snapshot, static function (mixed $value) use (&$ids): void {
+            if (is_string($value)
+                && preg_match('~\A(?:(?:\./)?index\.php|/(?!/)[^?#]*index\.php)?\?media=([a-f0-9]{32})(?:\z|[&#])~', $value, $match)) {
+                $ids[$match[1]] = true;
+            }
+        });
+        return array_keys($ids);
+    }
+
+    public static function usage(array $pages): array
+    {
+        $usage = [];
+        foreach ($pages as $page) {
+            $snapshots = [$page['draft'], $page['published'], ...array_values($page['revisions'])];
+            foreach ($snapshots as $snapshot) {
+                if ($snapshot === null) {
+                    continue;
+                }
+                foreach (self::references($snapshot) as $id) {
+                    $usage[$id][$page['id']] = true;
+                }
+            }
+        }
+        return $usage;
+    }
+
+    public static function delete(Store $store, string $id): void
+    {
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+            throw new DomainException('Choose an uploaded image.');
+        }
+        $store->locked(function () use ($store, $id): void {
+            if (isset(self::usage($store->pages())[$id])) {
+                throw new DomainException('This image is referenced by a page or its revision history.');
+            }
+            $store->deleteMedia($id);
+        }, true);
+    }
+
     public static function serve(Store $store, string $id): void
     {
         $image = preg_match('/\A[a-f0-9]{32}\z/', $id)

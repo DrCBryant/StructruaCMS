@@ -109,6 +109,20 @@ final class Store
         }
     }
 
+    public function deleteMedia(string $id): void
+    {
+        $path = $this->path('media/' . $id);
+        if (!is_file($path)) {
+            throw new DomainException('Media item unavailable.');
+        }
+        if (!unlink($path)) {
+            throw new RuntimeException('Unable to remove media metadata.');
+        }
+        if (is_file($path . '.blob') && !unlink($path . '.blob')) {
+            error_log('Unable to remove unreferenced image bytes for ' . $id);
+        }
+    }
+
     public function readMedia(string $id): ?array
     {
         $key = 'media/' . $id;
