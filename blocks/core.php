@@ -297,6 +297,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'options' => ['none', 'check', 'globe', 'heart', 'mail', 'phone', 'pin', 'star']],
         ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
         'columns' => ['type' => 'select', 'label' => 'Desktop columns', 'default' => 3, 'options' => [1, 2, 3, 4]],
+        'tabletColumns' => ['type' => 'select', 'label' => 'Tablet columns', 'default' => 'auto', 'options' => ['auto', 1, 2, 3, 4]],
+        'mobileColumns' => ['type' => 'select', 'label' => 'Mobile columns', 'default' => 1, 'options' => [1, 2]],
         'surface' => ['type' => 'select', 'label' => 'Card surface', 'default' => 'plain', 'options' => ['plain', 'outlined', 'tinted']],
         'iconSize' => ['type' => 'select', 'label' => 'Icon size', 'default' => 32, 'options' => [24, 32, 48, 64]],
         'iconContainer' => ['type' => 'select', 'label' => 'Icon container', 'default' => 'plain', 'options' => ['plain', 'circle', 'square']],
@@ -327,7 +329,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         }
         return $cards === '' ? '' : '<div class="widget-features widget-features-' . $settings['columns']
             . ' widget-features-' . $settings['surface'] . ' widget-features-align-' . $settings['alignment']
-            . ' widget-features-spacing-' . $settings['spacing'] . '">' . $cards . '</div>';
+            . ' widget-features-spacing-' . $settings['spacing'] . ' widget-features-tablet-' . $settings['tabletColumns']
+            . ' widget-features-mobile-' . $settings['mobileColumns'] . '">' . $cards . '</div>';
     });
 
     $registry->register('core/social-links', 'Social Links', 'Social', 1, [

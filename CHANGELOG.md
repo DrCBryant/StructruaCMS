@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add tablet and mobile column controls to Features cards.
+
 - Apply Features card alignment to image content.
 
 - Verify Features alignment and spacing settings through the editor.
