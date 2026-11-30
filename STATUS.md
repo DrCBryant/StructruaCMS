@@ -24,6 +24,8 @@ Price Table supports repeatable plans and feature lists, regular and sale prices
 
 Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, responsive columns, and three surfaces. Icon controls and additional design settings remain pending.
 
+Social Links supports up to 16 validated profiles across ten network choices, optional accessible labels, safe new-tab behavior, alignment, and filled, outlined, or text styles. Brand icon assets and detailed per-network styling remain pending.
+
 Existing pages offer opt-in, debounced layout autosave. It saves a private revision, leaves page metadata alone, and rejects stale versions.
 
 ## Outstanding

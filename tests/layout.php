@@ -152,4 +152,23 @@ check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
 check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
+$social = ['type' => 'core/social-links', 'version' => 1, 'attributes' => [
+    'alignment' => 'center', 'style' => 'outline', 'links' => [
+        ['network' => 'Instagram', 'destination' => 'https://example.test/profile?a=1&b=2', 'label' => 'Follow our studio', 'newWindow' => 'yes'],
+        ['network' => 'Mastodon', 'destination' => '/@studio', 'newWindow' => 'no'],
+        ['network' => 'Website', 'destination' => ''],
+    ],
+]];
+$markup = $registry->render($social);
+check(str_contains($markup, 'widget-social-links-center widget-social-links-outline'));
+check(str_contains($markup, 'aria-label="Follow our studio" target="_blank" rel="noopener noreferrer">Instagram</a>'));
+check(str_contains($markup, 'href="https://example.test/profile?a=1&amp;b=2"'));
+check(str_contains($markup, 'aria-label="Mastodon">Mastodon</a>'));
+check(substr_count($markup, '<a ') === 2);
+$social['attributes']['links'][0]['destination'] = 'javascript:alert(1)';
+try {
+    $registry->render($social);
+    throw new RuntimeException('Accepted an unsafe social profile URL.');
+} catch (DomainException) {
+}
 echo "Layout checks passed.\n";

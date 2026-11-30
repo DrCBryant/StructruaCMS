@@ -317,6 +317,31 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ' widget-features-' . $settings['surface'] . '">' . $cards . '</div>';
     });
 
+    $registry->register('core/social-links', 'Social Links', 'Social', 1, [
+        'links' => ['type' => 'repeater', 'label' => 'Social links', 'default' => [], 'maxItems' => 16, 'fields' => [
+            'network' => ['type' => 'select', 'label' => 'Network', 'default' => 'Website',
+                'options' => ['Website', 'Facebook', 'Instagram', 'LinkedIn', 'YouTube', 'TikTok', 'X', 'Mastodon', 'Bluesky', 'Pinterest']],
+            'destination' => ['type' => 'url', 'label' => 'Profile URL', 'default' => '', 'maxLength' => 2048],
+            'label' => ['type' => 'text', 'label' => 'Accessible label (optional)', 'default' => '', 'maxLength' => 200],
+            'newWindow' => ['type' => 'select', 'label' => 'Open in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
+        ]],
+        'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']],
+        'style' => ['type' => 'select', 'label' => 'Style', 'default' => 'filled', 'options' => ['filled', 'outline', 'text']],
+    ], static function (array $settings): string {
+        $links = '';
+        foreach ($settings['links'] as $link) {
+            if ($link['destination'] === '') {
+                continue;
+            }
+            $name = $link['label'] === '' ? $link['network'] : $link['label'];
+            $target = $link['newWindow'] === 'yes' ? ' target="_blank" rel="noopener noreferrer"' : '';
+            $links .= '<a href="' . escape($link['destination']) . '" aria-label="' . escape($name)
+                . '"' . $target . '>' . escape($link['network']) . '</a>';
+        }
+        return $links === '' ? '' : '<nav class="widget-social-links widget-social-links-' . $settings['alignment']
+            . ' widget-social-links-' . $settings['style'] . '" aria-label="Social media">' . $links . '</nav>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],

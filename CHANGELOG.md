@@ -30,4 +30,5 @@
 - Add native Price Table with repeatable plans and nested features.
 - Add a native, responsive Features widget with repeatable cards.
 - Add opt-in draft autosave for existing page layouts.
+- Add a Social Links widget with safe destinations and accessible network labels.
 - Add an HTTP integration test and document the initial deployment layout.

@@ -28,7 +28,7 @@ The middle columns describe the required functional scope and intended Structura
 | Icon | Searchable collections, custom sanitized SVG, size, color, alignment, container design and labeled links | Icon catalog, sanitizer and link fields |
 | Price Table | Plans, descriptions, prices and sale prices, billing periods, feature icons, CTA, highlighting and responsive columns | Repeaters, icon fields and buttons |
 | Testimonials | Attribution, image, text, rating, typography, image shape and list, grid or carousel layout | Media, repeaters and shared carousel |
-| Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Network catalog, icon and link fields |
+| Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
 | Google Maps | Credentials, center, zoom, map type, markers, icons, info, directions, UI and styling | Google Maps and optional OpenStreetMap providers |
 | Contact Form | Field schemas, consent, validation, spam controls, messaging, SMTP, optional submission storage, retention and export | Forms, mail transport and private storage |
 | Blog | Collection query, filtering, sorting, pagination, list and grid, media and configurable entry metadata | Collections and entry presentation |

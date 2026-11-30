@@ -89,6 +89,20 @@ try {
   assert.equal(sortable.status, 200);
   assert.match(sortable.body, /Sortable 1\.15\.6/);
   assert.match(editor.body, /core\/heading/);
+  assert.match(editor.body, /core\/social-links/);
+  const socialLayout = JSON.stringify({ rows: [{ id: 'social-row', columns: [{ id: 'social-column', width: 100, blocks: [{
+    id: 'social-widget', type: 'core/social-links', version: 1, attributes: { alignment: 'center', style: 'outline', links: [
+      { network: 'Instagram', destination: 'https://example.test/studio', label: 'Follow the studio', newWindow: 'yes' },
+    ] },
+  }] }] }] });
+  const socialPage = { version: '0', title: 'Social profiles', slug: 'social-profiles', body: '', parent: '', position: '0',
+    navigationVisible: 'yes', seoTitle: '', seoDescription: '', layout: socialLayout, action: 'publish' };
+  assert.equal((await request(admin, socialPage, true)).status, 403);
+  assert.equal((await request(admin, { ...socialPage, layout: socialLayout.replace('Instagram', 'InvalidNetwork') })).status, 422);
+  const socialSaved = await request(admin, socialPage);
+  assert.equal(socialSaved.status, 303);
+  const socialPublic = await request('index.php?page=social-profiles');
+  assert.match(socialPublic.body, /aria-label="Follow the studio" target="_blank" rel="noopener noreferrer">Instagram<\/a>/);
   const mediaRoute = 'index.php?route=media';
   assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
   assert.match((await request(mediaRoute)).body, /Upload image/);
