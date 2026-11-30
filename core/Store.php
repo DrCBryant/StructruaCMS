@@ -85,6 +85,46 @@ final class Store
             PageDocument::validate($record, substr($key, 6));
         }
         $data = json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        $this->replace($path, $data);
+    }
+
+    public function media(): array
+    {
+        $records = [];
+        foreach (glob($this->root . '/media/*.json') ?: [] as $path) {
+            $records[] = $this->read('media/' . basename($path, '.json'));
+        }
+        return array_reverse($records);
+    }
+
+    public function writeMedia(string $id, array $record, string $bytes): void
+    {
+        $path = $this->path('media/' . $id) . '.blob';
+        $this->replace($path, $bytes);
+        try {
+            $this->write('media/' . $id, $record);
+        } catch (Throwable $error) {
+            unlink($path);
+            throw $error;
+        }
+    }
+
+    public function readMedia(string $id): ?array
+    {
+        $key = 'media/' . $id;
+        $record = $this->read($key);
+        if ($record === null) {
+            return null;
+        }
+        $bytes = file_get_contents($this->path($key) . '.blob');
+        if ($bytes === false) {
+            throw new RuntimeException('Media file is missing.');
+        }
+        return [$record, $bytes];
+    }
+
+    private function replace(string $path, string $data): void
+    {
         $directory = dirname($path);
         if (!is_dir($directory) && !mkdir($directory, 0700, true)) {
             throw new RuntimeException('Unable to create document directory.');
@@ -121,7 +161,7 @@ final class Store
 
     private function path(string $key): string
     {
-        if (!preg_match('~\A(?:site|login|pages/[a-f0-9]{32})\z~', $key)) {
+        if (!preg_match('~\A(?:site|login|(?:pages|media)/[a-f0-9]{32})\z~', $key)) {
             throw new InvalidArgumentException('Invalid storage key.');
         }
         return $this->root . '/' . $key . '.json';

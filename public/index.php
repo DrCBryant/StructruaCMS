@@ -6,6 +6,7 @@ require dirname(__DIR__) . '/core/Layout.php';
 require dirname(__DIR__) . '/blocks/core.php';
 require dirname(__DIR__) . '/core/PageDocument.php';
 require dirname(__DIR__) . '/core/Store.php';
+require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Web.php';
 
@@ -39,13 +40,18 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
     if ($route !== '' || $post) {
         http_response_code($post ? 405 : 404);
         exit('Route unavailable.');
+    }
+
+    if (array_key_exists('media', $_GET)) {
+        Media::serve($store, field($_GET, 'media'));
+        return;
     }
 
     [$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);

@@ -86,12 +86,35 @@ try {
   assert.equal(sortable.status, 200);
   assert.match(sortable.body, /Sortable 1\.15\.6/);
   assert.match(editor.body, /core\/heading/);
+  const mediaRoute = 'index.php?route=media';
+  assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
+  assert.match((await request(mediaRoute)).body, /Upload image/);
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR+0AAAAASUVORK5CYII=', 'base64');
+  const upload = (bytes, token = csrf) => {
+    const form = new FormData();
+    form.set('csrf', token);
+    form.set('action', 'upload');
+    form.set('title', 'Test PNG');
+    form.set('alt', 'Pixel');
+    form.set('image', new Blob([bytes], { type: 'image/png' }), 'claimed.png');
+    return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  };
+  assert.equal((await upload(png, 'bad')).status, 403);
+  assert.equal((await upload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status, 422);
+  assert.equal((await upload(png)).status, 303);
+  const mediaId = (await request(mediaRoute)).body.match(/value="\?media=([a-f0-9]{32})"/)?.[1];
+  assert.ok(mediaId);
+  const mediaResponse = await fetch(new URL('index.php?media=' + mediaId, base));
+  assert.equal(mediaResponse.headers.get('content-type'), 'image/png');
+  assert.equal(mediaResponse.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await mediaResponse.arrayBuffer()), png);
+  assert.equal((await request('index.php?media=invalid')).status, 404);
   const built = { rows: [{ id: 'row', columns: [
     { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],
       attributes: { text: 'Heading edited in the builder', level: 4 } }] },
     { id: 'right', width: 40, blocks: [{ id: 'copy', type: 'core/text', version: 1,
       attributes: { text: 'Right column' } }, { id: 'picture', type: 'core/image', version: 1,
-      attributes: { source: '/images/entrance.webp', alt: 'Library entrance', caption: 'Library & archive', width: 50 } }] },
+      attributes: { source: '?media=' + mediaId, alt: 'Library entrance', caption: 'Library & archive', width: 50 } }] },
   ] }] };
   const builtForm = { title: 'Builder', slug: 'builder', version: '0', layout: JSON.stringify(built) };
   const importCheck = await request(admin, { action: 'validate-layout', layout: builtForm.layout });
@@ -127,7 +150,7 @@ try {
   })).status, 303);
   const builtPublic = await request('index.php?page=builder');
   assert.match(builtPublic.body, /Right column/);
-  assert.match(builtPublic.body, /<img src="\/images\/entrance\.webp" alt="Library entrance" loading="lazy"/);
+  assert.ok(builtPublic.body.includes('<img src="?media=' + mediaId + '" alt="Library entrance" loading="lazy"'));
   assert.doesNotMatch(builtPublic.body, /image-lightbox\.js/);
   assert.match(builtPublic.body, /<figcaption>Library &amp; archive<\/figcaption>/);
   const invalidImage = JSON.parse(builtForm.layout);

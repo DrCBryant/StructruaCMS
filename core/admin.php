@@ -45,6 +45,11 @@ if ($post && $action === 'logout' && $route === 'admin') {
     go(['route' => 'admin']);
 }
 
+if ($route === 'media') {
+    require __DIR__ . '/media-admin.php';
+    return;
+}
+
 if ($route === 'widgets') {
     require __DIR__ . '/widgets.php';
     return;

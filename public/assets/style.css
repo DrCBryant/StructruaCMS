@@ -80,6 +80,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-image-grid-landscape img { aspect-ratio: 16 / 9; }
 @media (max-width: 42rem) { .widget-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 28rem) { .widget-image-grid { grid-template-columns: minmax(0, 1fr); } }
+.media-thumbnail { display: block; max-inline-size: min(100%, 12rem); max-block-size: 9rem; object-fit: contain; }
 .image-lightbox { max-inline-size: min(92vw, 72rem); max-block-size: 92vh; color: #182821; border: 0; border-radius: .35rem; }
 .image-lightbox::backdrop { background: rgb(0 0 0 / .75); }
 .image-lightbox figure { margin: .75rem 0 0; }

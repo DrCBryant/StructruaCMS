@@ -10,6 +10,8 @@ The Widgets dashboard supports search, version and category display, draft and p
 
 Image and Image Grid can open full-size images in a keyboard-operable dialog. Its script loads only when a lightbox trigger renders.
 
+The Media dashboard accepts JPEG, PNG, GIF and WebP uploads and displays previews and copyable widget URLs. Metadata and bytes are stored outside the document root. Picker, variants, replacement and safe deletion remain pending.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.
