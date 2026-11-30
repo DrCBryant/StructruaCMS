@@ -147,6 +147,28 @@ try {
     throw new RuntimeException('Accepted an invalid slider link.');
 } catch (DomainException) {
 }
+$map = ['type' => 'core/map', 'version' => 1, 'attributes' => [
+    'source' => 'https://www.openstreetmap.org/export/embed.html?bbox=-1%2C50%2C1%2C52&layer=mapnik&marker=51%2C0',
+    'title' => 'Campus <map>',
+]];
+$markup = $registry->render($map);
+check(str_contains($markup, 'data-title="Campus &lt;map&gt;"'));
+check(str_contains($markup, 'data-map-load hidden'));
+check(!str_contains($markup, '<iframe'));
+foreach ([
+    'https://evil.example/export/embed.html?bbox=-1,50,1,52&layer=mapnik',
+    'https://www.openstreetmap.org.evil.example/export/embed.html?bbox=-1,50,1,52&layer=mapnik',
+    'https://www.openstreetmap.org/export/embed.html?bbox=1,50,-1,52&layer=mapnik',
+    'https://www.openstreetmap.org/export/embed.html?bbox=-1,50,1,52&layer=mapnik&marker=91,0',
+    'https://www.openstreetmap.org/export/embed.html?bbox=-1,50,1,52&layer=mapnik&extra=x',
+] as $badMap) {
+    $map['attributes']['source'] = $badMap;
+    try {
+        $registry->render($map);
+        throw new RuntimeException('Accepted an invalid map embed.');
+    } catch (DomainException) {
+    }
+}
 $hero = ['type' => 'core/hero', 'version' => 1, 'attributes' => [
     'label' => 'Highlights', 'slides' => [
         ['source' => '/hero.webp', 'alt' => 'Garden', 'heading' => 'Welcome <all>', 'copy' => 'A place for everyone',

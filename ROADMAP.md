@@ -1,5 +1,8 @@
 # Roadmap
 
+An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.
+
+
 Post Carousel displays published collection titles and excerpts through the shared slider. Sorting, media, autoplay and responsive item counts remain pending.
 
 

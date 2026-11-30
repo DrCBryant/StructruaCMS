@@ -608,6 +608,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return $renderSlider($slides, trim($settings['label']) ?: 'Published entries');
     }, static fn (array $settings): array => ['./assets/widget-slider.js']);
 
+    $registry->register('core/map', 'OpenStreetMap', 'Content', 1, [
+        'source' => ['type' => 'osm-embed', 'label' => 'OpenStreetMap embed URL', 'default' => '', 'maxLength' => 2048],
+        'title' => ['type' => 'text', 'label' => 'Map title', 'default' => 'Location map', 'maxLength' => 200],
+    ], static function (array $settings): string {
+        if ($settings['source'] === '') return '';
+        $title = trim($settings['title']) ?: 'Location map';
+        return '<div class="widget-map" data-map data-source="' . escape($settings['source'])
+            . '" data-title="' . escape($title) . '"><p>OpenStreetMap may receive your connection details.</p>'
+            . '<button type="button" data-map-load hidden>Load map</button> '
+            . '<a href="' . escape($settings['source']) . '" rel="noopener noreferrer">Open map on OpenStreetMap</a></div>';
+    }, static fn (array $settings): array => ['./assets/widget-map.js']);
+
     $registry->register('core/search', 'Page Search', 'Content', 1, [
         'label' => ['type' => 'text', 'label' => 'Search field label', 'default' => 'Search pages', 'maxLength' => 200],
         'button' => ['type' => 'text', 'label' => 'Search button label', 'default' => 'Search', 'maxLength' => 100],

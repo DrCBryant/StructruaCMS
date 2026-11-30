@@ -52,6 +52,7 @@ final class BlockRegistry
                 'text', 'textarea' => is_string($value) && strlen($value) <= $field['maxLength']
                     && preg_match('//u', $value) === 1,
                 'url' => is_string($value) && self::validUrl($value),
+                'osm-embed' => is_string($value) && self::validMapEmbed($value),
                 'language-tag' => is_string($value) && ($value === '' || (strlen($value) <= 63
                     && preg_match('/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/', $value) === 1)),
                 'site-path' => is_string($value) && self::validUrl(
@@ -72,6 +73,38 @@ final class BlockRegistry
             $values[$key] = $value;
         }
         return $values;
+    }
+
+    private static function validMapEmbed(string $value): bool
+    {
+        if ($value === '') return true;
+        if (!self::validUrl($value)) return false;
+        $parts = parse_url($value);
+        if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
+            || ($parts['host'] ?? '') !== 'www.openstreetmap.org'
+            || ($parts['path'] ?? '') !== '/export/embed.html'
+            || isset($parts['port']) || isset($parts['fragment'])) return false;
+        parse_str($parts['query'] ?? '', $query);
+        if (array_diff(array_keys($query), ['bbox', 'layer', 'marker']) !== []
+            || !is_string($query['bbox'] ?? null) || !is_string($query['layer'] ?? null)
+            || $query['layer'] !== 'mapnik' || (isset($query['marker']) && !is_string($query['marker']))) return false;
+        $box = explode(',', $query['bbox']);
+        if (count($box) !== 4) return false;
+        foreach ($box as $coordinate) {
+            if (!preg_match('/\A-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)\z/', $coordinate)) return false;
+        }
+        [$west, $south, $east, $north] = array_map('floatval', $box);
+        if ($west < -180 || $east > 180 || $south < -90 || $north > 90 || $west >= $east || $south >= $north) return false;
+        if (isset($query['marker'])) {
+            $marker = explode(',', $query['marker']);
+            if (count($marker) !== 2) return false;
+            foreach ($marker as $coordinate) {
+                if (!preg_match('/\A-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)\z/', $coordinate)) return false;
+            }
+            if ((float) $marker[0] < -90 || (float) $marker[0] > 90
+                || (float) $marker[1] < -180 || (float) $marker[1] > 180) return false;
+        }
+        return true;
     }
 
     private static function validUrl(string $value): bool

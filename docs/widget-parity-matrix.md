@@ -29,7 +29,7 @@ The middle columns describe the required functional scope and intended Structura
 | Price Table | Plans, descriptions, prices and sale prices, billing periods, built-in decorative feature icons, CTA and highlighting implemented. Expanded responsive and design controls pending | Repeaters, icon fields and buttons |
 | Testimonials | Attribution, image, text, rating, typography, image shape and list, grid or carousel layout | Media, repeaters and shared carousel |
 | Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
-| Google Maps | Credentials, center, zoom, map type, markers, icons, info, directions, UI and styling | Google Maps and optional OpenStreetMap providers |
+| Google Maps | Initial OpenStreetMap embed provider uses a validated share URL and visitor-controlled loading. Google Maps, additional markers, directions, provider settings and styling remain pending | Map providers and consent |
 | Contact Form | Field schemas, consent, validation, spam controls, messaging, SMTP, optional submission storage, retention and export | Forms, mail transport and private storage |
 | Blog | Collection query, filtering, sorting, pagination, list and grid, media and configurable entry metadata | Collections and entry presentation |
 | Recent Posts | Collection, counts, filtering and sort, images, excerpts, dates and responsive layouts | Collections and query builder |

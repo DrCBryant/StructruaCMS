@@ -320,7 +320,7 @@
         });
       } else {
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
-        if (['url', 'image-url', 'site-path'].includes(field.type)) control.inputMode = 'url';
+        if (['url', 'image-url', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';
         control.maxLength = field.maxLength;
         control.value = attributes[key] ?? field.default;
         control.addEventListener('input', () => {

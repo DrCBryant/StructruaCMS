@@ -201,6 +201,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-hero-slide > .widget-image img { block-size: 100%; min-block-size: 18rem; object-fit: cover; }
 .widget-hero-content { z-index: 1; align-self: stretch; padding: clamp(1.5rem, 5vw, 4rem); background: rgb(0 0 0 / .55); }
 .widget-hero-content h2 { color: inherit; }
+.widget-map iframe { display: block; inline-size: 100%; min-block-size: 24rem; border: 0; }
 .widget-masonry { --masonry-gap: 1rem; column-count: 3; column-gap: var(--masonry-gap); }
 .widget-masonry-2 { column-count: 2; }
 .widget-masonry-4 { column-count: 4; }

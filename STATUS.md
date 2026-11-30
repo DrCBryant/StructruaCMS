@@ -1,5 +1,8 @@
 # Status
 
+The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Google Maps integration, multiple markers and design controls remain pending.
+
+
 Post Carousel displays titles and excerpts from published collection entries with links and manual navigation. Query sorting, media, autoplay and responsive item counts remain pending.
 
 

@@ -564,6 +564,22 @@ try {
   assert.match(heroPublic, /aria-label="Featured stories"/);
   assert.match(heroPublic, /Visit our campus[\s\S]*href="\/visit"[\s\S]*Explore the library/);
   assert.match(heroPublic, /widget-slider\.js/);
+  const mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=-1%2C50%2C1%2C52&layer=mapnik&marker=51%2C0';
+  const mapLayout = JSON.stringify({ rows: [{ id: 'map-row', columns: [{ id: 'map-column', width: 100, blocks: [
+    { id: 'map', type: 'core/map', version: 1, attributes: { source: mapUrl, title: 'Campus map' } },
+  ] }] }] });
+  const mapForm = { title: 'Map page', slug: 'map-page', version: '0', layout: mapLayout, action: 'publish' };
+  assert.equal((await request(admin, mapForm, true)).status, 403);
+  assert.equal((await request(admin, { ...mapForm, layout: mapLayout.replace('www.openstreetmap.org', 'evil.example') })).status, 422);
+  const mapPage = await request(admin, mapForm);
+  assert.equal(mapPage.status, 303);
+  const mapResponse = await fetch(new URL('index.php?page=map-page', base));
+  assert.match(mapResponse.headers.get('content-security-policy'), /frame-src https:\/\/www\.openstreetmap\.org/);
+  const mapMarkup = await mapResponse.text();
+  assert.match(mapMarkup, /data-map-load hidden/);
+  assert.doesNotMatch(mapMarkup, /<iframe/);
+  const noMapResponse = await fetch(new URL('index.php?page=builder', base));
+  assert.match(noMapResponse.headers.get('content-security-policy'), /frame-src 'none'/);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -801,6 +817,27 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      let mapRequests = 0;
+      await editorPage.route('https://www.openstreetmap.org/**', route => { mapRequests++; return route.abort(); });
+      await editorPage.goto(new URL('index.php?page=map-page', base).href);
+      assert.equal(mapRequests, 0);
+      assert.equal(await editorPage.locator('.widget-map iframe').count(), 0);
+      const mapRequested = editorPage.waitForRequest(request => request.url().startsWith('https://www.openstreetmap.org/export/embed.html'));
+      await editorPage.getByRole('button', { name: 'Load map' }).click();
+      await mapRequested;
+      assert.equal(mapRequests, 1);
+      assert.equal(await editorPage.locator('.widget-map iframe').getAttribute('src'), mapUrl);
+      assert.equal(await editorPage.locator('.widget-map iframe').getAttribute('title'), 'Campus map');
+      await editorPage.unroute('https://www.openstreetmap.org/**');
+      const mapFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await mapFallback.newPage();
+        await page.goto(new URL('index.php?page=map-page', base).href);
+        assert.equal(await page.getByRole('link', { name: 'Open map on OpenStreetMap' }).getAttribute('href'), mapUrl);
+      } finally { await mapFallback.close(); }
+      await editorPage.goto(new URL(mapPage.location, base).href);
+      const mapEditor = editorPage.getByRole('group', { name: 'OpenStreetMap', exact: true });
+      assert.equal(await mapEditor.getByLabel('OpenStreetMap embed URL').inputValue(), mapUrl);
       await editorPage.goto(new URL('index.php?page=news-carousel', base).href);
       const postCarousel = editorPage.getByRole('region', { name: 'News carousel' });
       assert.equal(await postCarousel.getByRole('link', { name: 'Published story' }).isVisible(), true);

@@ -61,7 +61,8 @@ function render(string $template, array $data): void
             $store->locked(fn () => $store->read('media/' . $id)), $collections);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
-        securityPolicy($styleNonce, $data['previewFrame'] ?? false);
+        securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
+            in_array('./assets/widget-map.js', $layout['scripts'], true));
     }
     extract($data, EXTR_SKIP);
     require dirname(__DIR__) . '/themes/default/' . $template . '.php';
@@ -77,11 +78,11 @@ function blockRegistry(): BlockRegistry
     return $registry;
 }
 
-function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false, bool $allowFrame = false): void
+function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false, bool $allowFrame = false, bool $allowMap = false): void
 {
     $style = $styleNonce === null ? "'self'" : "'self' 'nonce-" . $styleNonce . "'";
     $ancestors = $allowEmbedding ? "'self'" : "'none'";
-    $frames = $allowFrame ? "'self'" : "'none'";
+    $frames = implode(' ', array_filter([$allowFrame ? "'self'" : '', $allowMap ? 'https://www.openstreetmap.org' : ''])) ?: "'none'";
     header("Content-Security-Policy: default-src 'none'; style-src " . $style
         . "; script-src 'self'; connect-src 'self'; img-src 'self' https:; media-src 'self'; form-action 'self'; base-uri 'none'"
         . "; frame-src " . $frames . "; frame-ancestors " . $ancestors);

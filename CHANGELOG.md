@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an OpenStreetMap embed widget with visitor-controlled loading.
+
+
 - Add a published-collection Post Carousel with shared manual navigation.
 
 
