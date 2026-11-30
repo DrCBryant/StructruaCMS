@@ -11,7 +11,7 @@
 | 2B.4 | Interactive and marketing widgets, providers and contact forms | Pending |
 | 2B.5 | Collection widgets and template widgets | Pending after collections |
 | 2B.6 | Field-by-field parity, accessibility, security and asset checks | Pending |
-| 3 | Theme and design controls, media, reusable layouts and live editing | Image uploads, library previews, and image widget URLs implemented. Widget picker implemented. Usage-aware deletion implemented. Stable-URL image replacement implemented. Variants and other Phase 3 work pending |
+| 3 | Theme and design controls, media, reusable layouts and live editing | Image uploads, library previews, and image widget URLs implemented. Widget picker implemented. Usage-aware deletion implemented. Stable-URL image replacement implemented. Responsive JPEG and PNG variants available with GD. Remaining Phase 3 work pending |
 | 4 | Collections, relationships, taxonomy, dynamic templates and search | Pending |
 | 5 | Extension lifecycle, hooks, custom fields, granular roles and interchange | Pending |
 | 6 | Backup and restoration, secure updates, accessibility and performance validation, deployment and ZIP | Pending |

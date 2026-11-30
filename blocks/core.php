@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function registerCoreBlocks(BlockRegistry $registry): void
+function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null): void
 {
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
@@ -91,13 +91,26 @@ function registerCoreBlocks(BlockRegistry $registry): void
         'width' => ['type' => 'select', 'label' => 'Maximum width (%)', 'default' => 100, 'options' => [25, 50, 75, 100]],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end']],
-    ], static function (array $settings) use ($opensLightbox): string {
+    ], static function (array $settings) use ($opensLightbox, $mediaMetadata): string {
         if ($settings['source'] === '') {
             return '';
         }
         $caption = $settings['caption'] === '' ? '' : '<figcaption>' . escape($settings['caption']) . '</figcaption>';
+        $responsive = '';
+        if ($mediaMetadata !== null && preg_match('/\A\?media=([a-f0-9]{32})\z/', $settings['source'], $match)) {
+            $asset = $mediaMetadata($match[1]);
+            if (!empty($asset['variants'])) {
+                $sources = [];
+                foreach ($asset['variants'] as $width) {
+                    $sources[] = $settings['source'] . '&width=' . $width . ' ' . $width . 'w';
+                }
+                $sources[] = $settings['source'] . ' ' . $asset['width'] . 'w';
+                $responsive = ' srcset="' . escape(implode(', ', $sources)) . '" sizes="auto, '
+                    . $settings['width'] . 'vw"';
+            }
+        }
         $image = '<img src="' . escape($settings['source']) . '" alt="' . escape($settings['alt'])
-            . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+            . '" loading="lazy" decoding="async" referrerpolicy="no-referrer"' . $responsive . '>';
         if ($settings['destination'] !== '') {
             $label = trim($settings['linkLabel']);
             if ($label === '' && trim($settings['alt']) === '') {

@@ -113,7 +113,7 @@ if ($route === 'preview') {
     }
     $page = $record['draft'];
     $paths = Pages::paths($records, 'published');
-    render('page', compact('site', 'records', 'paths', 'page') + ['preview' => true, 'previewFrame' => field($_GET, 'frame') === 'yes']);
+    render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'previewFrame' => field($_GET, 'frame') === 'yes']);
     return;
 }
 $editing = $record['draft'] ?? ['title' => '', 'slug' => '', 'body' => '', 'parentId' => null];

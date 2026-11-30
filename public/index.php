@@ -50,7 +50,7 @@ try {
     }
 
     if (array_key_exists('media', $_GET)) {
-        Media::serve($store, field($_GET, 'media'));
+        Media::serve($store, field($_GET, 'media'), field($_GET, 'width'));
         return;
     }
 
@@ -71,7 +71,7 @@ try {
     if ($page === null) {
         http_response_code(404);
     }
-    render('page', compact('site', 'records', 'paths', 'page') + ['preview' => false]);
+    render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => false]);
 } catch (Throwable $failure) {
     error_log((string) $failure);
     http_response_code(500);

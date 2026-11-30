@@ -53,7 +53,10 @@ function token(): string
 function render(string $template, array $data): void
 {
     if ($template === 'page') {
-        $registry = blockRegistry();
+        $registry = new BlockRegistry();
+        $store = $data['store'];
+        registerCoreBlocks($registry, static fn (string $id): ?array =>
+            $store->locked(fn () => $store->read('media/' . $id)));
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false);

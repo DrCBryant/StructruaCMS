@@ -20,4 +20,5 @@
 - Add a Media picker to image URL fields, including Image Grid items.
 - Track media references in page snapshots and prevent deletion of referenced images.
 - Allow replacing media bytes and metadata while keeping existing image URLs.
+- Generate responsive JPEG and PNG sources when PHP GD is enabled.
 - Add an HTTP integration test and document the initial deployment layout.

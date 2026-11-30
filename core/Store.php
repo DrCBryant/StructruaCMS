@@ -97,21 +97,25 @@ final class Store
         return array_reverse($records);
     }
 
-    public function writeMedia(string $id, array $record, string $bytes): void
+    public function writeMedia(string $id, array $record, string $bytes, array $variants = []): void
     {
         $key = 'media/' . $id;
         $previous = $this->read($key);
         $record['blobVersion'] = bin2hex(random_bytes(16));
         $path = $this->mediaBlobPath($id, $record);
+        $record['variants'] = array_keys($variants);
         $this->replace($path, $bytes);
         try {
+            foreach ($variants as $width => $variant) {
+                $this->replace($path . '-' . $width, $variant);
+            }
             $this->write($key, $record);
         } catch (Throwable $error) {
-            $this->removeMediaBlob($path);
+            $this->removeMediaFiles($path, $record);
             throw $error;
         }
         if ($previous !== null) {
-            $this->removeMediaBlob($this->mediaBlobPath($id, $previous));
+            $this->removeMediaFiles($this->mediaBlobPath($id, $previous), $previous);
         }
     }
 
@@ -126,7 +130,7 @@ final class Store
         if (!unlink($path)) {
             throw new RuntimeException('Unable to remove media metadata.');
         }
-        $this->removeMediaBlob($blob);
+        $this->removeMediaFiles($blob, $record);
     }
 
     private function mediaBlobPath(string $id, array $record): string
@@ -138,6 +142,16 @@ final class Store
         return $this->path('media/' . $id) . '.blob' . ($version === '' ? '' : '-' . $version);
     }
 
+    private function removeMediaFiles(string $path, array $record): void
+    {
+        foreach ($record['variants'] ?? [] as $width) {
+            if (in_array($width, [320, 640, 1280], true)) {
+                $this->removeMediaBlob($path . '-' . $width);
+            }
+        }
+        $this->removeMediaBlob($path);
+    }
+
     private function removeMediaBlob(string $path): void
     {
         if (is_file($path) && !unlink($path)) {
@@ -145,14 +159,17 @@ final class Store
         }
     }
 
-    public function readMedia(string $id): ?array
+    public function readMedia(string $id, int $width = 0): ?array
     {
         $key = 'media/' . $id;
         $record = $this->read($key);
         if ($record === null) {
             return null;
         }
-        $bytes = file_get_contents($this->mediaBlobPath($id, $record));
+        if ($width !== 0 && !in_array($width, $record['variants'] ?? [], true)) {
+            return null;
+        }
+        $bytes = file_get_contents($this->mediaBlobPath($id, $record) . ($width === 0 ? '' : '-' . $width));
         if ($bytes === false) {
             throw new RuntimeException('Media file is missing.');
         }

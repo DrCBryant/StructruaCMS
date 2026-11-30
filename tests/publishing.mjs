@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
@@ -12,7 +12,10 @@ await once(reservation, 'listening');
 const { port } = reservation.address();
 await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
 const storage = await mkdtemp(join(tmpdir(), 'structura-http-'));
-const server = spawn(process.env.PHP_EXECUTABLE || 'php', ['-S', '127.0.0.1:' + port, '-t', 'public'], {
+const php = process.env.PHP_EXECUTABLE || 'php';
+const phpArgs = JSON.parse(process.env.STRUCTURA_PHP_ARGS || '[]');
+const hasGd = execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("gd");']).toString() === '1';
+const server = spawn(php, [...phpArgs, '-S', '127.0.0.1:' + port, '-t', 'public'], {
   env: { ...process.env, STRUCTURA_STORAGE: storage },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
@@ -89,7 +92,9 @@ try {
   const mediaRoute = 'index.php?route=media';
   assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
   assert.match((await request(mediaRoute)).body, /Upload image/);
-  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR+0AAAAASUVORK5CYII=', 'base64');
+  const png = hasGd
+    ? execFileSync(php, [...phpArgs, '-r', 'imagepng(imagecreatetruecolor(800, 400));'])
+    : Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR+0AAAAASUVORK5CYII=', 'base64');
   const upload = (bytes, token = csrf, fields = {}) => {
     const form = new FormData();
     form.set('csrf', token);
@@ -109,6 +114,14 @@ try {
   assert.equal(mediaResponse.headers.get('content-type'), 'image/png');
   assert.equal(mediaResponse.headers.get('x-content-type-options'), 'nosniff');
   assert.deepEqual(Buffer.from(await mediaResponse.arrayBuffer()), png);
+  const variantUrl = 'index.php?media=' + mediaId + '&width=320';
+  const thumbnail = await fetch(new URL(variantUrl, base));
+  assert.equal(thumbnail.status, hasGd ? 200 : 404);
+  if (hasGd) {
+    const scaled = Buffer.from(await thumbnail.arrayBuffer());
+    assert.equal(scaled.readUInt32BE(16), 320);
+    assert.equal(scaled.readUInt32BE(20), 160);
+  }
   assert.equal((await request('index.php?media=invalid')).status, 404);
   assert.equal((await upload(png)).status, 303);
   const mediaIds = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]);
@@ -177,6 +190,7 @@ try {
   const builtPublic = await request('index.php?page=builder');
   assert.match(builtPublic.body, /Right column/);
   assert.ok(builtPublic.body.includes('<img src="?media=' + mediaId + '" alt="Library entrance" loading="lazy"'));
+  assert.equal(builtPublic.body.includes('&amp;width=320 320w'), hasGd);
   assert.doesNotMatch(builtPublic.body, /image-lightbox\.js/);
   assert.match(builtPublic.body, /<figcaption>Library &amp; archive<\/figcaption>/);
   const invalidImage = JSON.parse(builtForm.layout);
@@ -398,6 +412,7 @@ try {
   assert.equal(replaced.headers.get('content-type'), 'image/gif');
   assert.equal(replaced.headers.get('cache-control'), 'public, no-cache');
   assert.deepEqual(Buffer.from(await replaced.arrayBuffer()), replacement);
+  assert.equal((await request(variantUrl)).status, 404);
   assert.match((await request('index.php?page=builder')).body, new RegExp('src="\\?media=' + mediaId + '"'));
   assert.equal((await request(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);

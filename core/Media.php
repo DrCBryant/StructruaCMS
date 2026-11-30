@@ -40,13 +40,14 @@ final class Media
         }
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
             'mime' => self::TYPES[$image[2]], 'width' => $image[0], 'height' => $image[1], 'bytes' => strlen($bytes)];
-        $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing): void {
+        $variants = self::variants($bytes, $image);
+        $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing, $variants): void {
             $current = $store->read('media/' . $id);
             if ($replacing && ($current === null || ($current['blobVersion'] ?? '') !== $version)
                 || !$replacing && $current !== null) {
                 throw new DomainException('This image changed. Reload the media library and try again.');
             }
-            $store->writeMedia($id, $record, $bytes);
+            $store->writeMedia($id, $record, $bytes, $variants);
         }, true);
     }
 
@@ -92,10 +93,44 @@ final class Media
         }, true);
     }
 
-    public static function serve(Store $store, string $id): void
+    private static function variants(string $bytes, array $image): array
     {
-        $image = preg_match('/\A[a-f0-9]{32}\z/', $id)
-            ? $store->locked(fn () => $store->readMedia($id))
+        if (!function_exists('imagecreatefromstring') || $image[0] <= 320
+            || !in_array($image[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || $image[0] * $image[1] > 8000000) {
+            return [];
+        }
+        $source = @imagecreatefromstring($bytes);
+        if ($source === false) {
+            return [];
+        }
+        $variants = [];
+        foreach ([320, 640, 1280] as $width) {
+            if ($width >= $image[0]) {
+                break;
+            }
+            $scaled = imagescale($source, $width);
+            if ($scaled === false) {
+                continue;
+            }
+            imagesavealpha($scaled, true);
+            ob_start();
+            try {
+                $written = $image[2] === IMAGETYPE_JPEG ? imagejpeg($scaled, null, 85) : imagepng($scaled);
+                $output = ob_get_contents();
+            } finally {
+                ob_end_clean();
+            }
+            if ($written && is_string($output) && strlen($output) <= self::MAX_BYTES) {
+                $variants[$width] = $output;
+            }
+        }
+        return $variants;
+    }
+
+    public static function serve(Store $store, string $id, string $width = ''): void
+    {
+        $image = preg_match('/\A[a-f0-9]{32}\z/', $id) && in_array($width, ['', '320', '640', '1280'], true)
+            ? $store->locked(fn () => $store->readMedia($id, (int) $width))
             : null;
         if ($image === null) {
             http_response_code(404);
