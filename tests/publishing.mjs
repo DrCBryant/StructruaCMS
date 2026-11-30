@@ -123,6 +123,17 @@ try {
   assert.equal((await request('index.php?page=campaign')).robots, 'noindex');
   assert.ok((await request('index.php?page=campaign')).body.includes(canonicalLink));
   const shared = (await request('index.php?page=campaign')).body;
+  const structured = markup => JSON.parse(markup.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1]);
+  assert.deepEqual(structured(shared), {
+    '@context': 'https://schema.org', '@type': 'WebPage', name: 'Campaign', url: canonical, image: sharingImage,
+  });
+  assert.doesNotMatch(editor.body, /application\/ld\+json/);
+  assert.doesNotMatch((await request('index.php?page=missing-structured-page')).body, /application\/ld\+json/);
+  const hostileTitle = 'Example </script> title';
+  const structuredDraft = await request(campaign.location, { ...templateForm, action: 'save', version: '3', seoTitle: hostileTitle });
+  assert.equal(structuredDraft.status, 303);
+  assert.equal(structured((await request(campaign.location.replace('route=admin','route=preview'))).body).name, hostileTitle);
+  assert.equal(structured((await request('index.php?page=campaign')).body).name, 'Campaign');
   assert.ok(shared.includes(imageTag));
   assert.match(shared, /property="og:title" content="Campaign"/);
   assert.match(shared, /property="og:url" content="https:\/\/example.test\/campaign\?a=1&amp;b=2"/);

@@ -1,5 +1,7 @@
 # Roadmap
 
+Page SEO includes Schema.org WebPage structured data in JSON-LD.
+
 Page publications and saved previews support Open Graph sharing metadata.
 
 Page editors can publish a canonical URL with the page's search metadata.

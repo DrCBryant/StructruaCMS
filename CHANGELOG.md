@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Generate WebPage structured data from the page editor’s search and sharing metadata.
+
 - Render Open Graph metadata and let editors set a social sharing image URL per page.
 
 - Add an optional canonical URL to page metadata, draft previews, and publications.

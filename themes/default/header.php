@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= escape($heading) ?></title>
+<?php if (isset($structuredPage)): ?>
+<script type="application/ld+json"><?= json_encode($structuredPage, JSON_THROW_ON_ERROR | JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) ?></script>
+<?php endif; ?>
 <?php foreach ($sharing ?? [] as $property => $content): ?>
 <?php if ($content !== ''): ?><meta property="<?= escape($property) ?>" content="<?= escape($content) ?>"><?php endif; ?>
 <?php endforeach; ?>

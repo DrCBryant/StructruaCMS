@@ -11,6 +11,14 @@ if ($page !== null) {
         'og:url' => $canonical,
         'og:image' => $page['sharingImage'] ?? '',
     ];
+    $structuredPage = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'WebPage',
+        'name' => $sharing['og:title'],
+        'description' => $description,
+        'url' => $canonical,
+        'image' => $sharing['og:image'],
+    ], static fn (string $value): bool => $value !== '');
 }
 $heading = (($page['seoTitle'] ?? '') ?: ($page['title'] ?? 'Page not found')) . ' · ' . $site['title'];
 require __DIR__ . '/header.php';
