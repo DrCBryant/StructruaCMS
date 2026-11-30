@@ -171,6 +171,10 @@ try {
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
   assert.match(await videoPage.text(), /<video[^>]*controls[^>]*src="\/films\/tour.mp4" loop><track kind="captions" default src="\/films\/tour.vtt" srclang="en">/);
+  const autoplayFilm = { ...film, slug: 'autoplay-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes","preload":"none"') };
+  assert.equal((await request(admin, autoplayFilm)).status, 303);
+  assert.match((await request('index.php?page=autoplay-film')).body, /preload="none"[^>]* loop muted autoplay>/);
+  assert.equal((await request(admin, { ...autoplayFilm, slug: 'invalid-preload', layout: autoplayFilm.layout.replace('"preload":"none"', '"preload":"invalid"') })).status, 422);
   assert.match(editor.body, /core\/social-links/);
   const socialLayout = JSON.stringify({ rows: [{ id: 'social-row', columns: [{ id: 'social-column', width: 100, blocks: [{
     id: 'social-widget', type: 'core/social-links', version: 1, attributes: { alignment: 'center', style: 'outline', links: [

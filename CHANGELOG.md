@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add muted autoplay and preload settings to Video Player.
+
 - Reject parent directory traversal in video and caption paths.
 
 - Accept application-relative video and caption URLs for sites hosted in a subdirectory.

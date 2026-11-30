@@ -379,13 +379,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'captions' => ['type' => 'site-path', 'label' => 'WebVTT captions path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'language' => ['type' => 'select', 'label' => 'Caption language', 'default' => 'en', 'options' => ['en', 'es', 'fr', 'de', 'it', 'pt']],
         'loop' => ['type' => 'select', 'label' => 'Loop playback', 'default' => 'no', 'options' => ['no', 'yes']],
+        'muted' => ['type' => 'select', 'label' => 'Start muted', 'default' => 'no', 'options' => ['no', 'yes']],
+        'autoplay' => ['type' => 'select', 'label' => 'Autoplay (muted)', 'default' => 'no', 'options' => ['no', 'yes']],
+        'preload' => ['type' => 'select', 'label' => 'Preload', 'default' => 'metadata', 'options' => ['none', 'metadata', 'auto']],
     ], static function (array $settings): string {
         if ($settings['source'] === '') return '';
         $title = $settings['title'] === '' ? 'Video' : $settings['title'];
         $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
             . '" srclang="' . $settings['language'] . '">';
-        return '<video class="widget-video" controls playsinline preload="metadata" aria-label="' . escape($title)
+        $autoplay = $settings['autoplay'] === 'yes';
+        return '<video class="widget-video" controls playsinline preload="' . $settings['preload'] . '" aria-label="' . escape($title)
             . '" src="' . escape($settings['source']) . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
+            . ($autoplay || $settings['muted'] === 'yes' ? ' muted' : '') . ($autoplay ? ' autoplay' : '')
             . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $track
             . '<a href="' . escape($settings['source']) . '">' . escape($title) . '</a></video>';
     });
