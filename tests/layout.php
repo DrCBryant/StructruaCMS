@@ -142,7 +142,7 @@ check(str_contains($markup, 'href="/join">Join</a>'));
 $features = ['type' => 'core/features', 'version' => 1, 'attributes' => [
     'columns' => 4, 'surface' => 'tinted', 'items' => [
         ['heading' => 'Explore', 'description' => '<Collections>', 'source' => '/library.webp',
-            'alt' => 'Library', 'destination' => '?page=explore'],
+            'alt' => 'Library', 'destination' => '?page=explore', 'icon' => 'star'],
         ['description' => 'Skipped if untitled'],
     ],
 ]];
@@ -152,6 +152,7 @@ check(str_contains($markup, 'widget-features-4 widget-features-tinted'));
 check(str_contains($markup, '<h2><a href="?page=explore">Explore</a></h2>'));
 check(str_contains($markup, '&lt;Collections&gt;'));
 check(str_contains($markup, '<img src="/library.webp" alt="Library"'));
+check(str_contains($markup, 'aria-hidden="true"'));
 $social = ['type' => 'core/social-links', 'version' => 1, 'attributes' => [
     'alignment' => 'center', 'style' => 'outline', 'links' => [
         ['network' => 'Instagram', 'destination' => 'https://example.test/profile?a=1&b=2', 'label' => 'Follow our studio', 'newWindow' => 'yes'],

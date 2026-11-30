@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add built-in decorative icons to Features cards.
+
 - Reject encoded backslash parent traversal in site-hosted media paths.
 
 - Verify custom caption language fields through the page editor.

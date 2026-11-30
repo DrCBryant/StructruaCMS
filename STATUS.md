@@ -22,7 +22,7 @@ A native Testimonials widget supports editable entries, portraits, names, roles,
 
 Price Table supports repeatable plans and feature lists, regular and sale prices, a featured plan marker, and optional shared Button actions. Feature icons and expanded design controls remain pending.
 
-Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, responsive columns, and three surfaces. Icon controls and additional design settings remain pending.
+Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, built-in decorative icons, responsive columns, and three surfaces. Additional design settings remain pending.
 
 Social Links supports up to 16 validated profiles across ten network choices, optional accessible labels, safe new-tab behavior, alignment, and filled, outlined, or text styles. Brand icon assets and detailed per-network styling remain pending.
 
