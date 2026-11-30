@@ -1,5 +1,8 @@
 # Roadmap
 
+The initial Editor widget supports structured text blocks, emphasis and links. Visual editing, HTML source, tables, colors, inline media and remaining parity work remain pending.
+
+
 Collections have initial category definitions, entry assignments and published category archives. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
 
 

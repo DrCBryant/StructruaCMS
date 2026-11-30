@@ -1,5 +1,8 @@
 # Status
 
+The Editor widget stores structured paragraphs, headings, quotes, list items and inline segments with emphasis and safe links. A WYSIWYG interface, arbitrary HTML, tables, colors and inline media remain pending.
+
+
 Collections support additive, collection-local categories. Draft and published assignments remain separate, revisions restore assignments, and public category archives list published entries. Category editing, deletion, hierarchy, tags and multiple taxonomies remain pending.
 
 

@@ -656,6 +656,51 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     ], static fn (array $settings): string => '<div aria-hidden="true" class="widget-spacer-'
         . $settings['height'] . '"></div>');
 
+    $registry->register('core/editor', 'Editor', 'Content', 1, [
+        'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
+            'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
+                'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered']],
+            'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => [
+                'text' => ['type' => 'textarea', 'label' => 'Segment text', 'default' => '', 'maxLength' => 4000],
+                'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
+                    'options' => ['normal', 'bold', 'italic', 'bold-italic']],
+                'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+            ]],
+        ]],
+    ], static function (array $settings): string {
+        $output = '';
+        $list = '';
+        foreach ($settings['blocks'] as $block) {
+            $content = '';
+            foreach ($block['segments'] as $segment) {
+                if ($segment['text'] === '') continue;
+                $text = escape($segment['text']);
+                if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
+                if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+                if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
+                $content .= $text;
+            }
+            if ($content === '') continue;
+            $nextList = match ($block['type']) { 'bullet' => 'ul', 'numbered' => 'ol', default => '' };
+            if ($list !== $nextList) {
+                if ($list !== '') $output .= '</' . $list . '>';
+                if ($nextList !== '') $output .= '<' . $nextList . '>';
+                $list = $nextList;
+            }
+            if ($list !== '') {
+                $output .= '<li class="copy">' . $content . '</li>';
+            } else {
+                $tag = match ($block['type']) {
+                    'heading2' => 'h2', 'heading3' => 'h3', 'heading4' => 'h4',
+                    'heading5' => 'h5', 'heading6' => 'h6', 'quote' => 'blockquote', default => 'p',
+                };
+                $output .= '<' . $tag . ' class="copy">' . $content . '</' . $tag . '>';
+            }
+        }
+        if ($list !== '') $output .= '</' . $list . '>';
+        return $output === '' ? '' : '<div class="widget-editor">' . $output . '</div>';
+    });
+
     $registry->register('core/text', 'Text', 'Content', 1, [
         'text' => ['type' => 'textarea', 'label' => 'Text', 'default' => '', 'maxLength' => 10000],
     ], static fn (array $settings): string => '<p class="copy">' . escape($settings['text']) . '</p>');

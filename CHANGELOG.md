@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add a structured Editor widget with headings, lists, quotes, emphasis and links.
+
+
 - Add collection categories with versioned entry assignments and public category archives.
 
 

@@ -1,0 +1,3 @@
+# 0009. Initial structured editor
+
+Store editor content as bounded blocks and inline segments with explicit text, emphasis and link fields. Render only application-selected semantic elements, escaping text and validating links with the shared URL policy. User-provided HTML is treated as text. This provides an initial safe editing model without introducing an HTML sanitizer or a new PHP extension requirement. A visual editor, HTML interchange, tables and inline media remain required; any future HTML import must use a separately validated sanitization boundary and preserve this structured representation.

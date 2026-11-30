@@ -169,6 +169,22 @@ foreach ([
     } catch (DomainException) {
     }
 }
+$richEditor = ['type' => 'core/editor', 'version' => 1, 'attributes' => ['blocks' => [
+    ['type' => 'heading2', 'segments' => [['text' => 'Welcome <everyone>', 'format' => 'bold']]],
+    ['type' => 'paragraph', 'segments' => [['text' => 'Read '], ['text' => 'more', 'format' => 'italic', 'link' => '/about']]],
+    ['type' => 'bullet', 'segments' => [['text' => 'First']]],
+    ['type' => 'bullet', 'segments' => [['text' => 'Second']]],
+]]];
+$markup = $registry->render($richEditor);
+check(str_contains($markup, '<h2 class="copy"><strong>Welcome &lt;everyone&gt;</strong></h2>'));
+check(str_contains($markup, 'Read <a href="/about"><em>more</em></a>'));
+check(str_contains($markup, '<ul><li class="copy">First</li><li class="copy">Second</li></ul>'));
+$richEditor['attributes']['blocks'][1]['segments'][1]['link'] = 'javascript:alert(1)';
+try {
+    $registry->render($richEditor);
+    throw new RuntimeException('Accepted an unsafe rich text link.');
+} catch (DomainException) {
+}
 $hero = ['type' => 'core/hero', 'version' => 1, 'attributes' => [
     'label' => 'Highlights', 'slides' => [
         ['source' => '/hero.webp', 'alt' => 'Garden', 'heading' => 'Welcome <all>', 'copy' => 'A place for everyone',

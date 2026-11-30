@@ -684,6 +684,26 @@ try {
   const submissionId = inbox.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId })).status, 422);
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes', csrf: 'bad' })).status, 403);
+  const richLayout = { rows: [{ id: 'rich-row', columns: [{ id: 'rich-column', width: 100, blocks: [
+    { id: 'rich', type: 'core/editor', version: 1, attributes: { blocks: [
+      { type: 'heading2', segments: [{ text: 'Our <mission>', format: 'bold' }] },
+      { type: 'paragraph', segments: [{ text: 'Read ' }, { text: 'our story', format: 'italic', link: '/story' }] },
+      { type: 'bullet', segments: [{ text: 'First goal' }] },
+      { type: 'bullet', segments: [{ text: 'Second goal' }] },
+    ] } },
+  ] }] }] };
+  const richForm = { title: 'Rich page', slug: 'rich-page', version: '0', layout: JSON.stringify(richLayout), action: 'publish' };
+  assert.equal((await request(admin, richForm, true)).status, 403);
+  const badRichLayout = structuredClone(richLayout);
+  badRichLayout.rows[0].columns[0].blocks[0].attributes.blocks[1].segments[1].link = 'javascript:alert(1)';
+  assert.equal((await request(admin, { ...richForm, layout: JSON.stringify(badRichLayout) })).status, 422);
+  const richPage = await request(admin, richForm);
+  assert.equal(richPage.status, 303);
+  const richPublic = (await request('index.php?page=rich-page')).body;
+  assert.match(richPublic, /<h2 class="copy"><strong>Our &lt;mission&gt;<\/strong><\/h2>/);
+  assert.match(richPublic, /Read <a href="\/story"><em>our story<\/em><\/a>/);
+  assert.match(richPublic, /<ul><li class="copy">First goal<\/li><li class="copy">Second goal<\/li><\/ul>/);
+  assert.match((await request('index.php?search=Second%20goal')).body, /rich-page/);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -921,6 +941,18 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL(richPage.location, base).href);
+      const richWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      const richParagraph = richWidget.getByRole('group', { name: 'Content blocks', exact: true }).getByRole('group', { name: 'Item 2', exact: true });
+      const richSegments = richParagraph.getByRole('group', { name: 'Text segments', exact: true });
+      await richSegments.getByRole('button', { name: 'Add item', exact: true }).click();
+      const newSegment = richSegments.getByRole('group', { name: 'Item 3', exact: true });
+      await newSegment.getByLabel('Segment text').fill(' Private update');
+      await newSegment.getByLabel('Emphasis').selectOption('bold');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      const richPreview = richPage.location.replace('route=admin', 'route=preview');
+      assert.match((await request(richPreview)).body, /<strong> Private update<\/strong>/);
+      assert.doesNotMatch((await request('index.php?page=rich-page')).body, /Private update/);
       await editorPage.goto(new URL(articlesAdmin, base).href);
       await editorPage.getByLabel('Category name').fill('Arts');
       await editorPage.getByLabel('Category slug').fill('arts');
@@ -1372,6 +1404,7 @@ try {
   assert.equal((await request('index.php?page=after-backup')).status, 404);
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.match((await request(newsAdmin)).body, /Private update/);
+  assert.match((await request('index.php?page=rich-page')).body, /our story/);
   assert.match((await request(eventUrl)).body, /&lt;Main Hall&gt;/);
   assert.match((await request(eventsAdmin)).body, /name="fields\[details\]"/);
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);
