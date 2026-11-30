@@ -136,6 +136,9 @@ $pricing = ['type' => 'core/price-table', 'version' => 1, 'attributes' => ['colu
 ]]]];
 $markup = $registry->render($pricing);
 check(str_contains($markup, 'widget-price-featured'));
+check(str_contains($markup, '<h2 class="widget-price-heading">Library supporter</h2>'));
+$pricing['attributes']['headingLevel'] = 3;
+check(str_contains($registry->render($pricing), '<h3 class="widget-price-heading">Library supporter</h3>'));
 check(str_contains($markup, 'widget-price-columns-3 widget-price-tablet-2 widget-price-mobile-1'));
 check(str_contains($markup, '<del>Regular USD 20</del> <strong>Sale USD 15</strong>'));
 check(str_contains($markup, 'aria-hidden="true"'));

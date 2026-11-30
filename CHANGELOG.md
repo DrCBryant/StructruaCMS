@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a semantic heading level control to Price Table plans.
+
 - Verify responsive Price Table columns through the browser editor.
 
 - Add responsive column controls to Price Table.

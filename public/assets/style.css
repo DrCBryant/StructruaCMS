@@ -110,7 +110,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 }
 .widget-price-plan { display: flex; flex-direction: column; padding: 1rem; border: 1px solid #cdd8d1; border-radius: .35rem; }
 .widget-price-plan li .widget-icon { display: inline-flex; vertical-align: middle; margin-inline-end: .4rem; }
-.widget-price-plan h2 { margin-block: .25rem; }
+.widget-price-heading { margin-block: .25rem; }
 .widget-price-featured { border-color: #153d30; background: #e7f1e9; }
 .widget-price-badge { margin-block: 0 .35rem; font-weight: 600; }
 .widget-price-amount { font-size: 1.15rem; }

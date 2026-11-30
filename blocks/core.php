@@ -250,6 +250,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'columns' => ['type' => 'select', 'label' => 'Price table desktop columns', 'default' => 'auto', 'options' => ['auto', 1, 2, 3, 4]],
         'tabletColumns' => ['type' => 'select', 'label' => 'Price table tablet columns', 'default' => 'auto', 'options' => ['auto', 1, 2, 3, 4]],
         'mobileColumns' => ['type' => 'select', 'label' => 'Price table mobile columns', 'default' => 'auto', 'options' => ['auto', 1, 2]],
+        'headingLevel' => ['type' => 'select', 'label' => 'Plan heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],
         'plans' => ['type' => 'repeater', 'label' => 'Plans', 'default' => [], 'maxItems' => 8, 'fields' => [
             'name' => ['type' => 'text', 'label' => 'Plan name', 'default' => '', 'maxLength' => 200],
             'description' => ['type' => 'textarea', 'label' => 'Plan description', 'default' => '', 'maxLength' => 1000],
@@ -288,7 +289,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $featured = $plan['featured'] === 'yes';
             $plans .= '<article class="widget-price-plan' . ($featured ? ' widget-price-featured' : '') . '">'
                 . ($featured ? '<p class="widget-price-badge">Featured plan</p>' : '')
-                . '<h2>' . escape($plan['name']) . '</h2>'
+                . '<h' . $settings['headingLevel'] . ' class="widget-price-heading">' . escape($plan['name'])
+                . '</h' . $settings['headingLevel'] . '>'
                 . ($plan['description'] === '' ? '' : '<p class="copy">' . escape($plan['description']) . '</p>')
                 . ($prices === '' ? '' : '<p class="widget-price-amount">' . $prices
                     . ($plan['period'] === '' ? '' : ' <span>' . escape($plan['period']) . '</span>') . '</p>')
