@@ -170,7 +170,7 @@ try {
   assert.equal((await request(admin, film)).status, 303);
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
-  assert.match(await videoPage.text(), /<video[^>]*controls[^>]*src="\/films\/tour.mp4" loop><track kind="captions" default src="\/films\/tour.vtt" srclang="en">/);
+  assert.match(await videoPage.text(), /<video[^>]*controls[^>]*src="\/films\/tour.mp4" loop><track kind="captions" default src="\/films\/tour.vtt" srclang="en" label="English">/);
   const autoplayFilm = { ...film, slug: 'autoplay-film', layout: film.layout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes","preload":"none"') };
   assert.equal((await request(admin, autoplayFilm)).status, 303);
   assert.match((await request('index.php?page=autoplay-film')).body, /preload="none"[^>]* loop muted autoplay>/);
@@ -531,7 +531,8 @@ try {
         });
         await editorPage.waitForFunction(() => {
           const video = document.querySelector('video');
-          return video.currentTime > 0.2 && video.textTracks[0]?.cues?.[0]?.text === 'Campus tour';
+          return video.currentTime > 0.2 && video.textTracks[0]?.cues?.[0]?.text === 'Campus tour'
+            && video.textTracks[0]?.label === 'English';
         }, null, { timeout: 5000 }).catch(async error => {
           const playback = await editorPage.locator('video').evaluate(video => ({
             time: video.currentTime, error: video.error?.message, trackState: video.querySelector('track').readyState,

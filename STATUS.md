@@ -42,6 +42,8 @@ Video Player renders site-hosted video and caption files with browser playback c
 
 Video Player also supports muted autoplay and configurable preload. Autoplay always sets muted for browser compatibility.
 
+Caption tracks expose their language as a readable label in browser playback controls.
+
 Video and caption URLs support root-relative paths and application-relative paths beginning with `./`.
 
 Video and caption path fields use the URL keyboard on supported mobile devices.

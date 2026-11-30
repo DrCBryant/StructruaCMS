@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Label video caption tracks with their language in browser playback controls.
+
 - Verify selecting and publishing a Video Player poster from the media library.
 
 - Verify media deletion protection for saved video posters.

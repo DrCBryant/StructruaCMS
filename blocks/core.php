@@ -385,8 +385,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     ], static function (array $settings): string {
         if ($settings['source'] === '') return '';
         $title = $settings['title'] === '' ? 'Video' : $settings['title'];
+        $captionLanguages = ['en' => 'English', 'es' => 'Spanish', 'fr' => 'French',
+            'de' => 'German', 'it' => 'Italian', 'pt' => 'Portuguese'];
         $track = $settings['captions'] === '' ? '' : '<track kind="captions" default src="' . escape($settings['captions'])
-            . '" srclang="' . $settings['language'] . '">';
+            . '" srclang="' . $settings['language'] . '" label="' . $captionLanguages[$settings['language']] . '">';
         $autoplay = $settings['autoplay'] === 'yes';
         return '<video class="widget-video" controls playsinline preload="' . $settings['preload'] . '" aria-label="' . escape($title)
             . '" src="' . escape($settings['source']) . '"' . ($settings['loop'] === 'yes' ? ' loop' : '')
