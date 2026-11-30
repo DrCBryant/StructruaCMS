@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify muted video autoplay in Chrome.
+
 - Add muted autoplay and preload settings to Video Player.
 
 - Reject parent directory traversal in video and caption paths.

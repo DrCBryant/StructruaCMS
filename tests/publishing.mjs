@@ -532,6 +532,19 @@ try {
           }));
           throw new Error(JSON.stringify(playback), { cause: error });
         });
+        const autoPlayback = playbackLayout.replace('"loop":"yes"', '"loop":"yes","autoplay":"yes"');
+        assert.equal((await request(admin, { ...film, slug: 'video-autoplay-check', layout: autoPlayback })).status, 303);
+        const autoplayContext = await browser.newContext();
+        try {
+          const autoplayPage = await autoplayContext.newPage();
+          await autoplayPage.goto(new URL('index.php?page=video-autoplay-check', base).href);
+          await autoplayPage.waitForFunction(() => {
+            const video = document.querySelector('video');
+            return video.autoplay && video.muted && video.currentTime > 0.2;
+          }, null, { timeout: 5000 });
+        } finally {
+          await autoplayContext.close();
+        }
       } finally {
         await rm(join(fixtureDir, 'tour.webm'), { force: true });
         await rm(join(fixtureDir, 'tour.vtt'), { force: true });
