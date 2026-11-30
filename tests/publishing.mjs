@@ -291,10 +291,26 @@ try {
       await editorPage.getByRole('button', { name: 'Add item', exact: true }).click();
       await editorPage.getByLabel('Button label', { exact: true }).fill('Start here');
       await editorPage.getByLabel('Destination URL', { exact: true }).fill('/start');
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/image-grid');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const gallery = editorPage.getByRole('group', { name: 'Image Grid', exact: true });
+      await gallery.getByRole('button', { name: 'Add item', exact: true }).click();
+      await gallery.getByLabel('Image URL (site path or HTTPS)', { exact: true }).fill('/gallery.webp');
+      await gallery.getByLabel('Caption', { exact: true }).fill('Gallery caption');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
-      assert.match((await request('index.php?page=button-group')).body, /href="\/start">Start here<\/a>/);
+      const publishedWidgets = 'index.php?page=button-group';
+      assert.match((await request(publishedWidgets)).body, /href="\/start">Start here<\/a>/);
+      await editorPage.goto(new URL(publishedWidgets, base).href);
+      const publicGallery = editorPage.locator('.widget-image-grid');
+      await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();
+      const columnCount = () => publicGallery.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      assert.equal(await columnCount(), 3);
+      await editorPage.setViewportSize({ width: 560, height: 800 });
+      assert.equal(await columnCount(), 2);
+      await editorPage.setViewportSize({ width: 375, height: 800 });
+      assert.equal(await columnCount(), 1);
     } finally {
       await browser.close();
     }

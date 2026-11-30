@@ -76,10 +76,12 @@ function registerCoreBlocks(BlockRegistry $registry): void
             . $settings['align'] . '">' . $heading . $copy . $button . '</div>';
     });
 
-    $registry->register('core/image', 'Image', 'Images', 1, [
+    $imageFields = [
         'source' => ['type' => 'image-url', 'label' => 'Image URL (site path or HTTPS)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],
         'caption' => ['type' => 'text', 'label' => 'Caption', 'default' => '', 'maxLength' => 500],
+    ];
+    $registry->register('core/image', 'Image', 'Images', 1, $imageFields + [
         'width' => ['type' => 'select', 'label' => 'Maximum width (%)', 'default' => 100, 'options' => [25, 50, 75, 100]],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end']],
@@ -92,6 +94,24 @@ function registerCoreBlocks(BlockRegistry $registry): void
             . $settings['alignment'] . '"><img src="' . escape($settings['source']) . '" alt="'
             . escape($settings['alt']) . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">'
             . $caption . '</figure>';
+    });
+
+    $registry->register('core/image-grid', 'Image Grid', 'Images', 1, [
+        'images' => ['type' => 'repeater', 'label' => 'Images', 'default' => [], 'maxItems' => 32,
+            'fields' => $imageFields],
+        'columns' => ['type' => 'select', 'label' => 'Desktop columns', 'default' => 3, 'options' => [2, 3, 4]],
+        'spacing' => ['type' => 'select', 'label' => 'Spacing', 'default' => 'regular',
+            'options' => ['compact', 'regular', 'wide']],
+        'fit' => ['type' => 'select', 'label' => 'Image fitting', 'default' => 'natural',
+            'options' => ['natural', 'square', 'landscape']],
+    ], static function (array $settings) use ($registry): string {
+        $items = '';
+        foreach ($settings['images'] as $image) {
+            $items .= $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
+        }
+        return $items === '' ? '' : '<div class="widget-image-grid widget-image-grid-' . $settings['columns']
+            . ' widget-image-grid-' . $settings['spacing'] . ' widget-image-grid-' . $settings['fit'] . '">'
+            . $items . '</div>';
     });
 
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [

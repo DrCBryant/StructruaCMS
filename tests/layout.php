@@ -101,4 +101,14 @@ try {
     throw new RuntimeException('Accepted an invalid repeater destination.');
 } catch (DomainException) {
 }
+$gallery = ['type' => 'core/image-grid', 'version' => 1, 'attributes' => [
+    'fit' => 'square', 'images' => [
+        ['source' => '/one.webp', 'alt' => 'Front', 'caption' => 'Front & garden'],
+        ['source' => 'https://example.test/two.webp', 'alt' => 'Rear'],
+    ],
+]];
+$markup = $registry->render($gallery);
+check(str_contains($markup, 'widget-image-grid-square'));
+check(substr_count($markup, '<figure') === 2);
+check(str_contains($markup, '<figcaption>Front &amp; garden</figcaption>'));
 echo "Layout checks passed.\n";

@@ -68,6 +68,18 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-cta-outlined { border: 1px solid currentColor; }
 .widget-cta-align-center { text-align: center; }
 .widget-cta-align-end { text-align: end; }
+.widget-image-grid { display: grid; gap: 1rem; align-items: start; }
+.widget-image-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.widget-image-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.widget-image-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.widget-image-grid-compact { gap: .5rem; }
+.widget-image-grid-wide { gap: 1.5rem; }
+.widget-image-grid .widget-image { margin: 0; }
+.widget-image-grid-square img, .widget-image-grid-landscape img { inline-size: 100%; object-fit: cover; }
+.widget-image-grid-square img { aspect-ratio: 1; }
+.widget-image-grid-landscape img { aspect-ratio: 16 / 9; }
+@media (max-width: 42rem) { .widget-image-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 28rem) { .widget-image-grid { grid-template-columns: minmax(0, 1fr); } }
 .widget-image { margin: 1rem 0; }
 .widget-image img { display: block; max-inline-size: 100%; block-size: auto; }
 .widget-image-width-25 { max-inline-size: 25%; }
