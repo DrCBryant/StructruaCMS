@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+require __DIR__ . '/../core/Web.php';
+require __DIR__ . '/../core/BlockRegistry.php';
+require __DIR__ . '/../core/Layout.php';
+require __DIR__ . '/../blocks/core.php';
+
+function check(bool $condition): void
+{
+    if (!$condition) {
+        throw new RuntimeException('Layout test failed.');
+    }
+}
+
+$registry = new BlockRegistry();
+registerCoreBlocks($registry);
+$heading = ['id' => 'heading', 'type' => 'core/heading', 'version' => 1,
+    'attributes' => ['text' => '<em>Welcome</em>', 'level' => 3]];
+$unknown = ['id' => 'unknown', 'type' => 'extension/missing', 'version' => 1,
+    'attributes' => ['text' => 'Preserve this value']];
+$layout = ['rows' => [['id' => 'row', 'columns' => [
+    ['id' => 'first', 'width' => 67, 'blocks' => [$heading]],
+    ['id' => 'second', 'width' => 33, 'blocks' => [$unknown]],
+]]]];
+Layout::validate($layout);
+$preview = Layout::render($layout, $registry, true);
+$public = Layout::render($layout, $registry, false);
+check(str_contains($preview['body'], 'Unavailable widget: extension/missing'));
+check(!str_contains($public['body'], 'extension/missing'));
+check(str_contains($public['body'], '<h3>&lt;em&gt;Welcome&lt;/em&gt;</h3>'));
+check(str_contains($public['css'], 'minmax(0,67fr) minmax(0,33fr)'));
+check($layout['rows'][0]['columns'][1]['blocks'][0] === $unknown);
+$bad = $layout;
+$bad['rows'][0]['columns'][0]['width'] = 66;
+try {
+    Layout::validate($bad);
+    throw new RuntimeException('Accepted invalid column widths.');
+} catch (DomainException) {
+}
+$heading['attributes']['level'] = 10;
+try {
+    $registry->render($heading);
+    throw new RuntimeException('Accepted invalid heading level.');
+} catch (DomainException) {
+}
+$button = ['type' => 'core/button', 'version' => 1, 'attributes' => [
+    'label' => 'Read & learn', 'destination' => '?page=about&ref=home', 'appearance' => 'outline',
+]];
+$markup = $registry->render($button);
+check(str_contains($markup, 'widget-button-outline'));
+check(str_contains($markup, 'href="?page=about&amp;ref=home"'));
+check(str_contains($markup, 'Read &amp; learn'));
+foreach (['javascript:alert(1)', '//external.example/', '/\\external.example/', 'https://user@external.example/'] as $unsafe) {
+    $button['attributes']['destination'] = $unsafe;
+    try {
+        $registry->render($button);
+        throw new RuntimeException('Accepted an invalid destination.');
+    } catch (DomainException) {
+    }
+}
+$divider = ['type' => 'core/divider', 'version' => 1, 'attributes' => ['line' => 'dotted', 'width' => 50]];
+check($registry->render($divider) === '<hr class="widget-divider widget-divider-dotted widget-divider-width-50">');
+$spacer = ['type' => 'core/spacer', 'version' => 1, 'attributes' => ['height' => 4]];
+check($registry->render($spacer) === '<div aria-hidden="true" class="widget-spacer-4"></div>');
+$spacer['attributes']['height'] = 100;
+try {
+    $registry->render($spacer);
+    throw new RuntimeException('Accepted unavailable spacer height.');
+} catch (DomainException) {
+}
+echo "Layout checks passed.\n";

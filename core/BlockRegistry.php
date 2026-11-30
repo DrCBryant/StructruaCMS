@@ -1,0 +1,74 @@
+<?php
+declare(strict_types=1);
+
+final class BlockRegistry
+{
+    private array $definitions = [];
+
+    public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render): void
+    {
+        if (!preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $type)
+            || $version < 1 || isset($this->definitions[$type])) {
+            throw new InvalidArgumentException('Invalid or duplicate block registration.');
+        }
+        $this->definitions[$type] = compact('title', 'category', 'version', 'fields', 'render');
+    }
+
+    public function settings(): array
+    {
+        return array_map(static function (array $definition): array {
+            unset($definition['render']);
+            return $definition;
+        }, $this->definitions);
+    }
+
+    public function attributes(array $block): ?array
+    {
+        $definition = $this->definitions[$block['type']] ?? null;
+        if ($definition === null || $definition['version'] !== $block['version']) {
+            return null;
+        }
+        $values = [];
+        foreach ($definition['fields'] as $key => $field) {
+            $value = $block['attributes'][$key] ?? $field['default'];
+            $valid = match ($field['type']) {
+                'text', 'textarea' => is_string($value) && strlen($value) <= $field['maxLength']
+                    && preg_match('//u', $value) === 1,
+                'url' => is_string($value) && self::validUrl($value),
+                'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
+                    || str_starts_with($value, '/') || strtolower((string) parse_url($value, PHP_URL_SCHEME)) === 'https'),
+                'select' => (is_int($value) || is_string($value))
+                    && in_array($value, $field['options'], true),
+                default => throw new LogicException('Unsupported block field type.'),
+            };
+            if (!$valid) {
+                throw new DomainException('Invalid widget field: ' . $field['label']);
+            }
+            $values[$key] = $value;
+        }
+        return $values;
+    }
+
+    private static function validUrl(string $value): bool
+    {
+        if ($value === '') {
+            return true;
+        }
+        if (strlen($value) > 2048 || preg_match('/[\x00-\x20\x7f]/', $value) || str_contains($value, chr(92))) {
+            return false;
+        }
+        if (preg_match('~\A/(?!/)|\A[?#]~', $value)) {
+            return true;
+        }
+        $parts = parse_url($value);
+        return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
+            && !empty($parts['host'])
+            && !isset($parts['user']) && !isset($parts['pass']);
+    }
+
+    public function render(array $block): ?string
+    {
+        $values = $this->attributes($block);
+        return $values === null ? null : ($this->definitions[$block['type']]['render'])($values);
+    }
+}

@@ -1,0 +1,256 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const reservation = createServer().listen(0, '127.0.0.1');
+await once(reservation, 'listening');
+const { port } = reservation.address();
+await new Promise((resolve, reject) => reservation.close(error => error ? reject(error) : resolve()));
+const storage = await mkdtemp(join(tmpdir(), 'structura-http-'));
+const server = spawn(process.env.PHP_EXECUTABLE || 'php', ['-S', '127.0.0.1:' + port, '-t', 'public'], {
+  env: { ...process.env, STRUCTURA_STORAGE: storage },
+  stdio: ['ignore', 'ignore', 'pipe'],
+});
+let log = '';
+server.stderr.setEncoding('utf8').on('data', chunk => { log += chunk; });
+const closed = new Promise(resolve => server.once('close', resolve));
+server.on('error', error => { log += String(error); });
+
+const base = 'http://127.0.0.1:' + port + '/';
+let cookie = '';
+let csrf = '';
+async function request(path = 'index.php', form, anonymous = false) {
+  const response = await fetch(new URL(path, base), {
+    redirect: 'manual',
+    headers: !anonymous && cookie ? { cookie } : {},
+    method: form ? 'POST' : 'GET',
+    body: form ? new URLSearchParams({ csrf, ...form }) : undefined,
+  });
+  const body = await response.text();
+  if (!anonymous) {
+    cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+    csrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
+  }
+  return { status: response.status, location: response.headers.get('location'), body };
+}
+
+try {
+  let response;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try { response = await request(); break; } catch { await delay(50); }
+  }
+  assert.equal(response?.status, 200);
+  assert.match(response.body, /Set up Structura CMS/);
+  const admin = 'index.php?route=admin';
+  const password = 'test-password-with-entropy';
+  assert.equal((await request('index.php', { title: 'Test Site', password, csrf: 'bad' })).status, 403);
+  assert.equal((await request('index.php', { title: 'Test Site', password })).status, 303);
+  assert.equal((await request('storage/site.json')).status, 404);
+  assert.equal((await request('core/Store.php')).status, 404);
+  const home = await request();
+  assert.match(home.body, /Welcome to your new site/);
+  const homeFile = join(storage, 'pages', '00000000000000000000000000000001.json');
+  const storedHome = JSON.parse(await readFile(homeFile, 'utf8'));
+  storedHome.draft.layout.rows = [{
+    id: 'row', columns: [{
+      id: 'column', width: 100, blocks: [{
+        id: 'heading', type: 'core/heading', version: 1, attributes: { text: 'Layout heading', level: 3 },
+      }],
+    }],
+  }];
+  storedHome.published = storedHome.draft;
+  await writeFile(homeFile, JSON.stringify(storedHome));
+  const withLayout = await fetch(new URL('index.php', base));
+  const policy = withLayout.headers.get('content-security-policy');
+  const nonce = policy?.match(/'nonce-([^']+)'/)?.[1];
+  assert.ok(nonce);
+  const layoutMarkup = await withLayout.text();
+  assert.ok(layoutMarkup.includes('<style nonce="' + nonce + '">'));
+  assert.match(layoutMarkup, /<h3>Layout heading<\/h3>/);
+  assert.equal((await request('index.php', { title: 'Second installation', password })).status, 405);
+  const login = await request(admin);
+  assert.match(login.body, /Sign in/);
+  const precedingCookie = cookie;
+  assert.equal((await request(admin, { action: 'login', password })).status, 303);
+  assert.notEqual(cookie, precedingCookie);
+  const editor = await request(admin);
+  assert.match(editor.body, /New page/);
+  assert.match(editor.body, /id="layout-editor"/);
+  assert.match(editor.body, /core\/heading/);
+  const built = { rows: [{ id: 'row', columns: [
+    { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],
+      attributes: { text: 'Heading edited in the builder', level: 4 } }] },
+    { id: 'right', width: 40, blocks: [{ id: 'copy', type: 'core/text', version: 1,
+      attributes: { text: 'Right column' } }, { id: 'picture', type: 'core/image', version: 1,
+      attributes: { source: '/images/entrance.webp', alt: 'Library entrance', caption: 'Library & archive', width: 50 } }] },
+  ] }] };
+  const builtForm = { title: 'Builder', slug: 'builder', version: '0', layout: JSON.stringify(built) };
+  const importCheck = await request(admin, { action: 'validate-layout', layout: builtForm.layout });
+  assert.equal(importCheck.status, 200);
+  assert.deepEqual(JSON.parse(importCheck.body).layout, built);
+  const invalidImport = await request(admin, { action: 'validate-layout', layout: '{"rows":[{}]}' });
+  assert.equal(invalidImport.status, 422);
+  assert.equal(typeof JSON.parse(invalidImport.body).error, 'string');
+  assert.equal((await request(admin, { action: 'validate-layout', layout: builtForm.layout, csrf: 'bad' })).status, 403);
+  assert.equal((await request('index.php?page=builder')).status, 404);
+  const builtPage = await request(admin, { ...builtForm, action: 'save' });
+  assert.equal(builtPage.status, 303);
+  assert.equal((await request('index.php?page=builder')).status, 404);
+  const builtPreview = builtPage.location.replace('route=admin', 'route=preview');
+  assert.equal((await request(builtPreview + '&device=mobile', undefined, true)).status, 403);
+  const mobilePreview = await request(builtPreview + '&device=mobile');
+  assert.equal(mobilePreview.status, 200);
+  assert.match(mobilePreview.body, /class="preview-frame preview-mobile"/);
+  assert.match(mobilePreview.body, /title="Mobile draft preview"/);
+  const frame = await fetch(new URL(builtPreview + '&frame=yes', base), { headers: { cookie } });
+  assert.match(frame.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+  assert.match(frame.headers.get('cache-control'), /no-store/);
+  assert.match(await frame.text(), /Heading edited in the builder/);
+  assert.equal((await request(builtPreview + '&device=invalid')).status, 404);
+  assert.match((await request(builtPreview)).body, /<h4>Heading edited in the builder<\/h4>/);
+  assert.match((await request(builtPage.location)).body, /Right column/);
+  built.rows[0].columns[0].blocks[0].attributes.level = 11;
+  assert.equal((await request(builtPage.location, {
+    ...builtForm, layout: JSON.stringify(built), action: 'publish', version: '1',
+  })).status, 422);
+  assert.equal((await request(builtPage.location, {
+    ...builtForm, action: 'publish', version: '1',
+  })).status, 303);
+  const builtPublic = await request('index.php?page=builder');
+  assert.match(builtPublic.body, /Right column/);
+  assert.match(builtPublic.body, /<img src="\/images\/entrance\.webp" alt="Library entrance" loading="lazy"/);
+  assert.match(builtPublic.body, /<figcaption>Library &amp; archive<\/figcaption>/);
+  const invalidImage = JSON.parse(builtForm.layout);
+  invalidImage.rows[0].columns[1].blocks[1].attributes.source = 'http://example.test/entrance.png';
+  assert.equal((await request(builtPage.location, {
+    ...builtForm, action: 'save', version: '2', layout: JSON.stringify(invalidImage),
+  })).status, 422);
+
+  const widgets = 'index.php?route=widgets';
+  assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
+  assert.match((await request(widgets + '&q=heading')).body, /In use: 2 draft instances and 2 published instances/);
+  assert.equal((await request(widgets, { action: 'disable', widget: 'core/heading', csrf: 'bad' })).status, 403);
+  assert.equal((await request(widgets, { action: 'disable', widget: 'core/heading' })).status, 303);
+  assert.match((await request(widgets)).body, /Enable Heading/);
+  assert.match((await request(admin)).body, /&quot;disabled&quot;:true/);
+  assert.equal((await request(admin, { ...builtForm, action: 'save' })).status, 422);
+  assert.equal((await request(builtPage.location, { ...builtForm, action: 'save', version: '2' })).status, 303);
+  assert.match((await request('index.php?page=builder')).body, /Heading edited in the builder/);
+  assert.equal((await request(widgets, { action: 'enable', widget: 'core/heading' })).status, 303);
+  assert.doesNotMatch((await request(admin)).body, /&quot;disabled&quot;:true/);
+  const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
+  const created = await request(admin, { ...form, action: 'save' });
+  assert.equal(created.status, 303);
+  const edit = created.location;
+  const id = new URL(edit, base).searchParams.get('id');
+  const preview = 'index.php?route=preview&id=' + id;
+  const publicPage = 'index.php?page=about';
+  assert.equal((await request(publicPage)).status, 404);
+  assert.equal((await request(preview, undefined, true)).status, 403);
+  assert.equal((await request(edit, { action: 'set-homepage', version: '1' })).status, 422);
+  const ownPreview = await request(preview);
+  assert.equal(ownPreview.status, 200);
+  assert.match(ownPreview.body, /&lt;b&gt;Original draft&lt;\/b&gt;/);
+  assert.equal((await request(edit, { ...form, action: 'publish' })).status, 422);
+  assert.equal((await request(edit, { ...form, action: 'publish', version: '1' })).status, 303);
+
+  const child = await request(admin, {
+    action: 'publish', title: 'Team', slug: 'team', parent: id, body: 'Child page', seoTitle: 'Meet the team', seoDescription: 'People & projects', version: '0',
+  });
+  assert.equal(child.status, 303);
+  const childId = new URL(child.location, base).searchParams.get('id');
+  const publishedChild = await request('index.php?page=about%2Fteam');
+  assert.match(publishedChild.body, /Child page/);
+  assert.equal((await request(child.location, { action: 'set-homepage', version: '1' })).status, 303);
+  assert.match((await request()).body, /Child page/);
+  assert.match((await request('index.php?page=home')).body, /Welcome to your new site/);
+  assert.equal((await request(child.location, { action: 'archive', version: '1' })).status, 422);
+  assert.equal((await request(child.location, { action: 'delete', confirm: 'yes', version: '1' })).status, 422);
+  const originalHome = admin + '&id=00000000000000000000000000000001';
+  assert.equal((await request(originalHome, { action: 'set-homepage', version: '1' })).status, 303);
+  assert.match((await request()).body, /Welcome to your new site/);
+  assert.match(publishedChild.body, /<title>Meet the team · Test Site<\/title>/);
+  assert.match(publishedChild.body, /name="description" content="People &amp; projects"/);
+  assert.doesNotMatch((await request()).body, /about%2Fteam/);
+  assert.match((await request()).body, /page=about/);
+  const duplicate = await request(child.location, { action: 'duplicate', version: '1' });
+  assert.equal(duplicate.status, 303);
+  const duplicateId = new URL(duplicate.location, base).searchParams.get('id');
+  assert.notEqual(duplicateId, childId);
+  assert.match((await request('index.php?route=preview&id=' + duplicateId)).body, /Child page/);
+  assert.doesNotMatch((await request()).body, /team-/);
+  assert.equal((await request(duplicate.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(edit, { ...form, action: 'save', parent: childId, version: '2' })).status, 422);
+  assert.equal((await request(edit, { action: 'unpublish', version: '2' })).status, 422);
+  assert.equal((await request(edit, { action: 'archive', version: '2' })).status, 422);
+  assert.equal((await request(edit, { ...form, action: 'save', position: '-1', version: '2' })).status, 422);
+  const first = await request(admin, {
+    ...form, action: 'publish', title: 'First', slug: 'z-first', position: '0',
+  });
+  assert.equal(first.status, 303);
+  const second = await request(admin, {
+    ...form, action: 'publish', title: 'Second', slug: 'a-second', position: '10',
+  });
+  assert.equal(second.status, 303);
+  const ordered = (await request()).body;
+  assert.match(ordered, /page=z-first[\s\S]*page=a-second/);
+  assert.equal((await request(first.location, {
+    ...form, action: 'save', title: 'First', slug: 'z-first', position: '20', version: '1',
+  })).status, 303);
+  assert.match((await request()).body, /page=z-first[\s\S]*page=a-second/);
+  assert.equal((await request(first.location, {
+    ...form, action: 'publish', title: 'First', slug: 'z-first', position: '20', version: '2',
+  })).status, 303);
+  assert.match((await request()).body, /page=a-second[\s\S]*page=z-first/);
+  assert.equal((await request(first.location, { action: 'archive', version: '3' })).status, 303);
+  assert.equal((await request('index.php?page=z-first')).status, 404);
+  assert.match((await request(first.location)).body, /First \(archived\)/);
+  assert.equal((await request(first.location, { ...form, action: 'publish', version: '4' })).status, 422);
+  assert.equal((await request(first.location, { action: 'unarchive', version: '4' })).status, 303);
+  assert.equal((await request('index.php?page=z-first')).status, 404);
+  assert.equal((await request(admin, { ...form, action: 'save' })).status, 422);
+
+  assert.equal((await request(edit, { ...form, body: 'Private revision', action: 'save', version: '2' })).status, 303);
+  assert.doesNotMatch((await request(publicPage)).body, /Private revision/);
+  assert.match((await request(preview)).body, /Private revision/);
+  assert.equal((await request(edit, { action: 'restore', revision: '2', version: '3' })).status, 303);
+  assert.match((await request(preview)).body, /Original draft/);
+  assert.equal((await request(edit, { action: 'delete', version: '4', confirm: 'yes' })).status, 422);
+  assert.equal((await request(child.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(edit, { action: 'unpublish', version: '4' })).status, 303);
+  assert.equal((await request(publicPage)).status, 404);
+  const legacyChild = await request(admin, {
+    ...form, action: 'publish', title: 'Archive link', slug: 'legacy-child',
+    parent: new URL(second.location, base).searchParams.get('id'),
+  });
+  assert.equal(legacyChild.status, 303);
+  const renamedSecond = { ...form, title: 'Second', slug: 'retitled', position: '10', version: '1' };
+  assert.equal((await request(second.location, { ...renamedSecond, action: 'save' })).status, 303);
+  assert.equal((await request('index.php?page=a-second')).status, 200);
+  assert.equal((await request(second.location, { ...renamedSecond, action: 'publish', version: '2' })).status, 303);
+  const oldParentUrl = await request('index.php?page=a-second');
+  assert.equal(oldParentUrl.status, 301);
+  assert.equal(oldParentUrl.location, './index.php?page=retitled');
+  const oldChildUrl = await request('index.php?page=a-second%2Flegacy-child');
+  assert.equal(oldChildUrl.status, 301);
+  assert.equal(oldChildUrl.location, './index.php?page=retitled%2Flegacy-child');
+  assert.equal((await request(legacyChild.location, { action: 'unpublish', version: '1' })).status, 303);
+  assert.equal((await request('index.php?page=a-second%2Flegacy-child')).status, 404);
+  assert.equal((await request(admin, { ...form, slug: 'a-second', action: 'publish' })).status, 303);
+  assert.equal((await request('index.php?page=a-second')).status, 200);
+  assert.equal((await request(admin, { action: 'logout' })).status, 303);
+  assert.equal((await request(preview)).status, 403);
+  console.log('Publishing integration checks passed.');
+} catch (error) {
+  console.error(log);
+  throw error;
+} finally {
+  server.kill();
+  await closed;
+  await rm(storage, { recursive: true, force: true });
+}

@@ -1,0 +1,88 @@
+<?php
+declare(strict_types=1);
+
+function escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function field(array $source, string $name, string $fallback = ''): string
+{
+    return is_string($source[$name] ?? null) ? $source[$name] : $fallback;
+}
+
+function url(array $params = []): string
+{
+    return './index.php' . ($params === [] ? '' : '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986));
+}
+
+function go(array $params = []): never
+{
+    header('Location: ' . url($params), true, 303);
+    exit;
+}
+
+function openSession(): void
+{
+    session_name('structura_' . substr(hash('sha256', __DIR__), 0, 16));
+    session_start([
+        'use_strict_mode' => true,
+        'use_only_cookies' => true,
+        'cookie_httponly' => true,
+        'cookie_secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'cookie_samesite' => 'Lax',
+    ]);
+    $_SESSION['csrf'] ??= bin2hex(random_bytes(32));
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex, nofollow');
+}
+
+function csrf(): void
+{
+    if (!hash_equals($_SESSION['csrf'], field($_POST, 'csrf'))) {
+        http_response_code(403);
+        exit('Invalid form token. Reload the page and try again.');
+    }
+}
+
+function token(): string
+{
+    return '<input type="hidden" name="csrf" value="' . escape($_SESSION['csrf']) . '">';
+}
+
+function render(string $template, array $data): void
+{
+    if ($template === 'page') {
+        $registry = blockRegistry();
+        $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
+        $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
+        securityPolicy($styleNonce, $data['previewFrame'] ?? false);
+    }
+    extract($data, EXTR_SKIP);
+    require dirname(__DIR__) . '/themes/default/' . $template . '.php';
+}
+
+function blockRegistry(): BlockRegistry
+{
+    static $registry;
+    if ($registry === null) {
+        $registry = new BlockRegistry();
+        registerCoreBlocks($registry);
+    }
+    return $registry;
+}
+
+function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false, bool $allowFrame = false): void
+{
+    $style = $styleNonce === null ? "'self'" : "'self' 'nonce-" . $styleNonce . "'";
+    $ancestors = $allowEmbedding ? "'self'" : "'none'";
+    $frames = $allowFrame ? "'self'" : "'none'";
+    header("Content-Security-Policy: default-src 'none'; style-src " . $style
+        . "; script-src 'self'; connect-src 'self'; img-src 'self' https:; form-action 'self'; base-uri 'none'"
+        . "; frame-src " . $frames . "; frame-ancestors " . $ancestors);
+}
+
+function pageUrl(string $id, string $path, array $site): string
+{
+    return $id === Pages::homepageId($site) ? url() : url(['page' => $path]);
+}

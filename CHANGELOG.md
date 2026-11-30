@@ -1,0 +1,12 @@
+# Changelog
+
+## Unreleased
+
+- Establish private versioned JSON storage and a browser-based publishing workflow.
+- Add draft duplication, navigation visibility, and page search metadata.
+- Add archiving, a nested administrative page tree, and draft-isolated sibling ordering.
+- Add configurable homepage selection by published page ID.
+- Redirect historical published URLs after a move or rename, including affected descendant URLs.
+- Record the SiteOrigin 1.77.0 reference inventory and add the native widget bundle to the roadmap.
+- Wire an initial button-operated structural editor to validated draft and publication storage.
+- Add an HTTP integration test and document the initial deployment layout.

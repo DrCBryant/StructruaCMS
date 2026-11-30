@@ -1,0 +1,5 @@
+# 0002. Separate draft and publication snapshots
+
+Keep snapshots and bounded draft revisions in a single per-page envelope. Saving a draft cannot change the live snapshot. On publishing, validate both hierarchies under one exclusive lock and replace one file. Reject operations that would orphan descendants in either view. Restore revisions into the draft and publish explicitly.
+
+Store the homepage as a published page ID in the site document. Match the root URL to that ID and continue to resolve explicit paths through the published hierarchy. Run homepage selection and operations that remove a publication under the same lock. Existing site documents without the field use the initial page ID. Record changed live paths, including descendant paths, as aliases in the publication that changes them. The same file replacement commits the new snapshot and its aliases. Current paths have precedence, and aliases resolve directly to the latest published path of their stable target. The newest alias wins when an old path has been reused. An alias is unavailable while its target is unpublished and is removed when the record that owns it is permanently deleted.

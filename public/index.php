@@ -1,0 +1,73 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/core/BlockRegistry.php';
+require dirname(__DIR__) . '/core/Layout.php';
+require dirname(__DIR__) . '/blocks/core.php';
+require dirname(__DIR__) . '/core/PageDocument.php';
+require dirname(__DIR__) . '/core/Store.php';
+require dirname(__DIR__) . '/core/Pages.php';
+require dirname(__DIR__) . '/core/Web.php';
+
+ini_set('display_errors', '0');
+$scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
+$requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+$directoryPath = substr($scriptPath, 0, strrpos($scriptPath, '/') + 1);
+if ($requestPath !== $scriptPath && $requestPath !== $directoryPath) {
+    http_response_code(404);
+    exit('Route unavailable.');
+}
+
+header('Content-Type: text/html; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+securityPolicy();
+header('Referrer-Policy: same-origin');
+
+try {
+    $store = new Store(getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage',
+        $_SERVER['DOCUMENT_ROOT'] ?? '');
+    $site = $store->locked(fn () => $store->read('site'));
+    $route = field($_GET, 'route');
+    $post = $_SERVER['REQUEST_METHOD'] === 'POST';
+    if ($site === null || $route !== '') {
+        openSession();
+    }
+    if ($post && ($site === null || $route !== '')) {
+        csrf();
+    }
+    if ($site === null) {
+        require dirname(__DIR__) . '/core/setup.php';
+        return;
+    }
+    if (in_array($route, ['admin', 'preview', 'widgets'], true)) {
+        require dirname(__DIR__) . '/core/admin.php';
+        return;
+    }
+    if ($route !== '' || $post) {
+        http_response_code($post ? 405 : 404);
+        exit('Route unavailable.');
+    }
+
+    [$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);
+    $paths = Pages::paths($records, 'published');
+    $requestedPath = field($_GET, 'page');
+    $id = array_key_exists('page', $_GET)
+        ? array_search($requestedPath, $paths, true)
+        : Pages::homepageId($site);
+    if ($id === false) {
+        $target = Pages::redirectTarget($records, $requestedPath);
+        if ($target !== null && isset($paths[$target])) {
+            header('Location: ' . pageUrl($target, $paths[$target], $site), true, 301);
+            return;
+        }
+    }
+    $page = $id === false ? null : ($records[$id]['published'] ?? null);
+    if ($page === null) {
+        http_response_code(404);
+    }
+    render('page', compact('site', 'records', 'paths', 'page') + ['preview' => false]);
+} catch (Throwable $failure) {
+    error_log((string) $failure);
+    http_response_code(500);
+    echo 'Structura is unavailable. Check the server log and storage configuration.';
+}

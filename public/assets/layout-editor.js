@@ -1,0 +1,361 @@
+(() => {
+  const editor = document.querySelector('#layout-editor');
+  if (!editor) return;
+  const form = editor.closest('form');
+  let layout = JSON.parse(editor.dataset.layout);
+  const saved = JSON.stringify(layout);
+  const history = [saved];
+  let cursor = 0;
+  let lastField = null;
+  const definitions = JSON.parse(editor.dataset.widgets);
+  const insertable = Object.entries(definitions).filter(([, widget]) => !widget.disabled);
+  const rows = editor.querySelector('[data-rows]');
+  const payload = document.createElement('input');
+  payload.type = 'hidden';
+  payload.name = 'layout';
+  form.append(payload);
+  const id = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), number =>
+    number.toString(16).padStart(2, '0')).join('');
+
+  const presets = [[100], [50, 50], [33, 67], [67, 33], [33, 34, 33], [25, 50, 25], [25, 25, 25, 25]];
+
+  function copyRow(row) {
+    const copy = structuredClone(row);
+    copy.id = id();
+    for (const column of copy.columns) {
+      column.id = id();
+      for (const block of column.blocks) block.id = id();
+    }
+    return copy;
+  }
+
+  const undo = editor.querySelector('[data-undo]');
+  const redo = editor.querySelector('[data-redo]');
+  const state = editor.querySelector('[data-layout-status]');
+
+  function sync() {
+    payload.value = JSON.stringify(layout);
+    undo.disabled = cursor === 0;
+    redo.disabled = cursor === history.length - 1;
+    state.textContent = payload.value === saved ? '' : 'Unsaved layout changes';
+  }
+
+  function remember(field = null) {
+    const snapshot = JSON.stringify(layout);
+    if (history[cursor] === snapshot) return;
+    history.splice(cursor + 1);
+    if (field !== null && field === lastField) {
+      history[cursor] = snapshot;
+    } else {
+      history.push(snapshot);
+      if (history.length > 41) history.shift();
+      cursor = history.length - 1;
+    }
+    lastField = field;
+  }
+
+  function step(direction) {
+    const next = cursor + direction;
+    if (next < 0 || next >= history.length) return;
+    cursor = next;
+    lastField = null;
+    layout = JSON.parse(history[cursor]);
+    refresh();
+    const control = direction < 0 ? undo : redo;
+    (control.disabled ? (direction < 0 ? redo : undo) : control).focus();
+  }
+
+  undo.addEventListener('click', () => step(-1));
+  redo.addEventListener('click', () => step(1));
+  editor.addEventListener('focusout', () => { lastField = null; });
+
+  const fileInput = editor.querySelector('[data-layout-file]');
+  const importButton = editor.querySelector('[data-import-layout]');
+  const transferStatus = editor.querySelector('[data-transfer-status]');
+
+  fileInput.addEventListener('change', () => {
+    importButton.disabled = fileInput.files.length === 0;
+    transferStatus.textContent = '';
+  });
+
+  importButton.addEventListener('click', async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    if (file.size > 500000) {
+      transferStatus.textContent = 'The layout file exceeds 500 KB.';
+      return;
+    }
+    importButton.disabled = true;
+    fileInput.disabled = true;
+    transferStatus.textContent = 'Checking layout…';
+    try {
+      const before = JSON.stringify(layout);
+      const response = await fetch(form.action, {
+        method: 'POST',
+        body: new URLSearchParams({
+          action: 'validate-layout',
+          csrf: form.elements.namedItem('csrf').value,
+          layout: await file.text(),
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.layout) throw new Error(result.error || 'The layout could not be imported.');
+      if (JSON.stringify(layout) !== before) {
+        transferStatus.textContent = 'The layout changed during import. Retry to replace it.';
+        return;
+      }
+      layout = result.layout;
+      remember();
+      refresh();
+      fileInput.value = '';
+      transferStatus.textContent = 'Layout replaced. Save your draft to keep it.';
+    } catch (error) {
+      transferStatus.textContent = error instanceof SyntaxError ? 'The server could not validate the layout.' : error.message;
+    } finally {
+      fileInput.disabled = false;
+      importButton.disabled = fileInput.files.length === 0;
+    }
+  });
+
+  editor.querySelector('[data-export-layout]').addEventListener('click', () => {
+    const file = new Blob([JSON.stringify(layout, null, 2)], { type: 'application/json' });
+    const href = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = href;
+    link.download = 'structura-layout.json';
+    editor.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  });
+
+  function button(label, action, disabled = false) {
+    const control = document.createElement('button');
+    control.type = 'button';
+    control.textContent = label;
+    control.disabled = disabled;
+    control.addEventListener('click', () => {
+      const target = action();
+      remember();
+      refresh(target);
+    });
+    return control;
+  }
+
+  function labeled(label, control) {
+    const wrapper = document.createElement('label');
+    wrapper.append(label, control);
+    return wrapper;
+  }
+
+  function select(options) {
+    const control = document.createElement('select');
+    for (const [value, label] of options) control.add(new Option(label, value));
+    return control;
+  }
+
+  function createInserter(column) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    const widgets = document.createElement('select');
+    const results = document.createElement('p');
+    results.setAttribute('role', 'status');
+    const add = button('Add widget', () => {
+      const type = widgets.value;
+      const block = { id: id(), type, version: definitions[type].version, attributes: {} };
+      column.blocks.push(block);
+      return block.id;
+    });
+
+    function filter() {
+      const selected = widgets.value;
+      const terms = search.value.toLowerCase().trim().split(/\s+/);
+      const groups = new Map();
+      let matches = 0;
+      widgets.replaceChildren();
+      for (const [type, widget] of insertable) {
+        const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
+        if (!terms.every(term => searchable.includes(term))) continue;
+        if (!groups.has(widget.category)) {
+          const group = document.createElement('optgroup');
+          group.label = widget.category;
+          groups.set(widget.category, group);
+          widgets.append(group);
+        }
+        groups.get(widget.category).append(new Option(widget.title, type));
+        matches++;
+      }
+      if (Array.from(widgets.options).some(option => option.value === selected)) widgets.value = selected;
+      const full = column.blocks.length >= 50;
+      widgets.disabled = matches === 0 || full;
+      add.disabled = widgets.disabled;
+      results.textContent = full ? 'This column is full.' : matches === 0 ? 'No matching widgets.' : '';
+    }
+
+    search.addEventListener('input', filter);
+    search.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      if (!widgets.disabled) widgets.focus();
+    });
+    filter();
+    const inserter = document.createElement('div');
+    inserter.className = 'widget-inserter';
+    inserter.append(labeled('Find a widget', search), labeled('Widget', widgets), results, add);
+    return inserter;
+  }
+
+  function insertFields(card, block, definition) {
+    for (const [key, field] of Object.entries(definition.fields)) {
+      let control;
+      if (field.type === 'select') {
+        control = select(field.options.map(value => [value, value]));
+        control.value = block.attributes[key] ?? field.default;
+        control.addEventListener('change', () => {
+          block.attributes[key] = field.options[control.selectedIndex];
+          remember();
+          sync();
+        });
+      } else {
+        control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
+        if (field.type === 'url' || field.type === 'image-url') control.inputMode = 'url';
+        control.maxLength = field.maxLength;
+        control.value = block.attributes[key] ?? field.default;
+        control.addEventListener('input', () => {
+          block.attributes[key] = control.value;
+          remember(control);
+          sync();
+        });
+      }
+      card.append(labeled(field.label, control));
+    }
+  }
+
+  function refresh(focusId) {
+    sync();
+    rows.replaceChildren();
+    const columns = layout.rows.flatMap(row => row.columns);
+    layout.rows.forEach((row, rowIndex) => {
+      const rowBox = document.createElement('fieldset');
+      rowBox.id = 'layout-' + row.id;
+      rowBox.tabIndex = -1;
+      const title = document.createElement('legend');
+      title.textContent = 'Row ' + (rowIndex + 1);
+      rowBox.append(title);
+      rowBox.append(
+        button('Move row up', () => {
+          layout.rows.splice(rowIndex - 1, 0, layout.rows.splice(rowIndex, 1)[0]);
+          return row.id;
+        }, rowIndex === 0),
+        button('Move row down', () => {
+          layout.rows.splice(rowIndex + 1, 0, layout.rows.splice(rowIndex, 1)[0]);
+          return row.id;
+        }, rowIndex === layout.rows.length - 1),
+        button('Duplicate row', () => {
+          const copy = copyRow(row);
+          layout.rows.splice(rowIndex + 1, 0, copy);
+          return copy.id;
+        }, layout.rows.length >= 50 || row.columns.some(column =>
+          column.blocks.some(block => definitions[block.type]?.disabled))),
+        button('Add column', () => {
+          const count = row.columns.length + 1;
+          row.columns.push({ id: id(), width: 1, blocks: [] });
+          row.columns.forEach((column, index) => {
+            column.width = Math.floor(100 / count) + Number(index < 100 % count);
+          });
+          return row.columns.at(-1).id;
+        }, row.columns.length >= 12),
+        button('Remove empty row', () => {
+          layout.rows.splice(rowIndex, 1);
+        }, row.columns.some(column => column.blocks.length > 0)),
+      );
+
+      row.columns.forEach((column, columnIndex) => {
+        const columnBox = document.createElement('fieldset');
+        columnBox.id = 'layout-' + column.id;
+        columnBox.tabIndex = -1;
+        const label = document.createElement('legend');
+        label.textContent = 'Column ' + (columnIndex + 1);
+        const width = document.createElement('input');
+        width.type = 'number';
+        width.required = true;
+        width.min = 1;
+        width.max = 100;
+        width.value = column.width;
+        width.addEventListener('input', () => {
+          column.width = Number.isInteger(width.valueAsNumber) ? width.valueAsNumber : null;
+          remember(width);
+          sync();
+        });
+        columnBox.append(label, labeled('Width (%)', width));
+        if (row.columns.length > 1) {
+          columnBox.append(button('Remove empty column', () => {
+            const removed = row.columns.splice(columnIndex, 1)[0];
+            row.columns[0].width += removed.width;
+            return row.id;
+          }, column.blocks.length > 0));
+        }
+
+        column.blocks.forEach((block, index) => {
+          const card = document.createElement('fieldset');
+          card.id = 'layout-' + block.id;
+          card.tabIndex = -1;
+          const caption = document.createElement('legend');
+          const definition = Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
+          caption.textContent = definition?.version === block.version
+            ? definition.title : 'Unavailable widget: ' + block.type;
+          card.append(caption);
+          if (definition?.version === block.version) insertFields(card, block, definition);
+          const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
+          destination.value = column.id;
+          card.append(
+            button('Move widget up', () => {
+              column.blocks.splice(index - 1, 0, column.blocks.splice(index, 1)[0]);
+              return block.id;
+            }, index === 0),
+            button('Move widget down', () => {
+              column.blocks.splice(index + 1, 0, column.blocks.splice(index, 1)[0]);
+              return block.id;
+            }, index === column.blocks.length - 1),
+            labeled('Destination column', destination),
+            button('Move widget to column', () => {
+              const target = columns.find(item => item.id === destination.value);
+              if (target !== column && target.blocks.length < 50) {
+                target.blocks.push(column.blocks.splice(index, 1)[0]);
+              }
+              return block.id;
+            }),
+            button('Duplicate widget', () => {
+              const copy = { ...structuredClone(block), id: id() };
+              column.blocks.splice(index + 1, 0, copy);
+              return copy.id;
+            }, column.blocks.length >= 50 || definition?.disabled),
+            button('Remove widget', () => {
+              column.blocks.splice(index, 1);
+              return column.id;
+            }),
+          );
+          columnBox.append(card);
+        });
+
+        columnBox.append(createInserter(column));
+        rowBox.append(columnBox);
+      });
+      rows.append(rowBox);
+    });
+    editor.querySelector('[data-add-row]').disabled = layout.rows.length >= 50;
+    if (focusId) document.getElementById('layout-' + focusId)?.focus();
+  }
+
+  const preset = select(presets.map((widths, index) => [index, widths.join('% / ') + '%']));
+  editor.querySelector('[data-add-row]').before(labeled('New row columns', preset));
+  editor.querySelector('[data-add-row]').addEventListener('click', () => {
+    const columns = presets[Number(preset.value)].map(width => ({ id: id(), width, blocks: [] }));
+    const row = { id: id(), columns };
+    layout.rows.push(row);
+    remember();
+    refresh(row.id);
+  });
+  refresh();
+  editor.hidden = false;
+})();

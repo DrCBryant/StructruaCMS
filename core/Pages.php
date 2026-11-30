@@ -1,0 +1,206 @@
+<?php
+declare(strict_types=1);
+
+final class Pages
+{
+    public const INITIAL_HOME_ID = '00000000000000000000000000000001';
+
+    public function __construct(private Store $store) {}
+
+    public static function snapshot(string $title, string $slug, ?string $parentId, string $body,
+        bool $navigationVisible = true, string $seoTitle = '', string $seoDescription = ''): array
+    {
+        if (trim($title) === '' || strlen($title) > 200 || strlen($slug) > 100
+            || !preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) || strlen($body) > 100000
+            || strlen($seoTitle) > 200 || strlen($seoDescription) > 400
+            || preg_match('//u', $title . $body . $seoTitle . $seoDescription) !== 1
+            || ($parentId !== null && !preg_match('/\A[a-f0-9]{32}\z/', $parentId))) {
+            throw new DomainException('Enter a title, a lowercase hyphen-separated slug, and valid page content.');
+        }
+        return ['title' => trim($title), 'slug' => $slug, 'parentId' => $parentId, 'body' => $body,
+            'layout' => ['rows' => []], 'navigationVisible' => $navigationVisible,
+            'seoTitle' => $seoTitle, 'seoDescription' => $seoDescription];
+    }
+
+    public function change(?string $id, int $version, string $action, array $input): ?string
+    {
+        return $this->store->locked(function () use ($id, $version, $action, $input) {
+            $pages = $this->store->pages();
+            $key = $id ?? bin2hex(random_bytes(16));
+            $page = $id === null
+                ? ['schemaVersion' => 1, 'id' => $key, 'version' => 0, 'draft' => null,
+                    'published' => null, 'revisions' => []]
+                : ($pages[$key] ?? throw new DomainException('Page not found.'));
+            if ($page['version'] !== $version) {
+                throw new DomainException('This page changed. Reload it before editing again.');
+            }
+            if ($id === null && !in_array($action, ['save', 'publish'], true)) {
+                throw new DomainException('Save the page first.');
+            }
+            $site = $this->store->read('site') ?? throw new RuntimeException('Site configuration is missing.');
+            if ($action === 'set-homepage') {
+                if ($page['published'] === null) {
+                    throw new DomainException('Publish this page before making it the homepage.');
+                }
+                $site['homepageId'] = $key;
+                $this->store->write('site', $site);
+                return $key;
+            }
+            if ($id === self::homepageId($site) && in_array($action, ['delete', 'unpublish', 'archive'], true)) {
+                throw new DomainException('Choose a different homepage first.');
+            }
+            if ($action === 'delete') {
+                if (!$input['confirm']) {
+                    throw new DomainException('Confirm permanent deletion first.');
+                }
+                unset($pages[$key]);
+                self::paths($pages, 'draft');
+                self::paths($pages, 'published');
+                $this->store->deletePage($key);
+                return null;
+            }
+            if ($action === 'duplicate') {
+                $source = $page['draft'];
+                $copyId = bin2hex(random_bytes(16));
+                $source['slug'] = rtrim(substr($source['slug'], 0, 86), '-') . '-' . substr($copyId, 0, 12);
+                $pages[$copyId] = ['schemaVersion' => 1, 'id' => $copyId, 'version' => 1,
+                    'draft' => $source, 'published' => null, 'revisions' => []];
+                self::paths($pages, 'draft');
+                $this->store->write('pages/' . $copyId, $pages[$copyId]);
+                return $copyId;
+            }
+            if (($page['archived'] ?? false) && !in_array($action, ['unarchive', 'duplicate'], true)) {
+                throw new DomainException('Return the archived page to drafts before changing it.');
+            }
+            $previous = $page['draft'];
+            $oldPaths = $action === 'publish' ? self::paths($pages, 'published') : [];
+            switch ($action) {
+                case 'save':
+                case 'publish':
+                    $page['draft'] = self::snapshot(
+                        $input['title'], $input['slug'], $input['parentId'], $input['body'],
+                        $input['navigationVisible'], $input['seoTitle'], $input['seoDescription']
+                    );
+                    $storedLayout = $previous['layout'] ?? ['rows' => []];
+                    $page['draft']['layout'] = isset($input['layout'])
+                        ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
+                        : $storedLayout;
+                    $position = filter_var($input['position'], FILTER_VALIDATE_INT, [
+                        'options' => ['min_range' => 0, 'max_range' => 999999],
+                    ]);
+                    if ($position === false) {
+                        throw new DomainException('Enter a navigation order from 0 to 999999.');
+                    }
+                    $page['draft']['position'] = $position;
+                    if ($action === 'publish') {
+                        $page['published'] = $page['draft'];
+                    }
+                    break;
+                case 'unpublish':
+                    $page['published'] = null;
+                    break;
+                case 'archive':
+                    $page['archived'] = true;
+                    $page['published'] = null;
+                    break;
+                case 'unarchive':
+                    $page['archived'] = false;
+                    break;
+                case 'restore':
+                    $page['draft'] = $page['revisions'][$input['revision']]
+                        ?? throw new DomainException('Revision not found.');
+                    break;
+                default:
+                    throw new DomainException('Unknown page operation.');
+            }
+            if ($previous !== null && $previous !== $page['draft']) {
+                $page['revisions'][$version] = $previous;
+                $page['revisions'] = array_slice($page['revisions'], -30, null, true);
+            }
+            ++$page['version'];
+            $pages[$key] = $page;
+            self::paths($pages, 'draft');
+            $newPaths = self::paths($pages, 'published');
+            if ($action === 'publish') {
+                $changedPaths = array_diff_assoc($oldPaths, $newPaths);
+                if ($changedPaths !== []) {
+                    $sequence = 0;
+                    foreach ($pages as $record) {
+                        foreach ($record['redirects'] ?? [] as $redirect) {
+                            $sequence = max($sequence, $redirect['sequence']);
+                        }
+                    }
+                    $aliases = $page['redirects'] ?? [];
+                    foreach ($changedPaths as $target => $oldPath) {
+                        $aliases['/' . $oldPath] = ['id' => $target, 'sequence' => $sequence + 1];
+                    }
+                    $page['redirects'] = $aliases;
+                }
+            }
+            $this->store->write('pages/' . $key, $page);
+            return $key;
+        }, true);
+    }
+
+    public static function redirectTarget(array $pages, string $path): ?string
+    {
+        $latest = null;
+        foreach ($pages as $record) {
+            $alias = $record['redirects']['/' . $path] ?? null;
+            if ($alias !== null && ($latest === null || $alias['sequence'] > $latest['sequence'])) {
+                $latest = $alias;
+            }
+        }
+        return $latest['id'] ?? null;
+    }
+
+    public static function homepageId(array $site): string
+    {
+        return $site['homepageId'] ?? self::INITIAL_HOME_ID;
+    }
+
+    public static function paths(array $pages, string $view): array
+    {
+        $paths = [];
+        $visiting = [];
+        $resolve = function (string $id) use (&$resolve, &$paths, &$visiting, $pages, $view): string {
+            if (isset($paths[$id])) {
+                return $paths[$id];
+            }
+            if (isset($visiting[$id])) {
+                throw new DomainException('A page cannot be its own ancestor.');
+            }
+            $snapshot = $pages[$id][$view] ?? throw new DomainException('A parent page is missing in this view.');
+            $visiting[$id] = true;
+            $prefix = $snapshot['parentId'] === null ? '' : $resolve($snapshot['parentId']) . '/';
+            unset($visiting[$id]);
+            return $paths[$id] = $prefix . $snapshot['slug'];
+        };
+        foreach ($pages as $id => $page) {
+            if ($page[$view] !== null) {
+                $resolve($id);
+            }
+        }
+        if (count(array_unique($paths)) !== count($paths)) {
+            throw new DomainException('Two pages would have the same URL. Choose another slug.');
+        }
+        asort($paths, SORT_STRING);
+        return $paths;
+    }
+
+    public static function children(array $pages, array $paths, string $view): array
+    {
+        $children = [];
+        foreach ($paths as $id => $path) {
+            $snapshot = $pages[$id][$view];
+            $children[$snapshot['parentId'] ?? ''][] = $id;
+        }
+        foreach ($children as &$siblings) {
+            usort($siblings, static fn (string $a, string $b): int =>
+                (($pages[$a][$view]['position'] ?? 0) <=> ($pages[$b][$view]['position'] ?? 0))
+                ?: strcmp($paths[$a], $paths[$b]));
+        }
+        unset($siblings);
+        return $children;
+    }
+}

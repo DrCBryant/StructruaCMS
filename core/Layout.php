@@ -1,0 +1,112 @@
+<?php
+declare(strict_types=1);
+
+final class Layout
+{
+    public static function validate(array $layout): void
+    {
+        if (!is_array($layout['rows'] ?? null) || !array_is_list($layout['rows']) || count($layout['rows']) > 50) {
+            throw new DomainException('A layout can contain up to 50 rows.');
+        }
+        $ids = [];
+        foreach ($layout['rows'] as $row) {
+            self::node($row, $ids);
+            $columns = $row['columns'] ?? null;
+            if (!is_array($columns) || !array_is_list($columns) || count($columns) < 1 || count($columns) > 12) {
+                throw new DomainException('Each row must have between one and twelve columns.');
+            }
+            $width = 0;
+            foreach ($columns as $column) {
+                self::node($column, $ids);
+                $size = $column['width'] ?? null;
+                if (!is_int($size) || $size < 1 || $size > 100) {
+                    throw new DomainException('Column widths must be positive whole percentages.');
+                }
+                $width += $size;
+                $blocks = $column['blocks'] ?? null;
+                if (!is_array($blocks) || !array_is_list($blocks) || count($blocks) > 50) {
+                    throw new DomainException('A column can contain up to 50 widgets.');
+                }
+                foreach ($blocks as $block) {
+                    self::node($block, $ids);
+                    if (!is_string($block['type'] ?? null)
+                        || !preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $block['type'])
+                        || !is_int($block['version'] ?? null) || $block['version'] < 1
+                        || !is_array($block['attributes'] ?? null)) {
+                        throw new DomainException('Invalid widget document.');
+                    }
+                }
+            }
+            if ($width !== 100) {
+                throw new DomainException('Column widths in each row must total 100%.');
+            }
+        }
+    }
+
+    public static function fromEditor(string $json, BlockRegistry $registry, array $disabled = [], array $previous = ['rows' => []]): array
+    {
+        if (strlen($json) > 500000) {
+            throw new DomainException('The layout is too large.');
+        }
+        try {
+            $layout = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            throw new DomainException('The layout could not be read.');
+        }
+        if (!is_array($layout)) {
+            throw new DomainException('The layout must be an object.');
+        }
+        self::validate($layout);
+        $existing = [];
+        foreach (self::blocks($previous) as $block) {
+            $existing[$block['id']] = $block['type'];
+        }
+        foreach (self::blocks($layout) as $block) {
+            if (in_array($block['type'], $disabled, true) && ($existing[$block['id']] ?? null) !== $block['type']) {
+                throw new DomainException('This widget is disabled for new insertions.');
+            }
+            $registry->attributes($block);
+        }
+        return $layout;
+    }
+
+    public static function blocks(array $layout): Generator
+    {
+        foreach ($layout['rows'] as $row) {
+            foreach ($row['columns'] as $column) {
+                yield from $column['blocks'];
+            }
+        }
+    }
+
+    private static function node(mixed $node, array &$ids): void
+    {
+        $id = is_array($node) ? ($node['id'] ?? null) : null;
+        if (!is_string($id) || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/', $id) || isset($ids[$id])) {
+            throw new DomainException('Layout nodes must have unique valid IDs.');
+        }
+        $ids[$id] = true;
+    }
+
+    public static function render(array $layout, BlockRegistry $registry, bool $preview): array
+    {
+        $rows = [];
+        $styles = [];
+        foreach ($layout['rows'] as $index => $row) {
+            $columns = [];
+            foreach ($row['columns'] as $column) {
+                $widgets = [];
+                foreach ($column['blocks'] as $block) {
+                    $markup = $registry->render($block);
+                    $widgets[] = $markup ?? ($preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '');
+                }
+                $columns[] = '<div class="layout-column">' . implode('', $widgets) . '</div>';
+            }
+            $class = 'layout-row-' . $index;
+            $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
+            $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
+            $rows[] = '<div class="layout-row ' . $class . '">' . implode('', $columns) . '</div>';
+        }
+        return ['body' => implode('', $rows), 'css' => implode('', $styles)];
+    }
+}

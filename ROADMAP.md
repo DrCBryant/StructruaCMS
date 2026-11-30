@@ -1,0 +1,19 @@
+# Roadmap
+
+| Phase | Scope | State |
+|---|---|---|
+| 0 | Architecture, storage contract, contributor workflow | Initial foundation documented |
+| 1 | Browser setup, sign-in, hierarchical pages, draft preview, publication and revisions | Core workflow, nested page tree, sibling ordering and archiving verified locally. Hosting verification and additional routing and page controls pending |
+| 2 | Registered blocks, structural editor, drag and drop, preview, autosave and undo | Initial registry, renderer and button-operated structural editor wired to publishing. Session layout undo and redo implemented. Vue, drag and drop, and remaining builder functionality pending |
+| 2B.1 | Widget registry, dashboard, inserter, global settings and parity matrix | Reference inventory, registry, and widget dashboard with search, usage and insertion controls implemented. Category grouping and inserter search implemented. Global settings, favorites and remaining inserter features pending |
+| 2B.2 | Essential content widgets and shared configuration fields | Pending |
+| 2B.3 | Media widgets, shared carousel and nested layouts | Pending |
+| 2B.4 | Interactive and marketing widgets, providers and contact forms | Pending |
+| 2B.5 | Collection widgets and template widgets | Pending after collections |
+| 2B.6 | Field-by-field parity, accessibility, security and asset checks | Pending |
+| 3 | Theme and design controls, media, reusable layouts and live editing | Pending |
+| 4 | Collections, relationships, taxonomy, dynamic templates and search | Pending |
+| 5 | Extension lifecycle, hooks, custom fields, granular roles and interchange | Pending |
+| 6 | Backup and restoration, secure updates, accessibility and performance validation, deployment and ZIP | Pending |
+
+The MVP requires the structural builder, media editing, revision restoration, full content backup and restoration, and a tested uploadable package.

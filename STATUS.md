@@ -1,0 +1,19 @@
+# Status
+
+## Verified publishing slice
+
+On PHP 8.4.28 and Node.js 24, PHP lint and the HTTP integration suite passed. The suite exercises browser setup, CSRF rejection, sign-in and sign-out, session ID rotation, configurable homepage selection, historical URL redirects for published pages and descendants, page creation, hierarchy validation, stale-write rejection, private draft preview, publication, revision restoration, duplication, archiving and return to draft, draft-isolated sibling ordering, navigation visibility, SEO metadata, unpublishing, deletion, and exclusion of private files from the web root.
+
+The application uses one administrator, a configurable homepage, a plain-text editor, per-page JSON under private storage, and a responsive PHP theme. Draft and published snapshots share stable page IDs. Storage validates layout structure. The PHP registry, Heading and Text renderers, public rendering and authenticated preview are implemented. The initial browser builder supports creating rows, adding or removing empty columns, setting widths, adding preset rows, duplicating rows and widgets, editing Heading, Text, Button, Image, Divider and Spacer through registry fields, and moving widgets through button controls. Layout undo and redo are available for the current editing session, with an unsaved layout indicator. Layout JSON export and authenticated import validation are implemented. Import replaces the editor layout and requires an explicit draft save or publish to persist. Its JSON submission goes through versioned draft and publish operations. Authenticated saved-draft preview offers desktop, tablet and mobile viewports. Browser automation, the Vue and SortableJS implementation, and advanced builder features remain pending. PHP layout tests and the HTTP publishing suite cover rendering and content security policy wiring.
+
+The Widgets dashboard supports search, version and category display, draft and published usage counts, and enabling or disabling new insertions. Existing widgets continue to render. The column inserter groups enabled widgets by category and filters by name, category, or type. Global widget-specific settings, favorites and dependency reporting remain pending.
+
+## Outstanding
+
+Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.
+
+The structural builder, media, collections, extensions, backup and restoration, accessibility and performance verification, and production packaging remain open.
+
+The Structura Widgets Bundle expands the existing roadmap. The parity matrix covers the 28 SiteOrigin 1.77.0 widget entry points and three supplemental Page Builder widgets. Field inventory for dynamically assembled controls and full native widget implementations remain pending.
+
+PHP 8.2+ is the production runtime requirement. The HTTP integration test uses Node.js 18+ during development.

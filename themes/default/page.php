@@ -1,0 +1,36 @@
+<?php
+$description = $page['seoDescription'] ?? '';
+$heading = (($page['seoTitle'] ?? '') ?: ($page['title'] ?? 'Page not found')) . ' · ' . $site['title'];
+require __DIR__ . '/header.php';
+
+$children = Pages::children($records, $paths, 'published');
+$navigation = function (?string $parent = null) use (&$navigation, $children, $paths, $records, $site): void {
+    if (empty($children[$parent ?? ''])) {
+        return;
+    }
+    echo '<ul>';
+    foreach ($children[$parent ?? ''] as $key) {
+        if (!($records[$key]['published']['navigationVisible'] ?? true)) {
+            continue;
+        }
+        echo '<li><a href="' . escape(pageUrl($key, $paths[$key], $site)) . '">'
+            . escape($records[$key]['published']['title']) . '</a>';
+        $navigation($key);
+        echo '</li>';
+    }
+    echo '</ul>';
+};
+?>
+<header class="bar">
+<a href="<?= escape(url()) ?>"><?= escape($site['title']) ?></a>
+</header>
+<div class="workspace">
+<nav aria-label="Site navigation" class="panel"><?php $navigation(); ?></nav>
+<main id="main" class="panel">
+<?php if ($preview): ?><p>Draft preview</p><?php endif; ?>
+<h1><?= escape($page['title'] ?? 'Page not found') ?></h1>
+<?php if ($page !== null && $page['body'] !== ''): ?><div class="copy"><?= escape($page['body']) ?></div><?php endif; ?>
+<?= $layout['body'] ?>
+</main>
+</div>
+<?php require __DIR__ . '/footer.php'; ?>

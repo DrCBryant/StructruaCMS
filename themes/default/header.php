@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><?= escape($heading) ?></title>
+<?php if (!empty($description)): ?><meta name="description" content="<?= escape($description) ?>"><?php endif; ?>
+<link rel="stylesheet" href="./assets/style.css">
+<?php if (isset($styleNonce)): ?><style nonce="<?= escape($styleNonce) ?>"><?= $layout['css'] ?></style><?php endif; ?>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>

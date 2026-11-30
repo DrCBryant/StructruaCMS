@@ -1,0 +1,127 @@
+<?php
+declare(strict_types=1);
+
+$action = field($_POST, 'action');
+$problem = '';
+if (empty($_SESSION['administrator'])) {
+    if ($route === 'preview') {
+        http_response_code(403);
+        exit('Sign in to preview a draft.');
+    }
+    if ($post && $action === 'login') {
+        $password = field($_POST, 'password');
+        $authenticated = $store->locked(function () use ($store, $site, $password) {
+            $now = time();
+            $attempt = $store->read('login');
+            if (($attempt['until'] ?? 0) <= $now) {
+                $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
+            }
+            if ($attempt['count'] >= 10) {
+                return false;
+            }
+            if (strlen($password) <= 72 && !str_contains($password, "\0")
+                && password_verify($password, $site['passwordHash'])) {
+                $attempt['count'] = 0;
+                $store->write('login', $attempt);
+                return true;
+            }
+            ++$attempt['count'];
+            $store->write('login', $attempt);
+            return false;
+        }, true);
+        if ($authenticated) {
+            session_regenerate_id(true);
+            $_SESSION = ['administrator' => true, 'csrf' => bin2hex(random_bytes(32))];
+            go(['route' => 'admin']);
+        }
+        $problem = 'Sign-in failed. Check your password or try again in a minute.';
+    }
+    render('login', compact('problem'));
+    return;
+}
+if ($post && $action === 'logout' && $route === 'admin') {
+    $_SESSION = [];
+    session_destroy();
+    go(['route' => 'admin']);
+}
+
+if ($route === 'widgets') {
+    require __DIR__ . '/widgets.php';
+    return;
+}
+
+if ($post && $route === 'admin' && $action === 'validate-layout') {
+    header('Content-Type: application/json; charset=UTF-8');
+    try {
+        $current = $store->locked(fn () => $store->read('site'));
+        $layout = Layout::fromEditor(field($_POST, 'layout'), blockRegistry(), $current['disabledWidgets'] ?? []);
+        echo json_encode(['layout' => $layout], JSON_THROW_ON_ERROR);
+    } catch (DomainException $error) {
+        http_response_code(422);
+        echo json_encode(['error' => $error->getMessage()], JSON_THROW_ON_ERROR);
+    }
+    return;
+}
+
+$id = field($_GET, 'id') ?: null;
+if ($post && $route === 'admin') {
+    $version = filter_var(field($_POST, 'version'), FILTER_VALIDATE_INT);
+    $input = [
+        'title' => field($_POST, 'title'),
+        'slug' => field($_POST, 'slug'),
+        'body' => field($_POST, 'body'),
+        'parentId' => field($_POST, 'parent') ?: null,
+        'confirm' => field($_POST, 'confirm') === 'yes',
+        'revision' => field($_POST, 'revision'),
+        'layout' => array_key_exists('layout', $_POST) ? field($_POST, 'layout') : null,
+        'position' => field($_POST, 'position', '0'),
+        'navigationVisible' => field($_POST, 'navigationVisible') === 'yes',
+        'seoTitle' => field($_POST, 'seoTitle'),
+        'seoDescription' => field($_POST, 'seoDescription'),
+    ];
+    try {
+        $key = (new Pages($store))->change($id, $version === false ? -1 : $version, $action, $input);
+        go(['route' => 'admin'] + ($key === null ? [] : ['id' => $key]));
+    } catch (DomainException $error) {
+        http_response_code(422);
+        $problem = $error->getMessage();
+    }
+}
+[$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);
+$record = $id === null ? null : ($records[$id] ?? null);
+if ($id !== null && $record === null || $route === 'preview' && $record === null) {
+    http_response_code(404);
+    exit('Page not found.');
+}
+$paths = Pages::paths($records, 'draft');
+if ($route === 'preview') {
+    $devices = ['desktop' => 'Desktop', 'tablet' => 'Tablet', 'mobile' => 'Mobile'];
+    $device = field($_GET, 'device');
+    if ($device !== '') {
+        if (!isset($devices[$device])) {
+            http_response_code(404);
+            exit('Preview viewport unavailable.');
+        }
+        securityPolicy(allowFrame: true);
+        render('preview', compact('site', 'record', 'id', 'devices', 'device'));
+        return;
+    }
+    $page = $record['draft'];
+    $paths = Pages::paths($records, 'published');
+    render('page', compact('site', 'records', 'paths', 'page') + ['preview' => true, 'previewFrame' => field($_GET, 'frame') === 'yes']);
+    return;
+}
+$editing = $record['draft'] ?? ['title' => '', 'slug' => '', 'body' => '', 'parentId' => null];
+if ($problem !== '' && in_array($action, ['save', 'publish'], true)) {
+    $editing = $input;
+    if (isset($input['layout'])) {
+        try {
+            $editing['layout'] = Layout::fromEditor($input['layout'], blockRegistry());
+        } catch (DomainException) {
+            $editing['layout'] = $record['draft']['layout'] ?? ['rows' => []];
+        }
+    }
+}
+$formVersion = $problem === '' ? (string) ($record['version'] ?? 0) : field($_POST, 'version');
+$children = Pages::children($records, $paths, 'draft');
+render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion'));
