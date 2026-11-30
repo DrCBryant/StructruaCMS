@@ -81,13 +81,17 @@ function registerCoreBlocks(BlockRegistry $registry): void
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],
         'caption' => ['type' => 'text', 'label' => 'Caption', 'default' => '', 'maxLength' => 500],
         'destination' => ['type' => 'url', 'label' => 'Image link destination', 'default' => '', 'maxLength' => 2048],
+        'lightbox' => ['type' => 'select', 'label' => 'Open full-size image', 'default' => 'off', 'options' => ['off', 'on']],
         'linkLabel' => ['type' => 'text', 'label' => 'Image link label (optional)', 'default' => '', 'maxLength' => 200],
     ];
+    $opensLightbox = static fn (array $image): bool =>
+        $image['source'] !== '' && $image['destination'] === '' && $image['lightbox'] === 'on';
+    $lightboxScript = './assets/image-lightbox.js';
     $registry->register('core/image', 'Image', 'Images', 1, $imageFields + [
         'width' => ['type' => 'select', 'label' => 'Maximum width (%)', 'default' => 100, 'options' => [25, 50, 75, 100]],
         'alignment' => ['type' => 'select', 'label' => 'Alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end']],
-    ], static function (array $settings): string {
+    ], static function (array $settings) use ($opensLightbox): string {
         if ($settings['source'] === '') {
             return '';
         }
@@ -103,9 +107,14 @@ function registerCoreBlocks(BlockRegistry $registry): void
             $image = '<a class="widget-image-link" href="' . escape($settings['destination']) . '"'
                 . $labelAttribute . '>' . $image . '</a>';
         }
+        if ($opensLightbox($settings)) {
+            $label = trim($settings['alt']) ?: (trim($settings['caption']) ?: 'Full-size image');
+            $image = '<a class="widget-image-link" data-image-lightbox href="' . escape($settings['source'])
+                . '" aria-label="' . escape('Enlarge: ' . $label) . '">' . $image . '</a>';
+        }
         return '<figure class="widget-image widget-image-width-' . $settings['width'] . ' widget-image-align-'
             . $settings['alignment'] . '">' . $image . $caption . '</figure>';
-    });
+    }, static fn (array $settings): array => $opensLightbox($settings) ? [$lightboxScript] : []);
 
     $registry->register('core/image-grid', 'Image Grid', 'Images', 1, [
         'images' => ['type' => 'repeater', 'label' => 'Images', 'default' => [], 'maxItems' => 32,
@@ -123,7 +132,8 @@ function registerCoreBlocks(BlockRegistry $registry): void
         return $items === '' ? '' : '<div class="widget-image-grid widget-image-grid-' . $settings['columns']
             . ' widget-image-grid-' . $settings['spacing'] . ' widget-image-grid-' . $settings['fit'] . '">'
             . $items . '</div>';
-    });
+    }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
+        ? [] : [$lightboxScript]);
 
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',

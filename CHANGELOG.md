@@ -15,4 +15,5 @@
 - Add reusable repeater fields and a native Button Grid widget.
 - Add a responsive Image Grid widget using the shared image renderer.
 - Add validated destination links shared by Image and Image Grid.
+- Add an optional image lightbox with conditional script loading.
 - Add an HTTP integration test and document the initial deployment layout.

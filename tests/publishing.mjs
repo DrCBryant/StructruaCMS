@@ -128,6 +128,7 @@ try {
   const builtPublic = await request('index.php?page=builder');
   assert.match(builtPublic.body, /Right column/);
   assert.match(builtPublic.body, /<img src="\/images\/entrance\.webp" alt="Library entrance" loading="lazy"/);
+  assert.doesNotMatch(builtPublic.body, /image-lightbox\.js/);
   assert.match(builtPublic.body, /<figcaption>Library &amp; archive<\/figcaption>/);
   const invalidImage = JSON.parse(builtForm.layout);
   invalidImage.rows[0].columns[1].blocks[1].attributes.source = 'http://example.test/entrance.png';
@@ -299,6 +300,11 @@ try {
       await gallery.getByLabel('Caption', { exact: true }).fill('Gallery caption');
       await gallery.getByLabel('Image link destination', { exact: true }).fill('/archive');
       await gallery.getByLabel('Image link label (optional)', { exact: true }).fill('Visit archive');
+      await gallery.getByRole('button', { name: 'Add item', exact: true }).click();
+      const lightboxItem = gallery.getByRole('group', { name: 'Item 2', exact: true });
+      await lightboxItem.getByLabel('Image URL (site path or HTTPS)', { exact: true }).fill('/enlarge.webp');
+      await lightboxItem.getByLabel('Alternative text (blank for decorative images)', { exact: true }).fill('Enlarged view');
+      await lightboxItem.locator('select').selectOption('on');
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -309,6 +315,14 @@ try {
       await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();
       const imageLink = publicGallery.getByRole('link', { name: 'Visit archive' });
       assert.equal(await imageLink.getAttribute('href'), '/archive');
+      const enlarge = publicGallery.getByRole('link', { name: 'Enlarge: Enlarged view' });
+      await enlarge.focus();
+      await editorPage.keyboard.press('Enter');
+      const dialog = editorPage.getByRole('dialog', { name: 'Full-size image' });
+      await dialog.getByRole('img', { name: 'Enlarged view' }).waitFor();
+      await editorPage.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      assert.equal(await enlarge.evaluate(node => node === document.activeElement), true);
       const columnCount = () => publicGallery.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
       assert.equal(await columnCount(), 3);
       await editorPage.setViewportSize({ width: 560, height: 800 });

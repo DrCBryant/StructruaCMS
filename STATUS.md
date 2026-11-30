@@ -8,6 +8,8 @@ The application uses one administrator, a configurable homepage, a plain-text ed
 
 The Widgets dashboard supports search, version and category display, draft and published usage counts, and enabling or disabling new insertions. Existing widgets continue to render. The column inserter groups enabled widgets by category and filters by name, category, or type. Global widget-specific settings, favorites and dependency reporting remain pending.
 
+Image and Image Grid can open full-size images in a keyboard-operable dialog. Its script loads only when a lightbox trigger renders.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

@@ -92,12 +92,18 @@ final class Layout
     {
         $rows = [];
         $styles = [];
+        $scripts = [];
         foreach ($layout['rows'] as $index => $row) {
             $columns = [];
             foreach ($row['columns'] as $column) {
                 $widgets = [];
                 foreach ($column['blocks'] as $block) {
                     $markup = $registry->render($block);
+                    if ($markup !== null && $markup !== '') {
+                        foreach ($registry->scripts($block) as $script) {
+                            $scripts[$script] = true;
+                        }
+                    }
                     $widgets[] = $markup ?? ($preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '');
                 }
                 $columns[] = '<div class="layout-column">' . implode('', $widgets) . '</div>';
@@ -107,6 +113,6 @@ final class Layout
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
             $rows[] = '<div class="layout-row ' . $class . '">' . implode('', $columns) . '</div>';
         }
-        return ['body' => implode('', $rows), 'css' => implode('', $styles)];
+        return ['body' => implode('', $rows), 'css' => implode('', $styles), 'scripts' => array_keys($scripts)];
     }
 }

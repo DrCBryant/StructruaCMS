@@ -5,19 +5,19 @@ final class BlockRegistry
 {
     private array $definitions = [];
 
-    public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render): void
+    public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render, ?Closure $scripts = null): void
     {
         if (!preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $type)
             || $version < 1 || isset($this->definitions[$type])) {
             throw new InvalidArgumentException('Invalid or duplicate block registration.');
         }
-        $this->definitions[$type] = compact('title', 'category', 'version', 'fields', 'render');
+        $this->definitions[$type] = compact('title', 'category', 'version', 'fields', 'render', 'scripts');
     }
 
     public function settings(): array
     {
         return array_map(static function (array $definition): array {
-            unset($definition['render']);
+            unset($definition['render'], $definition['scripts']);
             return $definition;
         }, $this->definitions);
     }
@@ -81,6 +81,13 @@ final class BlockRegistry
         return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
             && !empty($parts['host'])
             && !isset($parts['user']) && !isset($parts['pass']);
+    }
+
+    public function scripts(array $block): array
+    {
+        $resolver = $this->definitions[$block['type']]['scripts'] ?? null;
+        $values = $resolver === null ? null : $this->attributes($block);
+        return $values === null ? [] : $resolver($values);
     }
 
     public function render(array $block): ?string

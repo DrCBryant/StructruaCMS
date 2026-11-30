@@ -31,6 +31,9 @@ $navigation = function (?string $parent = null) use (&$navigation, $children, $p
 <h1><?= escape($page['title'] ?? 'Page not found') ?></h1>
 <?php if ($page !== null && $page['body'] !== ''): ?><div class="copy"><?= escape($page['body']) ?></div><?php endif; ?>
 <?= $layout['body'] ?>
+<?php foreach ($layout['scripts'] as $script): ?>
+<script src="<?= escape($script) ?>" defer></script>
+<?php endforeach; ?>
 </main>
 </div>
 <?php require __DIR__ . '/footer.php'; ?>
