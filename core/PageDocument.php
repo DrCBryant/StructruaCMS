@@ -5,6 +5,15 @@ final class PageDocument
 {
     public const TEMPLATES = ['default' => 'With site navigation', 'full-width' => 'Full width'];
     public const INDEXING = ['allow', 'exclude'];
+
+    public static function validCanonical(mixed $url): bool
+    {
+        return $url === '' || (is_string($url) && strlen($url) <= 2048
+            && filter_var($url, FILTER_VALIDATE_URL) !== false
+            && in_array(strtolower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
+            && parse_url($url, PHP_URL_USER) === null && parse_url($url, PHP_URL_FRAGMENT) === null
+            && !str_contains($url, chr(92)));
+    }
     public static function validate(array $record, string $id): void
     {
         if (($record['schemaVersion'] ?? null) !== 1 || ($record['id'] ?? null) !== $id
@@ -60,6 +69,7 @@ final class PageDocument
             && is_bool($snapshot['navigationVisible'] ?? true)
             && (!array_key_exists('template', $snapshot) || (is_string($snapshot['template']) && isset(self::TEMPLATES[$snapshot['template']])))
             && (!array_key_exists('indexing', $snapshot) || in_array($snapshot['indexing'], self::INDEXING, true))
+            && (!array_key_exists('canonical', $snapshot) || self::validCanonical($snapshot['canonical']))
             && is_string($snapshot['seoTitle'] ?? '') && strlen($snapshot['seoTitle'] ?? '') <= 200
             && is_string($snapshot['seoDescription'] ?? '') && strlen($snapshot['seoDescription'] ?? '') <= 400;
     }

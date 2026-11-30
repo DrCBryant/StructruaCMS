@@ -92,6 +92,11 @@ final class Pages
                         throw new DomainException('Choose a valid search indexing setting.');
                     }
                     $page['draft']['indexing'] = $indexing;
+                    $canonical = $input['canonical'] ?? $previous['canonical'] ?? '';
+                    if (!PageDocument::validCanonical($canonical)) {
+                        throw new DomainException('Enter an absolute HTTP or HTTPS canonical URL without credentials or a fragment.');
+                    }
+                    $page['draft']['canonical'] = $canonical;
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;

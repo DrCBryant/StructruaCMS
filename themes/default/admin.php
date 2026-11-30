@@ -85,6 +85,7 @@ $showTree();
 </select></label>
 <label><span><input type="checkbox" name="navigationVisible" value="yes" <?= ($editing['navigationVisible'] ?? true) ? 'checked' : '' ?>> Show in site navigation</span></label>
 <label>Search title <input name="seoTitle" maxlength="200" value="<?= escape($editing['seoTitle'] ?? '') ?>"></label>
+<label>Canonical URL (optional) <input name="canonical" type="url" maxlength="2048" value="<?= escape($editing['canonical'] ?? '') ?>"></label>
 <label>Search indexing <select name="indexing">
 <option value="allow">Allow indexing</option>
 <option value="exclude" <?= ($editing['indexing'] ?? 'allow') === 'exclude' ? 'selected' : '' ?>>Ask search engines to exclude this page</option>

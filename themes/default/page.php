@@ -1,5 +1,6 @@
 <?php
 $description = $page['seoDescription'] ?? '';
+$canonical = $page['canonical'] ?? '';
 $heading = (($page['seoTitle'] ?? '') ?: ($page['title'] ?? 'Page not found')) . ' · ' . $site['title'];
 require __DIR__ . '/header.php';
 

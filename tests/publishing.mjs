@@ -103,12 +103,20 @@ try {
   assert.equal(editor.robots, 'noindex, nofollow');
   assert.equal((await request(campaign.location.replace('route=admin','route=preview'))).robots, 'noindex, nofollow');
   assert.equal((await request(campaign.location, { ...templateForm, version: '1', indexing: 'invalid' })).status, 422);
-  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width', indexing: 'exclude' })).status, 303);
+  for (const canonical of ['/relative', 'https://user@example.test/path', 'https://example.test/#section', 'ftp://example.test/']) {
+    assert.equal((await request(campaign.location, { ...templateForm, version: '1', canonical })).status, 422);
+  }
+  const canonical = 'https://example.test/campaign?a=1&b=2';
+  const canonicalLink = '<link rel="canonical" href="https://example.test/campaign?a=1&amp;b=2">';
+  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width', indexing: 'exclude', canonical })).status, 303);
+  assert.ok((await request(campaign.location.replace('route=admin','route=preview'))).body.includes(canonicalLink));
+  assert.doesNotMatch((await request('index.php?page=campaign')).body, /rel="canonical"/);
   assert.equal((await request('index.php?page=campaign')).robots, null);
   assert.match((await request(campaign.location.replace('route=admin','route=preview'))).body, /class="page-full-width"/);
   assert.match((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.equal((await request(campaign.location, { ...templateForm, version: '2' })).status, 303);
   assert.equal((await request('index.php?page=campaign')).robots, 'noindex');
+  assert.ok((await request('index.php?page=campaign')).body.includes(canonicalLink));
   assert.doesNotMatch((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.match(editor.body, /id="layout-editor"/);
   assert.match(editor.body, /sortable-1\.15\.6\.min\.js/);

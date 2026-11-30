@@ -38,6 +38,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 ## Outstanding
 
+The page editor supports an optional absolute HTTP or HTTPS canonical URL. The public theme emits the saved link after publication.
+
 Page indexing preferences are saved with draft and published snapshots. Setup, administrative routes, draft previews and missing pages send a noindex response header.
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx, plus additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.

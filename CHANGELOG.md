@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an optional canonical URL to page metadata, draft previews, and publications.
+
 - Add a publishable search indexing preference and send a noindex header for missing pages.
 
 - Add selectable default and full-width templates for drafts and published pages.
