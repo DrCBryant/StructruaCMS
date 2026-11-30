@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, rmdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { gzipSync, gunzipSync } from 'node:zlib';
+import { randomUUID } from 'node:crypto';
 
 const reservation = createServer().listen(0, '127.0.0.1');
 await once(reservation, 'listening');
@@ -499,6 +500,34 @@ try {
       const separator = cookie.indexOf('=');
       await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: base }]);
       const editorPage = await context.newPage();
+      const fixtureDir = await mkdtemp(join('public', 'video-test-' + randomUUID() + '-'));
+      const fixturePath = '/' + fixtureDir.split(/[/\\]/).at(-1);
+      try {
+        // Generated with ffmpeg -f lavfi -i color=c=green:s=32x32:r=12:d=1 -c:v libvpx -an playback.webm.
+        await writeFile(join(fixtureDir, 'tour.webm'), await readFile(new URL('./fixtures/playback.webm', import.meta.url)));
+        await writeFile(join(fixtureDir, 'tour.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nCampus tour\n');
+        const playbackLayout = film.layout.replace('/films/tour.mp4', fixturePath + '/tour.webm')
+          .replace('/films/tour.vtt', fixturePath + '/tour.vtt');
+        assert.equal((await request(admin, { ...film, slug: 'video-playback', layout: playbackLayout })).status, 303);
+        await editorPage.goto(new URL('index.php?page=video-playback', base).href);
+        await editorPage.locator('video').evaluate(video => {
+          video.muted = true;
+          video.play().catch(() => {});
+        });
+        await editorPage.waitForFunction(() => {
+          const video = document.querySelector('video');
+          return video.currentTime > 0.2 && video.textTracks[0]?.cues?.[0]?.text === 'Campus tour';
+        }, null, { timeout: 5000 }).catch(async error => {
+          const playback = await editorPage.locator('video').evaluate(video => ({
+            time: video.currentTime, error: video.error?.message, trackState: video.querySelector('track').readyState,
+          }));
+          throw new Error(JSON.stringify(playback), { cause: error });
+        });
+      } finally {
+        await rm(join(fixtureDir, 'tour.webm'), { force: true });
+        await rm(join(fixtureDir, 'tour.vtt'), { force: true });
+        await rmdir(fixtureDir);
+      }
       await editorPage.goto(new URL('index.php?page=builder', base).href);
       const secondSummary = editorPage.getByText('Second question', { exact: true });
       await secondSummary.focus();

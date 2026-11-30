@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify native video playback and WebVTT captions in Chrome.
+
 - Add a native Video Player for site-hosted files with controls, poster images, looping and WebVTT captions.
 
 - Support custom 404 content from a published page.
