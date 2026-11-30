@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add primary button appearance, size and new-tab settings to Call to Action.
+
 - Add size presets to shared Button actions.
 
 - Add optional new-tab behavior to shared Button actions.

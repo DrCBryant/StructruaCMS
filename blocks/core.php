@@ -65,6 +65,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'copy' => ['type' => 'textarea', 'label' => 'Supporting text', 'default' => '', 'maxLength' => 4000],
         'label' => ['type' => 'text', 'label' => 'Primary button label', 'default' => 'Learn more', 'maxLength' => 200],
         'destination' => ['type' => 'url', 'label' => 'Primary button destination', 'default' => '', 'maxLength' => 2048],
+        'primarySize' => ['type' => 'select', 'label' => 'Primary button size', 'default' => 'regular', 'options' => ['small', 'regular', 'large']],
+        'primaryNewWindow' => ['type' => 'select', 'label' => 'Open primary button in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
+        'primaryAppearance' => ['type' => 'select', 'label' => 'Primary button appearance', 'default' => 'filled', 'options' => ['filled', 'outline', 'text']],
         'buttons' => ['type' => 'repeater', 'label' => 'Additional buttons', 'default' => [], 'maxItems' => 8,
             'fields' => array_diff_key($buttonFields, ['alignment' => true])],
         'buttonLayout' => ['type' => 'select', 'label' => 'Button layout', 'default' => 'row',
@@ -77,7 +80,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $heading = $settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>';
         $copy = $settings['copy'] === '' ? '' : '<p class="copy">' . escape($settings['copy']) . '</p>';
         $buttons = '';
-        $primary = ['label' => $settings['label'], 'destination' => $settings['destination']];
+        $primary = ['label' => $settings['label'], 'destination' => $settings['destination'],
+            'size' => $settings['primarySize'], 'newWindow' => $settings['primaryNewWindow'],
+            'appearance' => $settings['primaryAppearance']];
         foreach ([$primary, ...$settings['buttons']] as $button) {
             $buttons .= $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $button]);
         }

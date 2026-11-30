@@ -24,6 +24,8 @@ Shared Button actions support optional new-tab links.
 
 Shared Button actions support three size presets.
 
+Call to Action exposes primary button appearance, size and target settings.
+
 Price Table has selectable plan surfaces.
 
 Featured Price Table plans support editable badge labels.

@@ -16,6 +16,8 @@ The Accordion widget supports editable panels, initial open states, single or mu
 
 Call to Action supports a primary button and up to eight additional buttons, with wrapping or stacked layouts.
 
+The primary Call to Action button supports appearance, size and new-tab settings.
+
 Repeated widget items can be reordered with buttons and the moved item retains focus.
 
 A native Testimonials widget supports editable entries, portraits, names, roles, optional ratings and list or responsive grid layouts. Carousel and detailed style controls remain pending.

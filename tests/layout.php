@@ -85,6 +85,12 @@ check(str_contains($markup, 'widget-cta-outlined widget-cta-align-center'));
 check(str_contains($markup, '<h2>Join us</h2>'));
 check(str_contains($markup, '&lt;Details&gt;'));
 check(str_contains($markup, 'href="/register">Register</a>'));
+$cta['attributes']['primarySize'] = 'large';
+$cta['attributes']['primaryNewWindow'] = 'yes';
+$cta['attributes']['primaryAppearance'] = 'outline';
+$primaryMarkup = $registry->render($cta);
+check(str_contains($primaryMarkup, 'widget-button-outline widget-button-size-large'));
+check(str_contains($primaryMarkup, 'href="/register" target="_blank" rel="noopener noreferrer"'));
 $cta['attributes']['buttons'] = [
     ['label' => 'Details', 'destination' => '/details', 'appearance' => 'outline'],
     ['label' => 'Program', 'destination' => '/program', 'appearance' => 'text'],
