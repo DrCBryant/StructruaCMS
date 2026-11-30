@@ -9,4 +9,5 @@
 - Redirect historical published URLs after a move or rename, including affected descendant URLs.
 - Record the SiteOrigin 1.77.0 reference inventory and add the native widget bundle to the roadmap.
 - Wire an initial button-operated structural editor to validated draft and publication storage.
+- Add subtitle, divider and alignment controls to the Heading widget.
 - Add an HTTP integration test and document the initial deployment layout.

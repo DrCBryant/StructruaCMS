@@ -19,6 +19,12 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .actions label { display: flex; align-items: center; }
 .copy { white-space: pre-wrap; }
+.widget-headline-center { text-align: center; }
+.widget-headline-end { text-align: end; }
+.widget-headline-subtitle { margin-block: .4rem 0; }
+.widget-headline-divider { display: inline-block; inline-size: min(4rem, 100%); border-block-start: 1px solid currentColor; }
+.widget-headline-divider.widget-divider-dashed { border-block-start-style: dashed; }
+.widget-headline-divider.widget-divider-dotted { border-block-start-style: dotted; }
 .preview-controls { padding: 1rem; }
 .preview-controls a[aria-current=page] { font-weight: 700; }
 .preview-scroll { overflow: auto; padding: 1rem; }

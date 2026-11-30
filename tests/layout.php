@@ -69,4 +69,11 @@ try {
     throw new RuntimeException('Accepted unavailable spacer height.');
 } catch (DomainException) {
 }
+$headline = ['type' => 'core/heading', 'version' => 1, 'attributes' => [
+    'text' => 'Main', 'subtitle' => '<More>', 'subtitleLevel' => 'h3', 'divider' => 'dashed', 'align' => 'center',
+]];
+$markup = $registry->render($headline);
+check(str_contains($markup, 'widget-headline-center'));
+check(str_contains($markup, 'widget-divider-dashed'));
+check(str_contains($markup, '<h3 class="widget-headline-subtitle">&lt;More&gt;</h3>'));
 echo "Layout checks passed.\n";

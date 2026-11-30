@@ -6,9 +6,23 @@ function registerCoreBlocks(BlockRegistry $registry): void
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
         'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],
+        'subtitle' => ['type' => 'text', 'label' => 'Subtitle', 'default' => '', 'maxLength' => 500],
+        'subtitleLevel' => ['type' => 'select', 'label' => 'Subtitle element', 'default' => 'p',
+            'options' => ['p', 'h2', 'h3', 'h4', 'h5', 'h6']],
+        'divider' => ['type' => 'select', 'label' => 'Divider style', 'default' => 'none',
+            'options' => ['none', 'solid', 'dashed', 'dotted']],
+        'align' => ['type' => 'select', 'label' => 'Text alignment', 'default' => 'start',
+            'options' => ['start', 'center', 'end']],
     ], static function (array $settings): string {
         $tag = 'h' . $settings['level'];
-        return '<' . $tag . '>' . escape($settings['text']) . '</' . $tag . '>';
+        $heading = '<' . $tag . '>' . escape($settings['text']) . '</' . $tag . '>';
+        $subtitleTag = $settings['subtitleLevel'];
+        $subtitle = $settings['subtitle'] === '' ? '' : '<' . $subtitleTag . ' class="widget-headline-subtitle">'
+            . escape($settings['subtitle']) . '</' . $subtitleTag . '>';
+        $divider = $settings['divider'] === 'none' ? '' : '<span aria-hidden="true" class="widget-headline-divider widget-divider-'
+            . $settings['divider'] . '"></span>';
+        return '<div class="widget-headline widget-headline-' . $settings['align'] . '">'
+            . $heading . $divider . $subtitle . '</div>';
     });
 
     $registry->register('core/button', 'Button', 'Content', 1, [
