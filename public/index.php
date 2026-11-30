@@ -8,6 +8,7 @@ require dirname(__DIR__) . '/core/PageDocument.php';
 require dirname(__DIR__) . '/core/Store.php';
 require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
+require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
 require dirname(__DIR__) . '/core/Web.php';

@@ -32,9 +32,11 @@ Existing pages offer opt-in, debounced layout autosave. It saves a private revis
 
 The Backups dashboard exports and restores the full current site configuration, page drafts, publications, revisions, manual and historical redirects, media metadata, original images, and responsive variants. Exports use gzip-compressed TAR files with a SHA-256 manifest. Restore validates archive paths and checksums, limits compressed and expanded sizes, checks page hierarchies and media references, stages all files outside the document root, and swaps site data under the storage lock. A recovery marker rolls back an interrupted swap on the next request. Sign-in throttling and active sessions are excluded. PHP's Phar extension and adequate server upload limits are required for restore.
 
+Phase 1 page ordering has an authenticated drag-and-drop page tree and accessible move buttons. Reordering validates the exact sibling set and page versions under the storage lock, updates draft order and published navigation positions, and installs all changed page records through a recoverable staged directory swap. When draft and published parents differ, the implementation preserves each published page's current parent and reorders only within the existing published sibling slots. The HTTP integration suite verifies authorization, CSRF, stale writes, fallback moves and public navigation. Playwright in Chrome verifies drag-and-drop, persisted navigation order, and the warning that protects unsaved editor changes.
+
 ## Outstanding
 
-Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, template selection, and additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
+Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx, plus template selection and additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
 
 The structural builder, media, collections, extensions, accessibility and performance verification, and production packaging remain open.
 

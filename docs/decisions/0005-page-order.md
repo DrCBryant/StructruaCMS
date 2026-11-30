@@ -1,0 +1,5 @@
+# 0005. Page order is a published navigation change
+
+Store sibling positions in each page's existing draft and published snapshots. The authenticated page tree changes draft ordering and immediately applies the corresponding order to already published pages; publishing page content remains a separate action. For pages whose draft and published parents differ, retain their published sibling slots and reorder only the selected pages within each existing published parent. This preserves both hierarchies without implicitly publishing content or moving a live page to a different parent.
+
+Require the exact current sibling ID set and current page versions for reorder requests. The accessible move-up and move-down forms use the same server operation and stale-version checks. Commit all changed page documents together by staging the complete page directory and installing it through the storage recovery journal under the exclusive lock. The journal supports a selected set of storage entries while reading older full-restore markers, so ordering does not rewrite site settings or media and interrupted directory swaps can be recovered.

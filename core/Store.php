@@ -178,13 +178,27 @@ final class Store
         }, true);
     }
 
-    private function installRestoreStage(string $transaction, string $stage): void
+    private function installRestoreStage(string $transaction, string $stage, array $entries = ['site.json', 'pages', 'media']): void
     {
+        if ($entries === [] || !array_is_list($entries)) {
+            throw new RuntimeException('A storage transaction contains invalid entries.');
+        }
+        foreach ($entries as $entry) {
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media'], true)) {
+                throw new RuntimeException('A storage transaction contains invalid entries.');
+            }
+        }
+        if (count(array_unique($entries)) !== count($entries)) {
+            throw new RuntimeException('A storage transaction contains duplicate entries.');
+        }
         $old = $this->root . '/restore-old-' . $transaction;
         $marker = $this->root . '/.restore-transaction.json';
+        $had = [];
+        foreach ($entries as $entry) {
+            $had[$entry] = file_exists($this->root . '/' . $entry);
+        }
         $state = ['schemaVersion' => 1, 'transaction' => $transaction, 'phase' => 'prepared',
-            'hadSite' => is_file($this->root . '/site.json'), 'hadPages' => is_dir($this->root . '/pages'),
-            'hadMedia' => is_dir($this->root . '/media')];
+            'entries' => array_values($entries), 'had' => $had];
         $markerWritten = false;
         try {
             $this->writeJson($marker, $state);
@@ -193,13 +207,13 @@ final class Store
                 if (!mkdir($old, 0700)) {
                     throw new RuntimeException('Unable to prepare the restore rollback workspace.');
                 }
-                foreach (['site.json', 'pages', 'media'] as $entry) {
+                foreach ($entries as $entry) {
                     $live = $this->root . '/' . $entry;
                     if ((is_file($live) || is_dir($live)) && !rename($live, $old . '/' . $entry)) {
                         throw new RuntimeException('Unable to preserve the existing site during restore.');
                     }
                 }
-                foreach (['site.json', 'pages', 'media'] as $entry) {
+                foreach ($entries as $entry) {
                     if (!rename($stage . '/' . $entry, $this->root . '/' . $entry)) {
                         throw new RuntimeException('Unable to install the restored site.');
                     }
@@ -233,6 +247,32 @@ final class Store
         }
         $data = json_encode($record, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
         $this->replace($path, $data);
+    }
+
+    /** Replace the complete page collection while the caller holds the exclusive store lock. */
+    public function replacePages(array $pages): void
+    {
+        $transaction = bin2hex(random_bytes(16));
+        $stage = $this->root . '/restore-stage-' . $transaction;
+        if (!mkdir($stage, 0700) || !mkdir($stage . '/pages', 0700)) {
+            $this->removeTree($stage);
+            throw new RuntimeException('Unable to prepare a page-order transaction.');
+        }
+        try {
+            foreach ($pages as $id => $page) {
+                if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($page)) {
+                    throw new RuntimeException('A page-order transaction contains an invalid page.');
+                }
+                PageDocument::validate($page, $id);
+                $this->writeJson($stage . '/pages/' . $id . '.json', $page);
+            }
+            $this->installRestoreStage($transaction, $stage, ['pages']);
+        } catch (Throwable $error) {
+            if (!is_file($this->root . '/.restore-transaction.json')) {
+                $this->removeTree($stage);
+            }
+            throw $error;
+        }
     }
 
     public function media(): array
@@ -346,10 +386,28 @@ final class Store
         $transaction = $state['transaction'] ?? '';
         if (($state['schemaVersion'] ?? null) !== 1
             || !is_string($transaction) || !preg_match('/\A[a-f0-9]{32}\z/', $transaction)
-            || !in_array($state['phase'] ?? null, ['prepared', 'committed'], true)
-            || !is_bool($state['hadSite'] ?? null) || !is_bool($state['hadPages'] ?? null)
-            || !is_bool($state['hadMedia'] ?? null)) {
+            || !in_array($state['phase'] ?? null, ['prepared', 'committed'], true)) {
             throw new RuntimeException('A restore recovery record is invalid.');
+        }
+        if (!isset($state['entries'])) {
+            if (!is_bool($state['hadSite'] ?? null) || !is_bool($state['hadPages'] ?? null)
+                || !is_bool($state['hadMedia'] ?? null)) {
+                throw new RuntimeException('A restore recovery record is invalid.');
+            }
+            $state['entries'] = ['site.json', 'pages', 'media'];
+            $state['had'] = ['site.json' => $state['hadSite'], 'pages' => $state['hadPages'], 'media' => $state['hadMedia']];
+        }
+        if (!is_array($state['entries']) || $state['entries'] === [] || !array_is_list($state['entries'])
+            || !is_array($state['had']) || count($state['had']) !== count($state['entries'])) {
+            throw new RuntimeException('A restore recovery record is invalid.');
+        }
+        $seen = [];
+        foreach ($state['entries'] as $entry) {
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media'], true)
+                || isset($seen[$entry]) || !is_bool($state['had'][$entry] ?? null)) {
+                throw new RuntimeException('A restore recovery record is invalid.');
+            }
+            $seen[$entry] = true;
         }
         $stage = $this->root . '/restore-stage-' . $transaction;
         $old = $this->root . '/restore-old-' . $transaction;
@@ -357,7 +415,7 @@ final class Store
             throw new RuntimeException('A restore workspace is unsafe.');
         }
         if ($state['phase'] === 'prepared') {
-            foreach ([['site.json', 'hadSite'], ['pages', 'hadPages'], ['media', 'hadMedia']] as [$entry, $had]) {
+            foreach ($state['entries'] as $entry) {
                 $previous = $old . '/' . $entry;
                 $live = $this->root . '/' . $entry;
                 $staged = $stage . '/' . $entry;
@@ -369,7 +427,7 @@ final class Store
                     if (!rename($previous, $live)) {
                         throw new RuntimeException('Unable to restore the previous site files.');
                     }
-                } elseif (!$state[$had] && !file_exists($staged)) {
+                } elseif (!$state['had'][$entry] && !file_exists($staged)) {
                     $this->removeTree($live);
                 }
             }

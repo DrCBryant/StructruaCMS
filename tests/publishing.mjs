@@ -401,6 +401,28 @@ try {
   assert.equal((await request('index.php?page=a-second%2Flegacy-child')).status, 404);
   assert.equal((await request(admin, { ...form, slug: 'a-second', action: 'publish' })).status, 303);
   assert.equal((await request('index.php?page=a-second')).status, 200);
+  const orderA = await request(admin, { action: 'publish', title: 'Order A', slug: 'order-a', version: '0', position: '990000', navigationVisible: 'yes' });
+  assert.equal(orderA.status, 303);
+  const orderAId = new URL(orderA.location, base).searchParams.get('id');
+  const orderB = await request(admin, { action: 'publish', title: 'Order B', slug: 'order-b', version: '0', position: '990010', navigationVisible: 'yes' });
+  assert.equal(orderB.status, 303);
+  const orderBId = new URL(orderB.location, base).searchParams.get('id');
+  const pageTree = await request(admin);
+  assert.match(pageTree.body, new RegExp('data-page-id="' + orderAId + '" data-page-version="1"'));
+  assert.match(pageTree.body, /name="action" value="move-page"/);
+  assert.match((await request('assets/page-tree.js')).body, /reorder-pages/);
+  assert.equal((await request(admin, { action: 'move-page', pageId: orderBId, version: '1',
+    neighborId: orderAId, neighborVersion: '1', direction: 'up', csrf: 'invalid' })).status, 403);
+  assert.equal((await request(admin, { action: 'move-page', pageId: orderBId, version: '1',
+    neighborId: orderAId, neighborVersion: '1', direction: 'up' }, true)).status, 403);
+  const moveUp = { action: 'move-page', pageId: orderBId, version: '1',
+    neighborId: orderAId, neighborVersion: '1', direction: 'up' };
+  assert.equal((await request(admin, moveUp)).status, 303);
+  const reordered = await request();
+  assert.ok(reordered.body.indexOf('page=order-b') < reordered.body.indexOf('page=order-a'));
+  assert.equal((await request(admin, moveUp)).status, 422);
+  const invalidOrder = await request(admin, { action: 'reorder-pages', parent: '', order: '[]', versions: '{}' });
+  assert.equal(invalidOrder.status, 422);
   if (process.env.STRUCTURA_PLAYWRIGHT) {
     const { chromium } = await import(process.env.STRUCTURA_PLAYWRIGHT);
     const browser = await chromium.launch({ executablePath: process.env.STRUCTURA_CHROMIUM || undefined });
@@ -531,11 +553,42 @@ try {
       await editorPage.reload();
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
       assert.equal(((await request('index.php?page=builder')).body.match(/class="layout-row layout-row-/g) || []).length, 1);
+      await editorPage.goto(new URL(admin, base).href);
+      const orderAHandle = editorPage.locator('li[data-page-id="' + orderAId + '"] .page-drag-handle');
+      const orderBHandle = editorPage.locator('li[data-page-id="' + orderBId + '"] .page-drag-handle');
+      let draggedOrder = '';
+      editorPage.on('request', request => {
+        if (request.method() === 'POST' && new URL(request.url()).searchParams.get('route') === 'admin') {
+          draggedOrder = new URLSearchParams(request.postData() || '').get('order') || '';
+        }
+      });
+      await Promise.all([
+        editorPage.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+        drag(orderAHandle, orderBHandle, true),
+      ]);
+      const draggedNavigation = await request();
+      const submittedIds = JSON.parse(draggedOrder);
+      assert.ok(submittedIds.indexOf(orderAId) < submittedIds.indexOf(orderBId), draggedOrder);
+      assert.ok(draggedNavigation.body.indexOf('page=order-a') < draggedNavigation.body.indexOf('page=order-b'),
+        draggedNavigation.body.match(/<nav[\s\S]*?<\/nav>/)?.[0] || draggedNavigation.body.slice(0, 1200));
+      const titleField = editorPage.locator('input[name=title]');
+      await titleField.fill('Unsaved page title');
+      const moveButton = editorPage.locator('li[data-page-id="' + orderBId + '"] form[data-page-move] button').first();
+      const warningPromise = editorPage.waitForEvent('dialog');
+      const moveClick = moveButton.click().catch(error => error);
+      const warning = await warningPromise;
+      assert.match(warning.message(), /discards unsaved changes/);
+      await warning.dismiss();
+      const clickError = await moveClick;
+      if (clickError) throw clickError;
+      assert.equal(await titleField.inputValue(), 'Unsaved page title');
+      const afterCancelledMove = await request();
+      assert.ok(afterCancelledMove.body.indexOf('page=order-a') < afterCancelledMove.body.indexOf('page=order-b'));
     } finally {
       await browser.close();
     }
   }
-  const autosaveVersion = (await request(builtPage.location)).body.match(/name="version" value="(\d+)"/)?.[1];
+  const autosaveVersion = (await request(builtPage.location)).body.match(/name="version" value="(\d+)">\s*<label>Title/)?.[1];
   const autoLayout = JSON.parse(builtForm.layout);
   autoLayout.rows[0].columns[1].blocks[0].attributes.text = 'Autosaved layout text';
   const autoForm = { action: 'save-layout', version: autosaveVersion, layout: JSON.stringify(autoLayout) };

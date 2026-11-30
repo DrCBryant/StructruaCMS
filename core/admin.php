@@ -65,6 +65,21 @@ if (in_array($route, ['backups', 'backup-download'], true)) {
     return;
 }
 
+if ($post && $route === 'admin' && in_array($action, ['reorder-pages', 'move-page'], true)) {
+    try {
+        if ($action === 'reorder-pages') {
+            PageOrder::reorder($store, field($_POST, 'parent'), field($_POST, 'order'), field($_POST, 'versions'));
+        } else {
+            PageOrder::move($store, field($_POST, 'pageId'), field($_POST, 'version'),
+                field($_POST, 'neighborId'), field($_POST, 'neighborVersion'), field($_POST, 'direction'));
+        }
+        go(['route' => 'admin'] + (field($_GET, 'id') !== '' ? ['id' => field($_GET, 'id')] : []));
+    } catch (DomainException $error) {
+        http_response_code(422);
+        $problem = $error->getMessage();
+    }
+}
+
 if ($post && $route === 'admin' && $action === 'validate-layout') {
     header('Content-Type: application/json; charset=UTF-8');
     try {

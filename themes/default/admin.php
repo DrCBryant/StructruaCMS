@@ -11,19 +11,39 @@
 </form>
 </header>
 <main id="main" class="workspace">
-<aside class="panel">
+<aside class="panel" id="page-tree" data-page-tree data-admin-url="<?= escape(url(['route' => 'admin'] + ($id === null ? [] : ['id' => $id]))) ?>" data-csrf="<?= escape($_SESSION['csrf']) ?>">
 <h2>Pages</h2>
 <p><a href="<?= escape(url(['route' => 'admin'])) ?>">New page</a></p>
+<p>Drag pages within a list to reorder. Changes to published navigation take effect immediately; move buttons are also available.</p>
+<p data-tree-status role="status" aria-live="polite"></p>
 <?php
-$showTree = function (string $parent = '') use (&$showTree, $children, $records, $id): void {
+$treeAction = url(['route' => 'admin'] + ($id === null ? [] : ['id' => $id]));
+$showTree = function (string $parent = '') use (&$showTree, $children, $records, $id, $treeAction): void {
     if (empty($children[$parent])) {
         return;
     }
-    echo '<ul>';
-    foreach ($children[$parent] as $key) {
+    echo '<ul data-page-list data-parent-id="' . escape($parent) . '">';
+    foreach ($children[$parent] as $index => $key) {
+        $page = $records[$key];
         $label = $records[$key]['draft']['title'] . (($records[$key]['archived'] ?? false) ? ' (archived)' : '');
-        echo '<li><a href="' . escape(url(['route' => 'admin', 'id' => $key])) . '"'
+        echo '<li data-page-id="' . escape($key) . '" data-page-version="' . escape((string) $page['version']) . '">'
+            . '<button class="page-drag-handle" type="button" aria-label="Drag to reorder ' . escape($label) . '" title="Drag to reorder">↕</button> '
+            . '<a href="' . escape(url(['route' => 'admin', 'id' => $key])) . '"'
             . ($id === $key ? ' aria-current="page"' : '') . '>' . escape($label) . '</a>';
+        echo '<div class="page-move-actions">';
+        foreach (['up' => -1, 'down' => 1] as $direction => $offset) {
+            $neighbor = $children[$parent][$index + $offset] ?? null;
+            echo '<form method="post" action="' . escape($treeAction) . '" data-page-move>'
+                . '<input type="hidden" name="csrf" value="' . escape($_SESSION['csrf']) . '">'
+                . '<input type="hidden" name="pageId" value="' . escape($key) . '">'
+                . '<input type="hidden" name="version" value="' . escape((string) $page['version']) . '">'
+                . '<input type="hidden" name="neighborId" value="' . escape($neighbor ?? '') . '">'
+                . '<input type="hidden" name="neighborVersion" value="' . escape((string) ($neighbor === null ? '' : $records[$neighbor]['version'])) . '">'
+                . '<input type="hidden" name="direction" value="' . escape($direction) . '">'
+                . '<button name="action" value="move-page"' . ($neighbor === null ? ' disabled' : '') . ' aria-label="Move ' . escape($label) . ' ' . escape($direction) . '">'
+                . ($direction === 'up' ? '↑' : '↓') . '</button></form>';
+        }
+        echo '</div>';
         $showTree($key);
         echo '</li>';
     }
@@ -32,6 +52,8 @@ $showTree = function (string $parent = '') use (&$showTree, $children, $records,
 $showTree();
 ?>
 </aside>
+<script src="./assets/vendor/sortable-1.15.6.min.js" defer></script>
+<script src="./assets/page-tree.js" defer></script>
 <section class="panel">
 <h1><?= $record === null ? 'New page' : 'Edit page' ?></h1>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
@@ -88,7 +110,6 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
-<script src="./assets/vendor/sortable-1.15.6.min.js" defer></script>
 <script src="./assets/layout-editor.js" defer></script>
 <div class="actions">
 <button name="action" value="save">Save draft</button>

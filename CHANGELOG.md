@@ -34,4 +34,5 @@
 - Add an Icon widget with a fixed inline catalog and accessible link behavior.
 - Add authenticated manual redirects to published pages.
 - Add verified full-site backup export and recoverable restore.
+- Add transactional page-tree ordering with drag-and-drop and accessible move buttons.
 - Add an HTTP integration test and document the initial deployment layout.

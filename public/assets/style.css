@@ -10,6 +10,14 @@ a { color: #1a513e; }
 main.panel { max-width: 46rem; margin: 2rem auto; }
 .workspace { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); gap: 1rem; max-width: 72rem; margin: 1rem auto; padding: 0 1rem; }
 .workspace main.panel { margin: 0; max-width: none; }
+[data-page-list] { list-style: none; margin: .4rem 0; padding-inline-start: 1rem; }
+[data-page-list] > li { margin-block: .35rem; }
+.page-drag-handle { padding: .1rem .45rem; cursor: grab; touch-action: none; }
+.page-drag-handle:active { cursor: grabbing; }
+.page-move-actions { display: inline-flex; gap: .25rem; margin-inline-start: .4rem; vertical-align: middle; }
+.page-move-actions form { display: inline-flex; }
+.page-move-actions button { padding: 0 .4rem; }
+.page-move-actions button:disabled { cursor: not-allowed; opacity: .5; }
 h1, h2 { line-height: 1.2; }
 form, label { display: grid; gap: .4rem; }
 form { gap: 1rem; }
