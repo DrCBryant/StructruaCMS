@@ -362,6 +362,7 @@
         if (window.Sortable) {
           sortables.push(new window.Sortable(blockList, {
             group: 'structura-widgets',
+            forceFallback: true,
             handle: '.widget-grip',
             draggable: '>fieldset',
             emptyInsertThreshold: 12,
@@ -385,6 +386,7 @@
     if (window.Sortable) {
       sortables.push(new window.Sortable(rows, {
         handle: '.row-grip',
+        forceFallback: true,
         draggable: '>fieldset',
         onEnd: event => {
           if (event.oldIndex === event.newIndex) return;

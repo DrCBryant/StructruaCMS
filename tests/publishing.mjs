@@ -247,6 +247,49 @@ try {
   assert.equal((await request('index.php?page=a-second%2Flegacy-child')).status, 404);
   assert.equal((await request(admin, { ...form, slug: 'a-second', action: 'publish' })).status, 303);
   assert.equal((await request('index.php?page=a-second')).status, 200);
+  if (process.env.STRUCTURA_PLAYWRIGHT) {
+    const { chromium } = await import(process.env.STRUCTURA_PLAYWRIGHT);
+    const browser = await chromium.launch({ executablePath: process.env.STRUCTURA_CHROMIUM || undefined });
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 2000 } });
+      const separator = cookie.indexOf('=');
+      await context.addCookies([{ name: cookie.slice(0, separator), value: cookie.slice(separator + 1), url: base }]);
+      const editorPage = await context.newPage();
+      await editorPage.goto(new URL(admin, base).href);
+      await editorPage.getByLabel('New row columns').selectOption('1');
+      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      const drag = async (handle, target, nearTop = false) => {
+        await handle.scrollIntoViewIfNeeded();
+        const source = await handle.boundingBox();
+        const destination = await target.boundingBox();
+        await editorPage.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+        await editorPage.mouse.down();
+        await editorPage.mouse.move(destination.x + 15, destination.y + (nearTop ? 8 : destination.height / 2), { steps: 15 });
+        await delay(200);
+        await editorPage.mouse.up();
+      };
+      const columns = editorPage.locator('[data-column-id]');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const grip = columns.first().locator('.widget-grip');
+      await drag(grip, columns.nth(1));
+      await columns.nth(1).locator('.widget-grip').waitFor();
+      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await columns.first().locator('.widget-grip').waitFor();
+      await editorPage.getByRole('button', { name: 'Redo layout change' }).click();
+      await columns.nth(1).locator('.widget-grip').waitFor();
+      await editorPage.reload();
+      const addRow = editorPage.getByRole('button', { name: 'Add row', exact: true });
+      await addRow.click();
+      await addRow.click();
+      const rows = editorPage.locator('[data-rows] > fieldset');
+      const secondRowId = await rows.nth(1).getAttribute('id');
+      await drag(rows.nth(1).locator('.row-grip'), rows.first(), true);
+      const rowOrder = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
+      assert.equal('layout-' + rowOrder.rows[0].id, secondRowId);
+    } finally {
+      await browser.close();
+    }
+  }
   assert.equal((await request(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);
   console.log('Publishing integration checks passed.');
