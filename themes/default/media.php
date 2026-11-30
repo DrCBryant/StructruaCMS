@@ -12,7 +12,12 @@
 <button name="action" value="upload">Upload image</button>
 </form>
 <h2>Uploaded images</h2>
-<?php if ($records === []): ?><p>No images uploaded.</p><?php endif; ?>
+<form method="get" action="<?= escape(url()) ?>">
+<input type="hidden" name="route" value="media">
+<label>Search images <input type="search" name="q" value="<?= escape($search) ?>"></label>
+<button>Search</button>
+</form>
+<?php if ($records === []): ?><p><?= $search === '' ? 'No images uploaded.' : 'No matching images.' ?></p><?php endif; ?>
 <?php foreach ($records as $asset): ?>
 <section>
 <h3><?= escape($asset['title']) ?></h3>
@@ -20,12 +25,25 @@
 <p><?= escape($asset['width'] . ' × ' . $asset['height'] . ' px') ?></p>
 <label>Widget image URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
 <details>
+<summary>Edit image details</summary>
+<form method="post" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
+<input type="hidden" name="version" value="<?= escape(Media::editToken($asset)) ?>">
+<label>Title <input name="title" required maxlength="200" value="<?= escape($asset['title']) ?>"></label>
+<label>Alternative text <input name="alt" maxlength="500" value="<?= escape($asset['alt']) ?>"></label>
+<label>Caption <input name="caption" maxlength="500" value="<?= escape($asset['caption'] ?? '') ?>"></label>
+<label>Description <textarea name="description" maxlength="2000" rows="3"><?= escape($asset['description'] ?? '') ?></textarea></label>
+<button name="action" value="update-details">Save image details</button>
+</form>
+</details>
+<details>
 <summary>Replace image</summary>
 <p>The replacement appears wherever this image URL is used.</p>
 <form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
 <?= token() ?>
 <input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
-<input type="hidden" name="version" value="<?= escape($asset['blobVersion'] ?? '') ?>">
+<input type="hidden" name="version" value="<?= escape(Media::editToken($asset)) ?>">
 <label>Replacement file <input type="file" name="image" required accept="image/jpeg,image/png,image/gif,image/webp"></label>
 <label>Title <input name="title" required maxlength="200" value="<?= escape($asset['title']) ?>"></label>
 <label>Alternative text <input name="alt" maxlength="500" value="<?= escape($asset['alt']) ?>"></label>

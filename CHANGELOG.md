@@ -21,4 +21,5 @@
 - Track media references in page snapshots and prevent deletion of referenced images.
 - Allow replacing media bytes and metadata while keeping existing image URLs.
 - Generate responsive JPEG and PNG sources when PHP GD is enabled.
+- Add editable image details and media search.
 - Add an HTTP integration test and document the initial deployment layout.

@@ -400,8 +400,18 @@ try {
       await browser.close();
     }
   }
-  const mediaMarkup = (await request(mediaRoute)).body;
-  const version = mediaMarkup.match(new RegExp('name="id" value="' + mediaId + '">\\s*<input type="hidden" name="version" value="([a-f0-9]{32})"'))?.[1];
+  const mediaVersion = markup => markup.match(new RegExp('name="id" value="' + mediaId
+    + '">\\s*<input type="hidden" name="version" value="([a-f0-9]{64})"'))?.[1];
+  const initialVersion = mediaVersion((await request(mediaRoute)).body);
+  assert.ok(initialVersion);
+  const details = { action: 'update-details', id: mediaId, version: initialVersion,
+    title: 'Studio image', alt: 'Image pixel', caption: 'A <sample>', description: 'Reference photography' };
+  assert.equal((await request(mediaRoute, details)).status, 303);
+  assert.equal((await request(mediaRoute, details)).status, 422);
+  assert.match((await request(mediaRoute + '&q=photography')).body, /Studio image/);
+  assert.match((await request(mediaRoute + '&q=photography')).body, /A &lt;sample&gt;/);
+  assert.match((await request(mediaRoute + '&q=nosuchimage')).body, /No matching images/);
+  const version = mediaVersion((await request(mediaRoute)).body);
   assert.ok(version);
   const replacement = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
   const replace = { action: 'replace', id: mediaId, version, title: 'Replacement', alt: 'Pixel' };
@@ -412,6 +422,7 @@ try {
   assert.equal(replaced.headers.get('content-type'), 'image/gif');
   assert.equal(replaced.headers.get('cache-control'), 'public, no-cache');
   assert.deepEqual(Buffer.from(await replaced.arrayBuffer()), replacement);
+  assert.match((await request(mediaRoute + '&q=photography')).body, /Replacement/);
   assert.equal((await request(variantUrl)).status, 404);
   assert.match((await request('index.php?page=builder')).body, new RegExp('src="\\?media=' + mediaId + '"'));
   assert.equal((await request(admin, { action: 'logout' })).status, 303);

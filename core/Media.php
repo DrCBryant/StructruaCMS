@@ -27,12 +27,7 @@ final class Media
             || $image[0] > 8192 || $image[1] > 8192 || $image[0] * $image[1] > 24000000) {
             throw new DomainException('Upload a JPEG, PNG, GIF, or WebP within the supported image dimensions.');
         }
-        $title = trim($title);
-        $alt = trim($alt);
-        if ($title === '' || strlen($title) > 200 || strlen($alt) > 500
-            || preg_match('//u', $title) !== 1 || preg_match('//u', $alt) !== 1) {
-            throw new DomainException('Enter a valid image title and alternative text.');
-        }
+        [$title, $alt] = self::labels($title, $alt);
         $replacing = $id !== null;
         $id ??= bin2hex(random_bytes(16));
         if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
@@ -43,11 +38,52 @@ final class Media
         $variants = self::variants($bytes, $image);
         $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing, $variants): void {
             $current = $store->read('media/' . $id);
-            if ($replacing && ($current === null || ($current['blobVersion'] ?? '') !== $version)
+            if ($replacing && ($current === null || self::editToken($current) !== $version)
                 || !$replacing && $current !== null) {
                 throw new DomainException('This image changed. Reload the media library and try again.');
             }
+            foreach (['caption', 'description'] as $field) {
+                $record[$field] = $current[$field] ?? '';
+            }
             $store->writeMedia($id, $record, $bytes, $variants);
+        }, true);
+    }
+
+    public static function editToken(array $record): string
+    {
+        return hash('sha256', json_encode($record, JSON_THROW_ON_ERROR));
+    }
+
+    private static function labels(string $title, string $alt): array
+    {
+        $title = trim($title);
+        $alt = trim($alt);
+        if ($title === '' || strlen($title) > 200 || strlen($alt) > 500
+            || preg_match('//u', $title) !== 1 || preg_match('//u', $alt) !== 1) {
+            throw new DomainException('Enter a valid image title and alternative text.');
+        }
+        return [$title, $alt];
+    }
+
+    public static function updateDetails(Store $store, string $id, string $version, array $details): void
+    {
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+            throw new DomainException('Choose an uploaded image.');
+        }
+        [$details['title'], $details['alt']] = self::labels($details['title'], $details['alt']);
+        foreach (['caption' => 500, 'description' => 2000] as $field => $max) {
+            $details[$field] = trim($details[$field]);
+            if (strlen($details[$field]) > $max || preg_match('//u', $details[$field]) !== 1) {
+                throw new DomainException('Enter a valid image caption and description.');
+            }
+        }
+        $store->locked(function () use ($store, $id, $version, $details): void {
+            $key = 'media/' . $id;
+            $record = $store->read($key);
+            if ($record === null || self::editToken($record) !== $version) {
+                throw new DomainException('This image changed. Reload the media library and try again.');
+            }
+            $store->write($key, array_replace($record, $details));
         }, true);
     }
 

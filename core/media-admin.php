@@ -8,6 +8,12 @@ if ($post) {
         } elseif ($action === 'replace') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'),
                 field($_POST, 'id'), field($_POST, 'version'));
+        } elseif ($action === 'update-details') {
+            $details = [];
+            foreach (['title', 'alt', 'caption', 'description'] as $key) {
+                $details[$key] = field($_POST, $key);
+            }
+            Media::updateDetails($store, field($_POST, 'id'), field($_POST, 'version'), $details);
         } elseif ($action === 'delete' && field($_POST, 'confirm') === 'yes') {
             Media::delete($store, field($_POST, 'id'));
         } else {
@@ -20,4 +26,9 @@ if ($post) {
     }
 }
 [$records, $usage] = $store->locked(fn () => [$store->media(), Media::usage($store->pages())]);
-render('media', compact('site', 'records', 'usage', 'problem'));
+$search = trim(field($_GET, 'q'));
+if ($search !== '') {
+    $records = array_filter($records, static fn (array $asset): bool =>
+        stripos(implode(' ', [$asset['title'], $asset['alt'], $asset['caption'] ?? '', $asset['description'] ?? '']), $search) !== false);
+}
+render('media', compact('site', 'records', 'usage', 'problem', 'search'));
