@@ -92,6 +92,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 Public page search provides a first search workflow over published, indexable page titles and body text. Widget content, collections, pagination and broader search indexing remain pending.
 
+The Page Search widget provides an editable search form that submits to the public page search workflow.
+
 Video Player renders site-hosted video and caption files with browser playback controls. Editors can choose a poster, caption language and looping. Video uploads and external provider adapters remain pending.
 
 Video Player also supports muted autoplay and configurable preload. Autoplay always sets muted for browser compatibility.

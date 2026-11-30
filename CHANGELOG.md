@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an insertable Page Search widget connected to public page search.
+
 - Add public search for published, indexable page titles and body text.
 
 - Add primary button appearance, size and new-tab settings to Call to Action.

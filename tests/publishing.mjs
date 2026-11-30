@@ -163,6 +163,14 @@ try {
   assert.equal(sortable.status, 200);
   assert.match(sortable.body, /Sortable 1\.15\.6/);
   assert.match(editor.body, /core\/heading/);
+  const searchWidgetLayout = JSON.stringify({ rows: [{ id: 'searchrow', columns: [{ id: 'searchcolumn', width: 100, blocks: [
+    { id: 'searchwidget', type: 'core/search', version: 1, attributes: { label: 'Find pages', button: 'Go' } },
+  ] }] }] });
+  const searchWidget = await request(admin, { title: 'Search page', slug: 'search-page', version: '0', action: 'publish', layout: searchWidgetLayout });
+  assert.equal(searchWidget.status, 303);
+  const searchWidgetPage = await request('index.php?page=search-page');
+  assert.match(searchWidgetPage.body, /<form class="widget-search" method="get" action="\.\/index.php"><label>Find pages<input type="search" name="search" maxlength="200"><\/label><button type="submit">Go<\/button>/);
+  assert.match((await request('index.php?search=Welcome')).body, /Home/);
   const videoBlock = { id: 'film', type: 'core/video', version: 1, attributes: {
     source: '/films/tour.mp4', captions: '/films/tour.vtt', title: 'Campus tour', loop: 'yes',
   } };

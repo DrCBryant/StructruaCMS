@@ -489,6 +489,17 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<a href="' . escape($fallbackSource) . '">' . escape($title) . '</a></video>';
     });
 
+    $registry->register('core/search', 'Page Search', 'Content', 1, [
+        'label' => ['type' => 'text', 'label' => 'Search field label', 'default' => 'Search pages', 'maxLength' => 200],
+        'button' => ['type' => 'text', 'label' => 'Search button label', 'default' => 'Search', 'maxLength' => 100],
+    ], static function (array $settings): string {
+        $label = trim($settings['label']) ?: 'Search pages';
+        $button = trim($settings['button']) ?: 'Search';
+        return '<form class="widget-search" method="get" action="./index.php"><label>'
+            . escape($label) . '<input type="search" name="search" maxlength="200"></label>'
+            . '<button type="submit">' . escape($button) . '</button></form>';
+    });
+
     $registry->register('core/divider', 'Divider', 'Utilities', 1, [
         'line' => ['type' => 'select', 'label' => 'Line style', 'default' => 'solid',
             'options' => ['solid', 'dashed', 'dotted']],
