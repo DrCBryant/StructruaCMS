@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional new-tab behavior to Features card links.
+
 - Verify Features heading level editing in Chrome.
 
 - Add semantic heading level settings to Features cards.

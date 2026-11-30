@@ -293,6 +293,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'heading' => ['type' => 'text', 'label' => 'Feature title', 'default' => '', 'maxLength' => 200],
             'description' => ['type' => 'textarea', 'label' => 'Feature description', 'default' => '', 'maxLength' => 4000],
             'destination' => ['type' => 'url', 'label' => 'Feature destination', 'default' => '', 'maxLength' => 2048],
+            'newWindow' => ['type' => 'select', 'label' => 'Open feature link in a new tab', 'default' => 'no', 'options' => ['no', 'yes']],
             'icon' => ['type' => 'select', 'label' => 'Feature icon', 'default' => 'none',
                 'options' => ['none', 'check', 'globe', 'heart', 'mail', 'phone', 'pin', 'star']],
         ] + array_intersect_key($imageFields, ['source' => true, 'alt' => true])],
@@ -314,7 +315,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             }
             $title = escape($heading);
             if ($item['destination'] !== '') {
-                $title = '<a href="' . escape($item['destination']) . '">' . $title . '</a>';
+                $target = $item['newWindow'] === 'yes' ? ' target="_blank" rel="noopener noreferrer"' : '';
+                $title = '<a href="' . escape($item['destination']) . '"' . $target . '>' . $title . '</a>';
             }
             $image = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => [
                 'source' => $item['source'], 'alt' => $item['alt'], 'alignment' => $settings['alignment'],

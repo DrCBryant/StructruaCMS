@@ -12,6 +12,8 @@ Features card layout supports alignment and spacing controls.
 
 Features card headings support configurable semantic levels.
 
+Features links support optional new-tab behavior.
+
 Features columns can be configured separately for tablet and mobile.
 
 Video Player supports multiple site-hosted source formats.
