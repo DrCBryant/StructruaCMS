@@ -38,6 +38,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 ## Outstanding
 
+Administrators can select a published page for missing page URLs and restore the standard 404 response from its editor. Redirects take precedence. The response retains HTTP 404 and noindex.
+
 The default theme generates WebPage JSON-LD from the current snapshot’s title, description, canonical URL and sharing image. Draft previews use the saved draft.
 
 Pages emit Open Graph titles and site names, plus descriptions, canonical URLs and sharing images when supplied. Sharing images use validated absolute HTTP or HTTPS URLs.

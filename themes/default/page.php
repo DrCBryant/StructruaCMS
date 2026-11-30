@@ -1,8 +1,8 @@
 <?php
 $description = $page['seoDescription'] ?? '';
-$canonical = $page['canonical'] ?? '';
+$canonical = empty($missing) ? ($page['canonical'] ?? '') : '';
 $sharing = [];
-if ($page !== null) {
+if ($page !== null && empty($missing)) {
     $sharing = [
         'og:type' => 'website',
         'og:title' => ($page['seoTitle'] ?? '') !== '' ? $page['seoTitle'] : $page['title'],

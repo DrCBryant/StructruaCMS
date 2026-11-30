@@ -1,5 +1,7 @@
 # Roadmap
 
+Missing public page routes can render an administrator-selected published page.
+
 Page SEO includes Schema.org WebPage structured data in JSON-LD.
 
 Page publications and saved previews support Open Graph sharing metadata.

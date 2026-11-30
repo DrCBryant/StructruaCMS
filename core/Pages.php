@@ -46,6 +46,20 @@ final class Pages
                 $this->store->write('site', $site);
                 return $key;
             }
+            if ($action === 'set-404' || $action === 'clear-404') {
+                if ($action === 'set-404' && $page['published'] !== null) {
+                    $site['notFoundId'] = $key;
+                } elseif ($action === 'clear-404' && ($site['notFoundId'] ?? null) === $key) {
+                    unset($site['notFoundId']);
+                } else {
+                    throw new DomainException('Reload the page and select a published missing-page response.');
+                }
+                $this->store->write('site', $site);
+                return $key;
+            }
+            if (($site['notFoundId'] ?? null) === $key && in_array($action, ['delete', 'unpublish', 'archive'], true)) {
+                throw new DomainException('Restore the standard 404 response or choose another published page first.');
+            }
             if ($id === self::homepageId($site) && in_array($action, ['delete', 'unpublish', 'archive'], true)) {
                 throw new DomainException('Choose a different homepage first.');
             }

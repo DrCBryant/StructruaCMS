@@ -134,6 +134,17 @@ try {
   assert.equal(structuredDraft.status, 303);
   assert.equal(structured((await request(campaign.location.replace('route=admin','route=preview'))).body).name, hostileTitle);
   assert.equal(structured((await request('index.php?page=campaign')).body).name, 'Campaign');
+  const set404 = { action: 'set-404', version: '4' };
+  assert.equal((await request(campaign.location, { ...set404, csrf: 'bad' })).status, 403);
+  assert.equal((await request(campaign.location, set404)).status, 303);
+  const customMissing = await request('index.php?page=absent');
+  assert.equal(customMissing.status, 404);
+  assert.equal(customMissing.robots, 'noindex');
+  assert.match(customMissing.body, /<h1>Campaign<\/h1>/);
+  assert.doesNotMatch(customMissing.body, /application\/ld\+json|rel="canonical"|Example &lt;/);
+  assert.equal((await request(campaign.location, { action: 'archive', version: '4' })).status, 422);
+  assert.equal((await request(campaign.location, { action: 'clear-404', version: '4' })).status, 303);
+  assert.match((await request('index.php?page=absent')).body, /<h1>Page not found<\/h1>/);
   assert.ok(shared.includes(imageTag));
   assert.match(shared, /property="og:title" content="Campaign"/);
   assert.match(shared, /property="og:url" content="https:\/\/example.test\/campaign\?a=1&amp;b=2"/);

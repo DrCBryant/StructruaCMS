@@ -149,6 +149,16 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <button name="action" value="restore">Restore as draft</button>
 </form>
 <?php endif; ?>
+<?php if ($record['published'] !== null): ?>
+<form method="post">
+<?= token() ?><input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">
+<?php if (($site['notFoundId'] ?? null) === $id): ?>
+<button name="action" value="clear-404">Restore standard 404 response</button>
+<?php else: ?>
+<button name="action" value="set-404">Use for missing pages (404)</button>
+<?php endif; ?>
+</form>
+<?php endif; ?>
 <?php if ($id === Pages::homepageId($site)): ?>
 <p>This is the site homepage.</p>
 <?php elseif ($record['published'] !== null): ?>

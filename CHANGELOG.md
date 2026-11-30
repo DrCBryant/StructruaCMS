@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Support custom 404 content from a published page.
+
 - Generate WebPage structured data from the page editor’s search and sharing metadata.
 
 - Render Open Graph metadata and let editors set a social sharing image URL per page.

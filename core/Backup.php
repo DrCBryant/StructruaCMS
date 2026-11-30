@@ -188,6 +188,9 @@ final class Backup
             throw new DomainException('The backup contains an invalid page hierarchy.');
         }
         $home = Pages::homepageId($site);
+        if (array_key_exists('notFoundId', $site) && (!is_string($site['notFoundId']) || !isset($publishedPaths[$site['notFoundId']]))) {
+            throw new DomainException('The backup references an invalid custom 404 page.');
+        }
         if (!isset($pages[$home]) || $pages[$home]['published'] === null || !isset($publishedPaths[$home])) {
             throw new DomainException('The backup homepage is missing or unpublished.');
         }

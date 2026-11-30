@@ -72,13 +72,15 @@ try {
         }
     }
     $page = $id === false ? null : ($records[$id]['published'] ?? null);
-    if ($page === null) {
+    $missing = $page === null;
+    if ($missing) {
         http_response_code(404);
+        $page = $records[$site['notFoundId'] ?? '']['published'] ?? null;
     }
-    if ($page === null || ($page['indexing'] ?? 'allow') === 'exclude') {
+    if ($missing || ($page['indexing'] ?? 'allow') === 'exclude') {
         header('X-Robots-Tag: noindex');
     }
-    render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => false]);
+    render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing') + ['preview' => false]);
 } catch (Throwable $failure) {
     error_log((string) $failure);
     http_response_code(500);
