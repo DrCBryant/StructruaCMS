@@ -8,7 +8,7 @@
 | 2B.1 | Widget registry, dashboard, inserter, global settings and parity matrix | Reference inventory, registry, and widget dashboard with search, usage and insertion controls implemented. Category grouping and inserter search implemented. Global settings, favorites and remaining inserter features pending |
 | 2B.2 | Essential content widgets and shared configuration fields | Pending |
 | 2B.3 | Media widgets, shared carousel and nested layouts | Pending |
-| 2B.4 | Interactive and marketing widgets, providers and contact forms | Native Accordion and Tabs available with plain-text panels. Remaining interactive widgets and parity work pending |
+| 2B.4 | Interactive and marketing widgets, providers and contact forms | Native Accordion and Tabs available with plain-text panels, and Call to Action supports multiple buttons. Remaining interactive widgets and parity work pending |
 | 2B.5 | Collection widgets and template widgets | Pending after collections |
 | 2B.6 | Field-by-field parity, accessibility, security and asset checks | Pending |
 | 3 | Theme and design controls, media, reusable layouts and live editing | Image uploads, library previews, and image widget URLs implemented. Widget picker implemented. Usage-aware deletion implemented. Stable-URL replacement, editable media metadata, and media search implemented. Responsive JPEG and PNG variants available with GD. Remaining Phase 3 work pending |

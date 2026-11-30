@@ -14,6 +14,8 @@ The Media dashboard accepts JPEG, PNG, GIF and WebP uploads and displays preview
 
 The Accordion widget supports editable panels, initial open states, single or multiple expansion, and two surfaces. Tabs supports labeled panels, horizontal or vertical navigation, an initial selection, and keyboard controls. Accordion and Tabs currently use plain-text panels. Rich text and nested content remain pending.
 
+Call to Action supports a primary button and up to eight additional buttons, with wrapping or stacked layouts.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

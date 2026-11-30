@@ -85,6 +85,15 @@ check(str_contains($markup, 'widget-cta-outlined widget-cta-align-center'));
 check(str_contains($markup, '<h2>Join us</h2>'));
 check(str_contains($markup, '&lt;Details&gt;'));
 check(str_contains($markup, 'href="/register">Register</a>'));
+$cta['attributes']['buttons'] = [
+    ['label' => 'Details', 'destination' => '/details', 'appearance' => 'outline'],
+    ['label' => 'Program', 'destination' => '/program', 'appearance' => 'text'],
+];
+$cta['attributes']['buttonLayout'] = 'stack';
+$markup = $registry->render($cta);
+check(str_contains($markup, 'widget-cta-actions-stack'));
+check(substr_count($markup, '<a ') === 3);
+check(str_contains($markup, 'widget-button-outline" href="/details">Details</a>'));
 $grid = ['type' => 'core/button-grid', 'version' => 1, 'attributes' => [
     'columns' => 3, 'spacing' => 'wide', 'buttons' => [
         ['label' => 'Start', 'destination' => '/start'],

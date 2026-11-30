@@ -79,6 +79,12 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-cta-outlined { border: 1px solid currentColor; }
 .widget-cta-align-center { text-align: center; }
 .widget-cta-align-end { text-align: end; }
+.widget-cta-actions { display: flex; flex-wrap: wrap; gap: .65rem; }
+.widget-cta-align-center .widget-cta-actions { justify-content: center; }
+.widget-cta-align-end .widget-cta-actions { justify-content: flex-end; }
+.widget-cta-actions-stack { flex-direction: column; align-items: start; }
+.widget-cta-align-center .widget-cta-actions-stack { align-items: center; }
+.widget-cta-align-end .widget-cta-actions-stack { align-items: end; }
 .widget-image-grid { display: grid; gap: 1rem; align-items: start; }
 .widget-image-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .widget-image-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

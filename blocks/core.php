@@ -60,8 +60,12 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $registry->register('core/cta', 'Call to Action', 'Marketing', 1, [
         'heading' => ['type' => 'text', 'label' => 'Headline', 'default' => '', 'maxLength' => 500],
         'copy' => ['type' => 'textarea', 'label' => 'Supporting text', 'default' => '', 'maxLength' => 4000],
-        'label' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Learn more', 'maxLength' => 200],
-        'destination' => ['type' => 'url', 'label' => 'Destination URL', 'default' => '', 'maxLength' => 2048],
+        'label' => ['type' => 'text', 'label' => 'Primary button label', 'default' => 'Learn more', 'maxLength' => 200],
+        'destination' => ['type' => 'url', 'label' => 'Primary button destination', 'default' => '', 'maxLength' => 2048],
+        'buttons' => ['type' => 'repeater', 'label' => 'Additional buttons', 'default' => [], 'maxItems' => 8,
+            'fields' => array_diff_key($buttonFields, ['alignment' => true])],
+        'buttonLayout' => ['type' => 'select', 'label' => 'Button layout', 'default' => 'row',
+            'options' => ['row', 'stack']],
         'align' => ['type' => 'select', 'label' => 'Content alignment', 'default' => 'start',
             'options' => ['start', 'center', 'end']],
         'surface' => ['type' => 'select', 'label' => 'Surface', 'default' => 'tinted',
@@ -69,11 +73,17 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     ], static function (array $settings) use ($registry): string {
         $heading = $settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>';
         $copy = $settings['copy'] === '' ? '' : '<p class="copy">' . escape($settings['copy']) . '</p>';
-        $button = $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => [
-            'label' => $settings['label'], 'destination' => $settings['destination'], 'alignment' => $settings['align'],
-        ]]);
-        return '<div class="widget-cta widget-cta-' . $settings['surface'] . ' widget-cta-align-'
-            . $settings['align'] . '">' . $heading . $copy . $button . '</div>';
+        $buttons = '';
+        $primary = ['label' => $settings['label'], 'destination' => $settings['destination']];
+        foreach ([$primary, ...$settings['buttons']] as $button) {
+            $buttons .= $registry->render(['type' => 'core/button', 'version' => 1, 'attributes' => $button]);
+        }
+        $actions = $buttons === '' ? '' : '<div class="widget-cta-actions widget-cta-actions-'
+            . $settings['buttonLayout'] . '">' . $buttons . '</div>';
+        $content = $heading . $copy . $actions;
+        return $content === '' ? '' : '<div class="widget-cta widget-cta-'
+            . $settings['surface'] . ' widget-cta-align-' . $settings['align'] . '">'
+             . $content . '</div>';
     });
 
     $imageFields = [
