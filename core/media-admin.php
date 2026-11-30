@@ -5,6 +5,9 @@ if ($post) {
     try {
         if ($action === 'upload') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'));
+        } elseif ($action === 'replace') {
+            Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'),
+                field($_POST, 'id'), field($_POST, 'version'));
         } elseif ($action === 'delete' && field($_POST, 'confirm') === 'yes') {
             Media::delete($store, field($_POST, 'id'));
         } else {

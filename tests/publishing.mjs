@@ -90,12 +90,13 @@ try {
   assert.doesNotMatch((await request(mediaRoute, undefined, true)).body, /Upload image/);
   assert.match((await request(mediaRoute)).body, /Upload image/);
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aR+0AAAAASUVORK5CYII=', 'base64');
-  const upload = (bytes, token = csrf) => {
+  const upload = (bytes, token = csrf, fields = {}) => {
     const form = new FormData();
     form.set('csrf', token);
     form.set('action', 'upload');
     form.set('title', 'Test PNG');
     form.set('alt', 'Pixel');
+    for (const [key, value] of Object.entries(fields)) form.set(key, value);
     form.set('image', new Blob([bytes], { type: 'image/png' }), 'claimed.png');
     return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
   };
@@ -385,6 +386,19 @@ try {
       await browser.close();
     }
   }
+  const mediaMarkup = (await request(mediaRoute)).body;
+  const version = mediaMarkup.match(new RegExp('name="id" value="' + mediaId + '">\\s*<input type="hidden" name="version" value="([a-f0-9]{32})"'))?.[1];
+  assert.ok(version);
+  const replacement = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
+  const replace = { action: 'replace', id: mediaId, version, title: 'Replacement', alt: 'Pixel' };
+  assert.equal((await upload(Buffer.from('invalid bytes'), csrf, replace)).status, 422);
+  assert.equal((await upload(replacement, csrf, replace)).status, 303);
+  assert.equal((await upload(png, csrf, replace)).status, 422);
+  const replaced = await fetch(new URL('index.php?media=' + mediaId, base));
+  assert.equal(replaced.headers.get('content-type'), 'image/gif');
+  assert.equal(replaced.headers.get('cache-control'), 'public, no-cache');
+  assert.deepEqual(Buffer.from(await replaced.arrayBuffer()), replacement);
+  assert.match((await request('index.php?page=builder')).body, new RegExp('src="\\?media=' + mediaId + '"'));
   assert.equal((await request(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);
   console.log('Publishing integration checks passed.');

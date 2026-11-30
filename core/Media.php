@@ -12,7 +12,7 @@ final class Media
         IMAGETYPE_WEBP => 'image/webp',
     ];
 
-    public static function upload(Store $store, array $file, string $title, string $alt): void
+    public static function upload(Store $store, array $file, string $title, string $alt, ?string $id = null, string $version = ''): void
     {
         $temp = $file['tmp_name'] ?? '';
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($temp) || !is_uploaded_file($temp)) {
@@ -33,10 +33,21 @@ final class Media
             || preg_match('//u', $title) !== 1 || preg_match('//u', $alt) !== 1) {
             throw new DomainException('Enter a valid image title and alternative text.');
         }
-        $id = bin2hex(random_bytes(16));
+        $replacing = $id !== null;
+        $id ??= bin2hex(random_bytes(16));
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
+            throw new DomainException('Choose an uploaded image.');
+        }
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
             'mime' => self::TYPES[$image[2]], 'width' => $image[0], 'height' => $image[1], 'bytes' => strlen($bytes)];
-        $store->locked(fn () => $store->writeMedia($id, $record, $bytes), true);
+        $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing): void {
+            $current = $store->read('media/' . $id);
+            if ($replacing && ($current === null || ($current['blobVersion'] ?? '') !== $version)
+                || !$replacing && $current !== null) {
+                throw new DomainException('This image changed. Reload the media library and try again.');
+            }
+            $store->writeMedia($id, $record, $bytes);
+        }, true);
     }
 
     public static function references(array $snapshot): array
@@ -97,7 +108,7 @@ final class Media
         }
         header('Content-Type: ' . $record['mime']);
         header('Content-Length: ' . strlen($bytes));
-        header('Cache-Control: public, max-age=86400');
+        header('Cache-Control: public, no-cache');
         if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
             echo $bytes;
         }

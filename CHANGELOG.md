@@ -19,4 +19,5 @@
 - Add a Media dashboard for validated image uploads and widget URLs.
 - Add a Media picker to image URL fields, including Image Grid items.
 - Track media references in page snapshots and prevent deletion of referenced images.
+- Allow replacing media bytes and metadata while keeping existing image URLs.
 - Add an HTTP integration test and document the initial deployment layout.

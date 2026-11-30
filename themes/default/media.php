@@ -19,6 +19,19 @@
 <img class="media-thumbnail" src="<?= escape(url(['media' => $asset['id']])) ?>" alt="<?= escape($asset['alt']) ?>" loading="lazy">
 <p><?= escape($asset['width'] . ' × ' . $asset['height'] . ' px') ?></p>
 <label>Widget image URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
+<details>
+<summary>Replace image</summary>
+<p>The replacement appears wherever this image URL is used.</p>
+<form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
+<input type="hidden" name="version" value="<?= escape($asset['blobVersion'] ?? '') ?>">
+<label>Replacement file <input type="file" name="image" required accept="image/jpeg,image/png,image/gif,image/webp"></label>
+<label>Title <input name="title" required maxlength="200" value="<?= escape($asset['title']) ?>"></label>
+<label>Alternative text <input name="alt" maxlength="500" value="<?= escape($asset['alt']) ?>"></label>
+<button name="action" value="replace">Replace image</button>
+</form>
+</details>
 <?php $pageCount = count($usage[$asset['id']] ?? []); ?>
 <?php if ($pageCount > 0): ?>
 <p>In use by <?= $pageCount ?> page<?= $pageCount === 1 ? '' : 's' ?> or their saved revisions.</p>

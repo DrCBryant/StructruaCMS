@@ -99,27 +99,49 @@ final class Store
 
     public function writeMedia(string $id, array $record, string $bytes): void
     {
-        $path = $this->path('media/' . $id) . '.blob';
+        $key = 'media/' . $id;
+        $previous = $this->read($key);
+        $record['blobVersion'] = bin2hex(random_bytes(16));
+        $path = $this->mediaBlobPath($id, $record);
         $this->replace($path, $bytes);
         try {
-            $this->write('media/' . $id, $record);
+            $this->write($key, $record);
         } catch (Throwable $error) {
-            unlink($path);
+            $this->removeMediaBlob($path);
             throw $error;
+        }
+        if ($previous !== null) {
+            $this->removeMediaBlob($this->mediaBlobPath($id, $previous));
         }
     }
 
     public function deleteMedia(string $id): void
     {
         $path = $this->path('media/' . $id);
-        if (!is_file($path)) {
+        $record = $this->read('media/' . $id);
+        if ($record === null) {
             throw new DomainException('Media item unavailable.');
         }
+        $blob = $this->mediaBlobPath($id, $record);
         if (!unlink($path)) {
             throw new RuntimeException('Unable to remove media metadata.');
         }
-        if (is_file($path . '.blob') && !unlink($path . '.blob')) {
-            error_log('Unable to remove unreferenced image bytes for ' . $id);
+        $this->removeMediaBlob($blob);
+    }
+
+    private function mediaBlobPath(string $id, array $record): string
+    {
+        $version = $record['blobVersion'] ?? '';
+        if ($version !== '' && (!is_string($version) || !preg_match('/\A[a-f0-9]{32}\z/', $version))) {
+            throw new RuntimeException('Invalid stored media version.');
+        }
+        return $this->path('media/' . $id) . '.blob' . ($version === '' ? '' : '-' . $version);
+    }
+
+    private function removeMediaBlob(string $path): void
+    {
+        if (is_file($path) && !unlink($path)) {
+            error_log('Unable to remove unreferenced image bytes.');
         }
     }
 
@@ -130,7 +152,7 @@ final class Store
         if ($record === null) {
             return null;
         }
-        $bytes = file_get_contents($this->path($key) . '.blob');
+        $bytes = file_get_contents($this->mediaBlobPath($id, $record));
         if ($bytes === false) {
             throw new RuntimeException('Media file is missing.');
         }
