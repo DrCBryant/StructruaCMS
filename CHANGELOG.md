@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add plan alignment and spacing controls to Price Table.
+
 - Verify Price Table heading level editing in Chrome.
 
 - Add a semantic heading level control to Price Table plans.

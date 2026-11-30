@@ -18,6 +18,8 @@ Price Table supports responsive column settings.
 
 Price Table plan headings support configurable semantic levels.
 
+Price Table supports shared plan alignment and spacing.
+
 Features links support optional new-tab behavior.
 
 Features columns can be configured separately for tablet and mobile.

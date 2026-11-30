@@ -94,6 +94,12 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 @media (max-width: 34rem) { .widget-features { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 34rem) { .widget-features-mobile-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .widget-price-table { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: .85rem; }
+.widget-price-spacing-compact { gap: .5rem; }
+.widget-price-spacing-spacious { gap: 1.5rem; }
+.widget-price-align-start .widget-price-plan { text-align: start; }
+.widget-price-align-center .widget-price-plan { text-align: center; }
+.widget-price-align-end .widget-price-plan { text-align: end; }
+.widget-price-align-center .widget-price-plan ul, .widget-price-align-end .widget-price-plan ul { list-style-position: inside; padding-inline-start: 0; }
 .widget-price-columns-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
 .widget-price-columns-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .widget-price-columns-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
