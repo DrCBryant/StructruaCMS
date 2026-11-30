@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add collection renaming and confirmed deletion of empty collections.
+
 - Add a Collection List widget for published entries.
 
 - Include published collection entries in public search.

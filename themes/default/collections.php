@@ -10,6 +10,12 @@
 <button name="action" value="create">Create collection</button></form>
 <?php if ($collection !== null): ?>
 <h2><?= escape($collection['title']) ?></h2>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<label>Collection name <input name="title" maxlength="200" required value="<?= escape($collection['title']) ?>"></label>
+<button name="action" value="rename-collection">Rename collection</button></form>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<label><input type="checkbox" name="confirm" value="yes"> Confirm collection deletion</label>
+<button name="action" value="delete-collection">Delete empty collection</button></form>
 <?php foreach ($collection['entries'] as $id => $entry): ?>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>

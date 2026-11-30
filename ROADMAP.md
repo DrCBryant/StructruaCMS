@@ -2,7 +2,7 @@
 
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
-Collections have an initial authenticated create, draft, publish, unpublish, confirmed entry deletion and public listing workflow. Configurable schemas, collection deletion, templates, taxonomies, relationships, search and migration to scalable separate documents remain pending.
+Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Configurable schemas, templates, taxonomies, relationships and migration to scalable separate documents remain pending.
 
 An initial Collection List widget displays published entries. Dynamic queries, sorting and filtering remain pending.
 

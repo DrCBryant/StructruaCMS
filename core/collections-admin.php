@@ -12,6 +12,18 @@ if ($post) {
                 $key = field($_POST, 'slug');
                 if (isset($collections[$key])) throw new DomainException('Collection already exists.');
                 $collections[$key] = ['title' => trim(field($_POST, 'title')), 'version' => 1, 'entries' => []];
+            } elseif (in_array($action, ['rename-collection', 'delete-collection'], true) && isset($collections[$slug])) {
+                if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
+                    throw new DomainException('Collection changed. Reload and try again.');
+                }
+                if ($action === 'delete-collection') {
+                    if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm permanent deletion first.');
+                    if ($collections[$slug]['entries'] !== []) throw new DomainException('Delete the collection entries first.');
+                    unset($collections[$slug]);
+                } else {
+                    $collections[$slug]['title'] = trim(field($_POST, 'title'));
+                    ++$collections[$slug]['version'];
+                }
             } elseif (in_array($action, ['save-entry', 'publish-entry'], true) && isset($collections[$slug])) {
                 $id = field($_POST, 'id') ?: bin2hex(random_bytes(16));
                 if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) throw new DomainException('Invalid entry.');
@@ -45,7 +57,7 @@ if ($post) {
             $site['collections'] = $collections;
             $store->write('site', $site);
         }, true);
-        go(['route' => 'collections'] + ($slug === '' ? [] : ['collection' => $slug]));
+        go(['route' => 'collections'] + ($slug === '' || $action === 'delete-collection' ? [] : ['collection' => $slug]));
     } catch (DomainException $error) {
         http_response_code(422);
         $problem = $error->getMessage();

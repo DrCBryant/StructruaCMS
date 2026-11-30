@@ -108,7 +108,16 @@ try {
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: '../bad', title: 'Bad' })).status, 422);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'news', title: 'News' })).status, 303);
   const newsAdmin = collectionsAdmin + '&collection=news';
+  assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Stale' })).status, 422);
+  assert.match((await request('index.php?collection=news')).body, /Newsroom/);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'empty', title: 'Empty' })).status, 303);
+  const emptyAdmin = collectionsAdmin + '&collection=empty';
+  assert.equal((await request(emptyAdmin, { action: 'delete-collection', version: '1' })).status, 422);
+  assert.equal((await request(emptyAdmin, { action: 'delete-collection', version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request('index.php?collection=empty')).status, 404);
   assert.equal((await request(newsAdmin, { action: 'save-entry', version: '0', title: 'Private draft', body: 'private' })).status, 303);
+  assert.equal((await request(newsAdmin, { action: 'delete-collection', version: '3', confirm: 'yes' })).status, 422);
   assert.doesNotMatch((await request('index.php?collection=news')).body, /Private draft/);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', version: '0', title: 'Published story', body: 'Public content' })).status, 303);
   const news = await request('index.php?collection=news');
