@@ -24,8 +24,11 @@ $navigation = function (?string $parent = null) use (&$navigation, $children, $p
 <header class="bar">
 <a href="<?= escape(url()) ?>"><?= escape($site['title']) ?></a>
 </header>
-<div class="workspace">
+<?php $fullWidth = ($page['template'] ?? 'default') === 'full-width'; ?>
+<div class="<?= $fullWidth ? 'page-full-width' : 'workspace' ?>">
+<?php if (!$fullWidth): ?>
 <nav aria-label="Site navigation" class="panel"><?php $navigation(); ?></nav>
+<?php endif; ?>
 <main id="main" class="panel">
 <?php if ($preview): ?><p>Draft preview</p><?php endif; ?>
 <h1><?= escape($page['title'] ?? 'Page not found') ?></h1>

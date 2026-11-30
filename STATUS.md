@@ -34,9 +34,11 @@ The Backups dashboard exports and restores the full current site configuration, 
 
 Phase 1 page ordering has an authenticated drag-and-drop page tree and accessible move buttons. Reordering validates the exact sibling set and page versions under the storage lock, updates draft order and published navigation positions, and installs all changed page records through a recoverable staged directory swap. When draft and published parents differ, the implementation preserves each published page's current parent and reorders only within the existing published sibling slots. The HTTP integration suite verifies authorization, CSRF, stale writes, fallback moves and public navigation. Playwright in Chrome verifies drag-and-drop, persisted navigation order, and the warning that protects unsaved editor changes.
 
+The editor supports a navigation sidebar or a full-width page. The template is a validated snapshot field so previews, publication and revisions use the same rendering rules. Existing pages default to the navigation sidebar.
+
 ## Outstanding
 
-Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx, plus template selection and additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
+Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx, plus additional SEO controls. Manual redirects are managed by an authenticated dashboard; paths are validated, destinations must be published local pages, and stale targets never redirect externally. Initial access to setup is restricted at the hosting layer.
 
 The structural builder, media, collections, extensions, accessibility and performance verification, and production packaging remain open.
 

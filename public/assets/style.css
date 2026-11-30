@@ -10,6 +10,7 @@ a { color: #1a513e; }
 main.panel { max-width: 46rem; margin: 2rem auto; }
 .workspace { display: grid; grid-template-columns: minmax(13rem, 1fr) minmax(0, 3fr); gap: 1rem; max-width: 72rem; margin: 1rem auto; padding: 0 1rem; }
 .workspace main.panel { margin: 0; max-width: none; }
+.page-full-width main.panel { max-width: 72rem; margin: 1rem auto; }
 [data-page-list] { list-style: none; margin: .4rem 0; padding-inline-start: 1rem; }
 [data-page-list] > li { margin-block: .35rem; }
 .page-drag-handle { padding: .1rem .45rem; cursor: grab; touch-action: none; }

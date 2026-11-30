@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add selectable default and full-width templates for drafts and published pages.
+
 - Show the stale page-tree move error and retain the current page version in the editor.
 
 - Preserve unsaved edits and restore the displayed sibling order when an administrator cancels a drag.

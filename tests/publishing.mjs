@@ -95,6 +95,16 @@ try {
   assert.notEqual(cookie, precedingCookie);
   const editor = await request(admin);
   assert.match(editor.body, /New page/);
+  assert.match(editor.body, /Page template <select name="template">/);
+  const templateForm = { title: 'Campaign', slug: 'campaign', action: 'publish', version: '0' };
+  assert.equal((await request(admin, { ...templateForm, template: '../other' })).status, 422);
+  const campaign = await request(admin, templateForm);
+  assert.equal(campaign.status, 303);
+  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width' })).status, 303);
+  assert.match((await request(campaign.location.replace('route=admin','route=preview'))).body, /class="page-full-width"/);
+  assert.match((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
+  assert.equal((await request(campaign.location, { ...templateForm, version: '2' })).status, 303);
+  assert.doesNotMatch((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.match(editor.body, /id="layout-editor"/);
   assert.match(editor.body, /sortable-1\.15\.6\.min\.js/);
   const sortable = await request('assets/vendor/sortable-1.15.6.min.js');

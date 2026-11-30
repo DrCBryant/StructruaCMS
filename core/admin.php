@@ -108,6 +108,7 @@ if ($post && $route === 'admin' && !$treeAction) {
         'position' => field($_POST, 'position', '0'),
         'navigationVisible' => field($_POST, 'navigationVisible') === 'yes',
         'seoTitle' => field($_POST, 'seoTitle'),
+        'template' => array_key_exists('template', $_POST) ? field($_POST, 'template') : null,
         'seoDescription' => field($_POST, 'seoDescription'),
     ];
     $autosave = $action === 'save-layout';

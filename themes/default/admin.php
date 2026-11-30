@@ -78,6 +78,11 @@ $showTree();
 </label>
 <label>Sibling order <input type="number" name="position" min="0" max="999999" required value="<?= escape((string) ($editing['position'] ?? 0)) ?>"></label>
 <label>Body <textarea name="body" rows="12" maxlength="100000"><?= escape($editing['body']) ?></textarea></label>
+<label>Page template <select name="template">
+<?php foreach (PageDocument::TEMPLATES as $value => $label): ?>
+<option value="<?= escape($value) ?>" <?= ($editing['template'] ?? 'default') === $value ? 'selected' : '' ?>><?= escape($label) ?></option>
+<?php endforeach; ?>
+</select></label>
 <label><span><input type="checkbox" name="navigationVisible" value="yes" <?= ($editing['navigationVisible'] ?? true) ? 'checked' : '' ?>> Show in site navigation</span></label>
 <label>Search title <input name="seoTitle" maxlength="200" value="<?= escape($editing['seoTitle'] ?? '') ?>"></label>
 <label>Search description <textarea name="seoDescription" maxlength="400" rows="3"><?= escape($editing['seoDescription'] ?? '') ?></textarea></label>

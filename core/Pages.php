@@ -82,6 +82,11 @@ final class Pages
                         $input['navigationVisible'], $input['seoTitle'], $input['seoDescription']
                     );
                     $storedLayout = $previous['layout'] ?? ['rows' => []];
+                    $template = $input['template'] ?? $previous['template'] ?? 'default';
+                    if (!isset(PageDocument::TEMPLATES[$template])) {
+                        throw new DomainException('Choose an available page template.');
+                    }
+                    $page['draft']['template'] = $template;
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;
