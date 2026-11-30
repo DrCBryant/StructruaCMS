@@ -748,6 +748,8 @@ try {
       await editorPage.locator('label').filter({ hasText: /^Icon container/ }).locator('select').selectOption('circle');
       await editorPage.locator('label').filter({ hasText: /^Card alignment/ }).locator('select').selectOption('center');
       await editorPage.locator('label').filter({ hasText: /^Card spacing/ }).locator('select').selectOption('spacious');
+      await editorPage.locator('label').filter({ hasText: /^Tablet columns/ }).locator('select').selectOption('3');
+      await editorPage.locator('label').filter({ hasText: /^Mobile columns/ }).locator('select').selectOption('2');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
@@ -779,6 +781,12 @@ try {
       assert.match(widgetsMarkup, /<h2>Library supporter<\/h2>/);
       assert.match(widgetsMarkup, /<li>Books &amp; events<\/li>/);
       await editorPage.goto(new URL(publishedWidgets, base).href);
+      const featureColumns = () => editorPage.locator('.widget-features').evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      await editorPage.setViewportSize({ width: 700, height: 800 });
+      assert.equal(await featureColumns(), 3);
+      await editorPage.setViewportSize({ width: 375, height: 800 });
+      assert.equal(await featureColumns(), 2);
+      await editorPage.setViewportSize({ width: 1280, height: 2000 });
       const publicGallery = editorPage.locator('.widget-image-grid');
       await publicGallery.getByText('Gallery caption', { exact: true }).waitFor();
       assert.equal(await publicGallery.locator('figure img').first().getAttribute('alt'), 'Enlarged view');

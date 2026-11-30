@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify responsive Features columns in the editor and browser.
+
 - Add tablet and mobile column controls to Features cards.
 
 - Apply Features card alignment to image content.

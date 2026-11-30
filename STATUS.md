@@ -30,6 +30,8 @@ Features cards support shared content alignment and compact, normal or spacious 
 
 Features supports tablet and mobile column settings, with automatic tablet columns preserving the earlier default.
 
+Chrome verifies the selected tablet and mobile column counts on the published page.
+
 Chrome integration checks exercise the card alignment and spacing controls through publication.
 
 Chrome integration checks cover selecting and publishing a Features card icon through the editor.
