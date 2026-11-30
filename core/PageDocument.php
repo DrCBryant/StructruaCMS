@@ -70,6 +70,7 @@ final class PageDocument
             && (!array_key_exists('template', $snapshot) || (is_string($snapshot['template']) && isset(self::TEMPLATES[$snapshot['template']])))
             && (!array_key_exists('indexing', $snapshot) || in_array($snapshot['indexing'], self::INDEXING, true))
             && (!array_key_exists('canonical', $snapshot) || self::validCanonical($snapshot['canonical']))
+            && (!array_key_exists('sharingImage', $snapshot) || self::validCanonical($snapshot['sharingImage']))
             && is_string($snapshot['seoTitle'] ?? '') && strlen($snapshot['seoTitle'] ?? '') <= 200
             && is_string($snapshot['seoDescription'] ?? '') && strlen($snapshot['seoDescription'] ?? '') <= 400;
     }

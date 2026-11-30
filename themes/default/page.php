@@ -1,6 +1,17 @@
 <?php
 $description = $page['seoDescription'] ?? '';
 $canonical = $page['canonical'] ?? '';
+$sharing = [];
+if ($page !== null) {
+    $sharing = [
+        'og:type' => 'website',
+        'og:title' => ($page['seoTitle'] ?? '') !== '' ? $page['seoTitle'] : $page['title'],
+        'og:site_name' => $site['title'],
+        'og:description' => $description,
+        'og:url' => $canonical,
+        'og:image' => $page['sharingImage'] ?? '',
+    ];
+}
 $heading = (($page['seoTitle'] ?? '') ?: ($page['title'] ?? 'Page not found')) . ' · ' . $site['title'];
 require __DIR__ . '/header.php';
 

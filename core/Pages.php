@@ -97,6 +97,11 @@ final class Pages
                         throw new DomainException('Enter an absolute HTTP or HTTPS canonical URL without credentials or a fragment.');
                     }
                     $page['draft']['canonical'] = $canonical;
+                    $sharingImage = $input['sharingImage'] ?? $previous['sharingImage'] ?? '';
+                    if (!PageDocument::validCanonical($sharingImage)) {
+                        throw new DomainException('Enter an absolute HTTP or HTTPS sharing image URL without credentials or a fragment.');
+                    }
+                    $page['draft']['sharingImage'] = $sharingImage;
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;

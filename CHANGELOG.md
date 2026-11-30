@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Render Open Graph metadata and let editors set a social sharing image URL per page.
+
 - Add an optional canonical URL to page metadata, draft previews, and publications.
 
 - Add a publishable search indexing preference and send a noindex header for missing pages.

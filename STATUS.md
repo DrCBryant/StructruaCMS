@@ -38,6 +38,8 @@ The editor supports a navigation sidebar or a full-width page. The template is a
 
 ## Outstanding
 
+Pages emit Open Graph titles and site names, plus descriptions, canonical URLs and sharing images when supplied. Sharing images use validated absolute HTTP or HTTPS URLs.
+
 The page editor supports an optional absolute HTTP or HTTPS canonical URL. The public theme emits the saved link after publication.
 
 Page indexing preferences are saved with draft and published snapshots. Setup, administrative routes, draft previews and missing pages send a noindex response header.

@@ -109,6 +109,7 @@ if ($post && $route === 'admin' && !$treeAction) {
         'navigationVisible' => field($_POST, 'navigationVisible') === 'yes',
         'seoTitle' => field($_POST, 'seoTitle'),
         'canonical' => array_key_exists('canonical', $_POST) ? field($_POST, 'canonical') : null,
+        'sharingImage' => array_key_exists('sharingImage', $_POST) ? field($_POST, 'sharingImage') : null,
         'indexing' => array_key_exists('indexing', $_POST) ? field($_POST, 'indexing') : null,
         'template' => array_key_exists('template', $_POST) ? field($_POST, 'template') : null,
         'seoDescription' => field($_POST, 'seoDescription'),

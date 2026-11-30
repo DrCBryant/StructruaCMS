@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= escape($heading) ?></title>
+<?php foreach ($sharing ?? [] as $property => $content): ?>
+<?php if ($content !== ''): ?><meta property="<?= escape($property) ?>" content="<?= escape($content) ?>"><?php endif; ?>
+<?php endforeach; ?>
 <?php if (!empty($canonical)): ?><link rel="canonical" href="<?= escape($canonical) ?>"><?php endif; ?>
 <?php if (!empty($description)): ?><meta name="description" content="<?= escape($description) ?>"><?php endif; ?>
 <link rel="stylesheet" href="./assets/style.css">

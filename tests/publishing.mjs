@@ -108,7 +108,12 @@ try {
   }
   const canonical = 'https://example.test/campaign?a=1&b=2';
   const canonicalLink = '<link rel="canonical" href="https://example.test/campaign?a=1&amp;b=2">';
-  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width', indexing: 'exclude', canonical })).status, 303);
+  const sharingImage = 'https://example.test/campaign.jpg';
+  assert.equal((await request(campaign.location, { ...templateForm, version: '1', sharingImage: '/relative.jpg' })).status, 422);
+  assert.equal((await request(campaign.location, { ...templateForm, action: 'save', version: '1', template: 'full-width', indexing: 'exclude', canonical, sharingImage })).status, 303);
+  const imageTag = '<meta property="og:image" content="' + sharingImage + '">';
+  assert.ok((await request(campaign.location.replace('route=admin','route=preview'))).body.includes(imageTag));
+  assert.ok(!(await request('index.php?page=campaign')).body.includes(imageTag));
   assert.ok((await request(campaign.location.replace('route=admin','route=preview'))).body.includes(canonicalLink));
   assert.doesNotMatch((await request('index.php?page=campaign')).body, /rel="canonical"/);
   assert.equal((await request('index.php?page=campaign')).robots, null);
@@ -117,6 +122,10 @@ try {
   assert.equal((await request(campaign.location, { ...templateForm, version: '2' })).status, 303);
   assert.equal((await request('index.php?page=campaign')).robots, 'noindex');
   assert.ok((await request('index.php?page=campaign')).body.includes(canonicalLink));
+  const shared = (await request('index.php?page=campaign')).body;
+  assert.ok(shared.includes(imageTag));
+  assert.match(shared, /property="og:title" content="Campaign"/);
+  assert.match(shared, /property="og:url" content="https:\/\/example.test\/campaign\?a=1&amp;b=2"/);
   assert.doesNotMatch((await request('index.php?page=campaign')).body, /aria-label="Site navigation"/);
   assert.match(editor.body, /id="layout-editor"/);
   assert.match(editor.body, /sortable-1\.15\.6\.min\.js/);

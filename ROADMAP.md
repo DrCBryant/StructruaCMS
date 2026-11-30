@@ -1,5 +1,7 @@
 # Roadmap
 
+Page publications and saved previews support Open Graph sharing metadata.
+
 Page editors can publish a canonical URL with the page's search metadata.
 
 Phase 1 includes per-page search indexing preferences and automatic exclusion directives for administration and preview routes.
