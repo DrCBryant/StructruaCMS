@@ -23,6 +23,7 @@ final class Backup
     {
         $site = self::readJson($root . '/site.json', 'site');
         Collections::validate($site['collections'] ?? []);
+        ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {

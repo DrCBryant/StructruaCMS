@@ -58,7 +58,7 @@ function render(string $template, array $data): void
         $collections = $data['site']['collections'] ?? [];
         Collections::validate($collections);
         registerCoreBlocks($registry, static fn (string $id): ?array =>
-            $store->locked(fn () => $store->read('media/' . $id)), $collections);
+            $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,

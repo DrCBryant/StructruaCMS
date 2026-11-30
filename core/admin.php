@@ -50,6 +50,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'submissions') {
+    require __DIR__ . '/submissions-admin.php';
+    return;
+}
+
 if ($route === 'collections') {
     require __DIR__ . '/collections-admin.php';
     return;
@@ -176,7 +181,7 @@ if ($route === 'preview') {
     }
     $page = $record['draft'];
     $paths = Pages::paths($records, 'published');
-    render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'previewFrame' => field($_GET, 'frame') === 'yes']);
+    render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'pageId' => $id, 'previewFrame' => field($_GET, 'frame') === 'yes']);
     return;
 }
 $editing = $record['draft'] ?? ['title' => '', 'slug' => '', 'body' => '', 'parentId' => null];

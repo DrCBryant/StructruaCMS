@@ -1,5 +1,8 @@
 # Status
 
+Contact Form provides a published-widget link to a CSRF-protected name, email and message form, with bounded private inbox storage and administrator deletion. Email delivery, custom fields, export, retention controls and broader spam protection remain pending.
+
+
 The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Google Maps integration, multiple markers and design controls remain pending.
 
 

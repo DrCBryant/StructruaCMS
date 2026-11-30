@@ -580,6 +580,33 @@ try {
   assert.doesNotMatch(mapMarkup, /<iframe/);
   const noMapResponse = await fetch(new URL('index.php?page=builder', base));
   assert.match(noMapResponse.headers.get('content-security-policy'), /frame-src 'none'/);
+  const contactLayout = JSON.stringify({ rows: [{ id: 'contact-row', columns: [{ id: 'contact-column', width: 100, blocks: [
+    { id: 'contact-widget', type: 'core/contact-form', version: 1, attributes: { heading: 'Talk to us', button: 'Contact our team' } },
+  ] }] }] });
+  const contactForm = { title: 'Contact page', slug: 'contact-page', version: '0', layout: contactLayout, action: 'publish' };
+  const contactPage = await request(admin, contactForm);
+  assert.equal(contactPage.status, 303);
+  const contactPageId = new URL(contactPage.location, base).searchParams.get('id');
+  const contactRoute = 'index.php?route=contact-form&page=' + contactPageId + '&widget=contact-widget';
+  assert.match((await request('index.php?page=contact-page')).body, /Contact our team/);
+  assert.equal((await request('index.php?route=contact-form&page=' + contactPageId + '&widget=missing')).status, 404);
+  assert.doesNotMatch((await request('index.php?route=submissions', undefined, true)).body, /Contact submissions/);
+  const contactPageMarkup = await request(contactRoute);
+  const contactNonce = contactPageMarkup.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const contactFields = { nonce: contactNonce, name: 'A Reader', email: 'reader@example.test', message: '<Hello> from a visitor' };
+  assert.equal((await request(contactRoute, { ...contactFields, csrf: 'invalid' })).status, 403);
+  assert.equal((await request(contactRoute, { ...contactFields, email: 'not an address' })).status, 422);
+  assert.equal((await request(contactRoute, { ...contactFields, website: 'spam' })).status, 422);
+  const submittedContact = await request(contactRoute, contactFields);
+  assert.equal(submittedContact.status, 200);
+  assert.match(submittedContact.body, /Your message was received/);
+  assert.equal((await request(contactRoute, contactFields)).status, 422);
+  const inbox = await request('index.php?route=submissions');
+  assert.match(inbox.body, /reader@example\.test/);
+  assert.match(inbox.body, /&lt;Hello&gt; from a visitor/);
+  const submissionId = inbox.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
+  assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId })).status, 422);
+  assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes', csrf: 'bad' })).status, 403);
   const form = { title: 'About', slug: 'about', body: '<b>Original draft</b>', navigationVisible: 'yes', version: '0' };
   const created = await request(admin, { ...form, action: 'save' });
   assert.equal(created.status, 303);
@@ -817,6 +844,20 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      const visitorContext = await browser.newContext();
+      try {
+        const visitor = await visitorContext.newPage();
+        await visitor.goto(new URL('index.php?page=contact-page', base).href);
+        await visitor.getByRole('link', { name: 'Contact our team' }).click();
+        await visitor.getByLabel('Name', { exact: true }).fill('Browser visitor');
+        await visitor.getByLabel('Email', { exact: true }).fill('browser@example.test');
+        await visitor.getByLabel('Message', { exact: true }).fill('A browser submission');
+        await visitor.getByRole('button', { name: 'Send message' }).click();
+        assert.equal(await visitor.getByText('Your message was received.').isVisible(), true);
+        await visitor.goto(new URL('index.php?route=submissions', base).href);
+        assert.equal(await visitor.getByText('A browser submission').count(), 0);
+      } finally { await visitorContext.close(); }
+      assert.match((await request('index.php?route=submissions')).body, /A browser submission/);
       let mapRequests = 0;
       await editorPage.route('https://www.openstreetmap.org/**', route => { mapRequests++; return route.abort(); });
       await editorPage.goto(new URL('index.php?page=map-page', base).href);
@@ -1206,6 +1247,8 @@ try {
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes' })).status, 303);
+  assert.doesNotMatch((await request('index.php?route=submissions')).body, /reader@example\.test/);
   assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'publish-entry', id: newsEntryId, version: '5', title: 'Changed after backup', body: 'Later content' })).status, 303);
   assert.ok(backupBytes.length > 100);
@@ -1223,6 +1266,7 @@ try {
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.match((await request('index.php?route=submissions')).body, /reader@example\.test/);
   assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);
   assert.match((await request(entryUrl)).body, /Public content/);

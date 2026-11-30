@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an initial contact form and private, backed-up administrator inbox.
+
+
 - Add an OpenStreetMap embed widget with visitor-controlled loading.
 
 

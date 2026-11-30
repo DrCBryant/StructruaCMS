@@ -240,3 +240,5 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 @media (max-width: 42rem) { .layout-row { grid-template-columns: minmax(0, 1fr) !important; } }
 [role=alert] { color: #8f261d; }
 @media (max-width: 42rem) { .workspace { grid-template-columns: 1fr; } }
+
+.contact-honeypot { position: absolute; left: -10000px; inline-size: 1px; block-size: 1px; overflow: hidden; }

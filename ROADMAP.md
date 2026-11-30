@@ -1,5 +1,8 @@
 # Roadmap
 
+Initial contact forms collect name, email and message in a bounded private administrator inbox. Custom forms, email delivery, export, retention and stronger spam controls remain pending.
+
+
 An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.
 
 

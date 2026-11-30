@@ -30,7 +30,7 @@ The middle columns describe the required functional scope and intended Structura
 | Testimonials | Attribution, image, text, rating, typography, image shape and list, grid or carousel layout | Media, repeaters and shared carousel |
 | Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
 | Google Maps | Initial OpenStreetMap embed provider uses a validated share URL and visitor-controlled loading. Google Maps, additional markers, directions, provider settings and styling remain pending | Map providers and consent |
-| Contact Form | Field schemas, consent, validation, spam controls, messaging, SMTP, optional submission storage, retention and export | Forms, mail transport and private storage |
+| Contact Form | Fixed name, email and message fields, validation, honeypot, session throttling and private administrator inbox implemented. Configurable fields, email delivery, additional spam controls, retention and export remain pending | Forms, mail transport and private storage |
 | Blog | Collection query, filtering, sorting, pagination, list and grid, media and configurable entry metadata | Collections and entry presentation |
 | Recent Posts | Collection, counts, filtering and sort, images, excerpts, dates and responsive layouts | Collections and query builder |
 | Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Sorting, media, autoplay and responsive item counts remain pending | Collections and shared carousel |

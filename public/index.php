@@ -9,6 +9,7 @@ require dirname(__DIR__) . '/core/Store.php';
 require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Collections.php';
+require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
@@ -44,7 +45,11 @@ try {
         require dirname(__DIR__) . '/core/setup.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview'], true)) {
+    if ($route === 'contact-form') {
+        require dirname(__DIR__) . '/core/contact-public.php';
+        return;
+    }
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
@@ -154,7 +159,7 @@ try {
     if ($missing || ($page['indexing'] ?? 'allow') === 'exclude') {
         header('X-Robots-Tag: noindex');
     }
-    render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing') + ['preview' => false]);
+    render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing') + ['preview' => false, 'pageId' => $missing ? null : $id]);
 } catch (Throwable $failure) {
     error_log((string) $failure);
     http_response_code(500);
