@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject encoded backslash parent traversal in site-hosted media paths.
+
 - Verify custom caption language fields through the page editor.
 
 - Default to the first additional caption track when no primary track is supplied.

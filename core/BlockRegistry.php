@@ -56,7 +56,7 @@ final class BlockRegistry
                     && preg_match('/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/', $value) === 1)),
                 'site-path' => is_string($value) && self::validUrl(
                     str_starts_with($value, './') ? substr($value, 1) : $value
-                ) && !preg_match('~(?:^|/)\.\.(?:/|$)~', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0]))
+                ) && !preg_match('~(?:^|/)\.\.(?:/|$)~', str_replace(chr(92), '/', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0])))
                     && ($value === '' || str_starts_with($value, './')
                     || (str_starts_with($value, '/') && !str_starts_with($value, '//'))),
                 'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
