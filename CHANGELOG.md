@@ -17,4 +17,5 @@
 - Add validated destination links shared by Image and Image Grid.
 - Add an optional image lightbox with conditional script loading.
 - Add a Media dashboard for validated image uploads and widget URLs.
+- Add a Media picker to image URL fields, including Image Grid items.
 - Add an HTTP integration test and document the initial deployment layout.

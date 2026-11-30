@@ -77,7 +77,7 @@ function registerCoreBlocks(BlockRegistry $registry): void
     });
 
     $imageFields = [
-        'source' => ['type' => 'image-url', 'label' => 'Image URL (site path or HTTPS)', 'default' => '', 'maxLength' => 2048],
+        'source' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Image URL (site path or HTTPS)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Alternative text (blank for decorative images)', 'default' => '', 'maxLength' => 500],
         'caption' => ['type' => 'text', 'label' => 'Caption', 'default' => '', 'maxLength' => 500],
         'destination' => ['type' => 'url', 'label' => 'Image link destination', 'default' => '', 'maxLength' => 2048],

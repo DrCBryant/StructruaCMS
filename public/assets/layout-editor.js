@@ -8,6 +8,7 @@
   let cursor = 0;
   let lastField = null;
   const definitions = JSON.parse(editor.dataset.widgets);
+  const mediaChoices = JSON.parse(editor.dataset.media);
   const insertable = Object.entries(definitions).filter(([, widget]) => !widget.disabled);
   const rows = editor.querySelector('[data-rows]');
   const payload = document.createElement('input');
@@ -206,6 +207,7 @@
   }
 
   function insertFields(card, attributes, fields, focusId) {
+    const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
       if (field.type === 'repeater') {
         const items = attributes[key] ?? structuredClone(field.default);
@@ -255,7 +257,28 @@
           sync();
         });
       }
+      controls.set(key, control);
       card.append(labeled(field.label, control));
+      if (field.type === 'image-url' && mediaChoices.length > 0) {
+        const picker = select([['', 'Choose an uploaded image'], ...mediaChoices.map(asset =>
+          [asset.url, asset.title])]);
+        picker.value = mediaChoices.some(asset => asset.url === control.value) ? control.value : '';
+        picker.addEventListener('change', () => {
+          const asset = mediaChoices.find(item => item.url === picker.value);
+          if (!asset) return;
+          control.value = attributes[key] = asset.url;
+          const altControl = controls.get(field.altField);
+          if (altControl && altControl.value.trim() === '') {
+            altControl.value = attributes[field.altField] = asset.alt;
+          }
+          remember();
+          sync();
+        });
+        control.addEventListener('input', () => {
+          picker.value = mediaChoices.some(asset => asset.url === control.value) ? control.value : '';
+        });
+        card.append(labeled('Choose from Media', picker));
+      }
     }
   }
 

@@ -129,4 +129,10 @@ if ($problem !== '' && in_array($action, ['save', 'publish'], true)) {
 }
 $formVersion = $problem === '' ? (string) ($record['version'] ?? 0) : field($_POST, 'version');
 $children = Pages::children($records, $paths, 'draft');
-render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion'));
+$mediaChoices = ($record['archived'] ?? false) ? [] : $store->locked(fn () => array_map(
+    static fn (array $asset): array => [
+        'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'],
+    ],
+    $store->media()
+));
+render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices'));

@@ -67,7 +67,7 @@ foreach ($site['disabledWidgets'] ?? [] as $type) {
 }
 $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 ?>
-<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" hidden>
+<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
 <h2 id="layout-heading">Page layout</h2>
 <div class="actions">
 <button type="button" data-undo disabled>Undo layout change</button>
