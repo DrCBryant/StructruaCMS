@@ -72,6 +72,9 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <div class="actions">
 <button type="button" data-undo disabled>Undo layout change</button>
 <button type="button" data-redo disabled>Redo layout change</button>
+<?php if ($record !== null && $problem === ''): ?>
+<label><input type="checkbox" data-autosave> Autosave layout to draft</label>
+<?php endif; ?>
 <span data-layout-status role="status"></span>
 </div>
 <div class="actions">

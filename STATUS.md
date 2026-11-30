@@ -24,6 +24,8 @@ Price Table supports repeatable plans and feature lists, regular and sale prices
 
 Features supports repeatable cards with titles, descriptions, destination links, optional Media library images, responsive columns, and three surfaces. Icon controls and additional design settings remain pending.
 
+Existing pages offer opt-in, debounced layout autosave. It saves a private revision, leaves page metadata alone, and rejects stale versions.
+
 ## Outstanding
 
 Phase 1 still needs deployment verification on PHP 8.2, Apache, and Nginx. Page administration also needs drag-and-drop page ordering, manual redirect management, template selection, and additional SEO controls. Initial access to setup is restricted at the hosting layer.

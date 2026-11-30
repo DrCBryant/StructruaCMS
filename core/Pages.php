@@ -85,11 +85,6 @@ final class Pages
                     $page['draft']['layout'] = isset($input['layout'])
                         ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;
-                    foreach (Media::references($page['draft']) as $mediaId) {
-                        if ($this->store->read('media/' . $mediaId) === null) {
-                            throw new DomainException('A referenced media image is unavailable. Choose another image.');
-                        }
-                    }
                     $position = filter_var($input['position'], FILTER_VALIDATE_INT, [
                         'options' => ['min_range' => 0, 'max_range' => 999999],
                     ]);
@@ -100,6 +95,10 @@ final class Pages
                     if ($action === 'publish') {
                         $page['published'] = $page['draft'];
                     }
+                    break;
+                case 'save-layout':
+                    $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', blockRegistry(),
+                        $site['disabledWidgets'] ?? [], $previous['layout']);
                     break;
                 case 'unpublish':
                     $page['published'] = null;
@@ -117,6 +116,13 @@ final class Pages
                     break;
                 default:
                     throw new DomainException('Unknown page operation.');
+            }
+            if (in_array($action, ['save', 'publish', 'save-layout'], true)) {
+                foreach (Media::references($page['draft']) as $mediaId) {
+                    if ($this->store->read('media/' . $mediaId) === null) {
+                        throw new DomainException('A referenced media image is unavailable. Choose another image.');
+                    }
+                }
             }
             if ($previous !== null && $previous !== $page['draft']) {
                 $page['revisions'][$version] = $previous;

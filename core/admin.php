@@ -84,11 +84,23 @@ if ($post && $route === 'admin') {
         'seoTitle' => field($_POST, 'seoTitle'),
         'seoDescription' => field($_POST, 'seoDescription'),
     ];
+    $autosave = $action === 'save-layout';
+    if ($autosave) {
+        header('Content-Type: application/json; charset=UTF-8');
+    }
     try {
         $key = (new Pages($store))->change($id, $version === false ? -1 : $version, $action, $input);
+        if ($autosave) {
+            echo json_encode(['version' => $version + 1], JSON_THROW_ON_ERROR);
+            return;
+        }
         go(['route' => 'admin'] + ($key === null ? [] : ['id' => $key]));
     } catch (DomainException $error) {
         http_response_code(422);
+        if ($autosave) {
+            echo json_encode(['error' => $error->getMessage()], JSON_THROW_ON_ERROR);
+            return;
+        }
         $problem = $error->getMessage();
     }
 }

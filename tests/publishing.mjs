@@ -461,10 +461,27 @@ try {
       assert.equal(await columnCount(), 2);
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await columnCount(), 1);
+      await editorPage.goto(new URL(builtPage.location, base).href);
+      await editorPage.locator('[data-autosave]').check();
+      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await editorPage.getByText('Layout saved to draft', { exact: true }).waitFor();
+      await editorPage.reload();
+      assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
+      assert.equal(((await request('index.php?page=builder')).body.match(/class="layout-row layout-row-/g) || []).length, 1);
     } finally {
       await browser.close();
     }
   }
+  const autosaveVersion = (await request(builtPage.location)).body.match(/name="version" value="(\d+)"/)?.[1];
+  const autoLayout = JSON.parse(builtForm.layout);
+  autoLayout.rows[0].columns[1].blocks[0].attributes.text = 'Autosaved layout text';
+  const autoForm = { action: 'save-layout', version: autosaveVersion, layout: JSON.stringify(autoLayout) };
+  const autosaveResult = await request(builtPage.location, autoForm);
+  assert.equal(autosaveResult.status, 200);
+  assert.equal(JSON.parse(autosaveResult.body).version, Number(autosaveVersion) + 1);
+  assert.match((await request(builtPreview)).body, /Autosaved layout text/);
+  assert.doesNotMatch((await request('index.php?page=builder')).body, /Autosaved layout text/);
+  assert.equal((await request(builtPage.location, autoForm)).status, 422);
   const mediaVersion = markup => markup.match(new RegExp('name="id" value="' + mediaId
     + '">\\s*<input type="hidden" name="version" value="([a-f0-9]{64})"'))?.[1];
   const initialVersion = mediaVersion((await request(mediaRoute)).body);

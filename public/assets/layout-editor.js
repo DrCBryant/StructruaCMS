@@ -2,8 +2,9 @@
   const editor = document.querySelector('#layout-editor');
   if (!editor) return;
   const form = editor.closest('form');
+  const editorUrl = form.getAttribute('action') || window.location.href;
   let layout = JSON.parse(editor.dataset.layout);
-  const saved = JSON.stringify(layout);
+  let saved = JSON.stringify(layout);
   const history = [saved];
   let cursor = 0;
   let lastField = null;
@@ -34,11 +35,68 @@
   const redo = editor.querySelector('[data-redo]');
   const state = editor.querySelector('[data-layout-status]');
 
+  const autosave = editor.querySelector('[data-autosave]');
+  const versionField = form.elements.namedItem('version');
+  let timer;
+  let activeSave;
+  let failedSnapshot;
+
+  async function saveLayout(snapshot) {
+    try {
+      const response = await fetch(editorUrl, {
+        method: 'POST',
+        body: new URLSearchParams({
+          action: 'save-layout', csrf: form.elements.namedItem('csrf').value,
+          version: versionField.value, layout: snapshot,
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok || !Number.isInteger(result.version)) {
+        throw new Error(result.error || 'The layout could not be saved.');
+      }
+      const oldVersion = versionField.value;
+      for (const field of document.querySelectorAll('input[name=version]')) {
+        if (field.value === oldVersion) field.value = result.version;
+      }
+      saved = snapshot;
+      state.textContent = 'Layout saved to draft';
+    } catch (error) {
+      failedSnapshot = snapshot;
+      state.textContent = error instanceof SyntaxError
+        ? 'Autosave unavailable. Save the draft manually.' : error.message;
+    } finally {
+      activeSave = null;
+      if (payload.value !== snapshot) sync();
+    }
+  }
+
+  autosave?.addEventListener('change', () => {
+    failedSnapshot = null;
+    sync();
+  });
+
+  document.addEventListener('submit', event => {
+    clearTimeout(timer);
+    if (!activeSave || !(event.target instanceof HTMLFormElement)) return;
+    event.preventDefault();
+    const submission = event.target;
+    const submitter = event.submitter;
+    activeSave.then(() => submission.requestSubmit(submitter || undefined));
+  }, true);
+
   function sync() {
     payload.value = JSON.stringify(layout);
     undo.disabled = cursor === 0;
     redo.disabled = cursor === history.length - 1;
+    clearTimeout(timer);
+    if (activeSave) return;
     state.textContent = payload.value === saved ? '' : 'Unsaved layout changes';
+    if (autosave?.checked && payload.value !== saved && payload.value !== failedSnapshot) {
+      timer = setTimeout(() => {
+        state.textContent = 'Saving layout draft…';
+        activeSave = saveLayout(payload.value);
+      }, 1000);
+    }
   }
 
   function remember(field = null) {
@@ -91,7 +149,7 @@
     transferStatus.textContent = 'Checking layout…';
     try {
       const before = JSON.stringify(layout);
-      const response = await fetch(form.action, {
+      const response = await fetch(editorUrl, {
         method: 'POST',
         body: new URLSearchParams({
           action: 'validate-layout',
@@ -109,7 +167,7 @@
       remember();
       refresh();
       fileInput.value = '';
-      transferStatus.textContent = 'Layout replaced. Save your draft to keep it.';
+      transferStatus.textContent = 'Layout replaced. Save your draft to keep it, or enable autosave.';
     } catch (error) {
       transferStatus.textContent = error instanceof SyntaxError ? 'The server could not validate the layout.' : error.message;
     } finally {
