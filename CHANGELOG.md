@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Verify Features alignment and spacing settings through the editor.
+
 - Add alignment and spacing controls to Features cards.
 
 - Verify Features icon size and container settings through the editor.

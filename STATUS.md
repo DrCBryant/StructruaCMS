@@ -28,6 +28,8 @@ Features icons support shared size and plain, circular or square containers.
 
 Features cards support shared content alignment and compact, normal or spacious gaps.
 
+Chrome integration checks exercise the card alignment and spacing controls through publication.
+
 Chrome integration checks cover selecting and publishing a Features card icon through the editor.
 
 The browser suite also exercises the Features icon size and container controls through publication.
