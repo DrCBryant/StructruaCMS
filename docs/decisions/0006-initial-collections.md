@@ -34,3 +34,7 @@ Image fields hold optional managed image URLs, selected from the media library. 
 ## Initial entry templates
 
 A collection may reference one immutable saved reusable layout as its entry template. Assignment checks both collection and layout-library versions under the storage lock. The referenced layout cannot be deleted while assigned, and backups validate the reference. Entry Title, Post Content and Entry Field widgets receive only the entry snapshot selected by the route: published for public requests and draft for authorized preview. Field rendering reuses the collection type policy, including published-only relationship resolution and managed-image alternative text. Existing collections without an assignment retain their default template. Layout authoring currently uses the page builder and saved-layout library; richer editing, versioning, collection archives and dynamic query templates remain future work.
+
+## Archive pagination
+
+Public collection and category archives filter to published entry snapshots before paginating, preserving existing collection order. Page size is a versioned collection setting from 1 to 50, defaulting to 20 for existing collections. Invalid page values return 400, out-of-range pages return 404, and category pagination links retain the category. The current bounded implementation reads and filters the full collection in memory; indexed pagination and widget-level pagination remain future work.

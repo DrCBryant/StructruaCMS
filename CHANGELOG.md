@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Paginate collection and category archives with configurable page size.
+
 - Add collection entry templates with title, content and typed field bindings.
 
 - Add managed image fields to collection entries with reference-aware media protection and backup validation.

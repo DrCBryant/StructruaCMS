@@ -40,6 +40,19 @@ final class Collections
         foreach (array_keys($collections) as $slug) $visit((string) $slug);
     }
 
+    public static function archivePage(array $collection, string $category, int $page): array
+    {
+        $published = [];
+        foreach ($collection['entries'] as $id => $entry) {
+            if ($entry['published'] === null || ($category !== ''
+                && !in_array($category, $entry['published']['categories'] ?? [], true))) continue;
+            $published[$id] = $entry['published'];
+        }
+        $perPage = $collection['archivePageSize'] ?? 20;
+        $pageCount = max(1, (int) ceil(count($published) / $perPage));
+        return ['entries' => array_slice($published, ($page - 1) * $perPage, $perPage, true), 'pageCount' => $pageCount];
+    }
+
     public static function validate(mixed $collections): void
     {
         if (!is_array($collections) || count($collections) > 100) {
@@ -53,6 +66,10 @@ final class Collections
                 || !is_int($collection['version'] ?? null) || $collection['version'] < 1
                 || !is_array($collection['entries'] ?? null) || count($collection['entries']) > 1000) {
                 throw new DomainException('Invalid collection document.');
+            }
+            if (array_key_exists('archivePageSize', $collection) && (!is_int($collection['archivePageSize'])
+                || $collection['archivePageSize'] < 1 || $collection['archivePageSize'] > 50)) {
+                throw new DomainException('Invalid collection archive page size.');
             }
             if (isset($collection['entryLayout']) && (!is_string($collection['entryLayout'])
                 || !preg_match('/\A[a-f0-9]{32}\z/', $collection['entryLayout']))) {

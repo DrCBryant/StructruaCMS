@@ -445,6 +445,39 @@ try {
   assert.match(recentSection, /<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z">\d{4}-\d{2}-\d{2}<\/time>/);
 
   assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Invalid blog', slug: 'invalid-blog', layout: blogLayout.replace('"order":"title-asc"', '"order":"invalid"') })).status, 422);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'archive-test', title: 'Archive test' })).status, 303);
+  const archiveAdmin = collectionsAdmin + '&collection=archive-test';
+  assert.equal((await request(archiveAdmin, { action: 'add-category', version: '1', categoryKey: 'odd', categoryLabel: 'Odd stories' })).status, 303);
+  const setArchive = { action: 'set-archive-size', version: '2', archivePageSize: '2' };
+  assert.equal((await request(archiveAdmin, setArchive, true)).status, 403);
+  assert.equal((await request(archiveAdmin, { ...setArchive, csrf: 'bad' })).status, 403);
+  for (const badSize of ['0', '51', '1.5', 'abc']) assert.equal((await request(archiveAdmin, { ...setArchive, archivePageSize: badSize })).status, 422);
+  assert.equal((await request(archiveAdmin, setArchive)).status, 303);
+  assert.equal((await request(archiveAdmin, setArchive)).status, 422);
+  for (let index = 1; index <= 7; index++) {
+    const entry = { action: index === 7 ? 'save-entry' : 'publish-entry', id: index.toString(16).padStart(32, '0'), version: '0', categoryVersion: '1', title: 'Archive story ' + index, body: 'Archive content' };
+    if (index % 2 === 1) entry['categories[]'] = 'odd';
+    assert.equal((await request(archiveAdmin, entry)).status, 303);
+  }
+  const archiveUrl = 'index.php?collection=archive-test';
+  const archiveFirst = (await request(archiveUrl)).body;
+  assert.match(archiveFirst, /Archive story 1[\s\S]*Archive story 2/);
+  assert.doesNotMatch(archiveFirst, /Archive story [34567]/);
+  assert.match(archiveFirst, /collection=archive-test&amp;p=2[^>]*>Next/);
+  const archiveSecond = (await request(archiveUrl + '&p=2')).body;
+  assert.match(archiveSecond, /Archive story 3[\s\S]*Archive story 4/);
+  assert.doesNotMatch(archiveSecond, /Archive story [12567]/);
+  assert.match(archiveSecond, /Page 2 of 3/);
+  const categoryFirst = (await request(archiveUrl + '&category=odd')).body;
+  assert.match(categoryFirst, /Archive story 1[\s\S]*Archive story 3/);
+  assert.match(categoryFirst, /collection=archive-test&amp;category=odd&amp;p=2[^>]*>Next/);
+  const categorySecond = (await request(archiveUrl + '&category=odd&p=2')).body;
+  assert.match(categorySecond, /Archive story 5/);
+  assert.doesNotMatch(categorySecond, /Archive story [123467]/);
+  assert.equal((await request(archiveUrl + '&p=0')).status, 400);
+  assert.equal((await request(archiveUrl + '&p[]=2')).status, 400);
+  assert.equal((await request(archiveUrl + '&p=4')).status, 404);
+  assert.equal((await request(archiveUrl + '&category=odd&p=3')).status, 404);
   const newsAdmin = collectionsAdmin + '&collection=news';
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Stale' })).status, 422);
@@ -1583,6 +1616,16 @@ try {
       await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
       await galleryEntryForm.getByRole('button', { name: 'Save draft' }).click();
       assert.match((await request(galleryPreview)).body, new RegExp('\\?media=' + galleryImageId));
+      await editorPage.goto(new URL(archiveAdmin, base).href);
+      await editorPage.getByLabel('Entries per archive page').fill('3');
+      await editorPage.getByRole('button', { name: 'Save page size' }).click();
+      assert.equal(await editorPage.getByLabel('Entries per archive page').inputValue(), '3');
+      await editorPage.getByLabel('Entries per archive page').fill('2');
+      await editorPage.getByRole('button', { name: 'Save page size' }).click();
+      await editorPage.goto(new URL(archiveUrl + '&category=odd', base).href);
+      await editorPage.getByRole('navigation', { name: 'Collection archive pages' }).getByRole('link', { name: 'Next' }).click();
+      assert.match(editorPage.url(), /category=odd&p=2/);
+      assert.match(await editorPage.locator('main').innerText(), /Archive story 5/);
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -2101,6 +2144,7 @@ try {
   assert.match((await request(bookingUrl)).body, /Public Person/);
   assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
   assert.match((await request(projectUrl)).body, /<strong>Budget<\/strong> <span class="copy">1250\.50<\/span>/);
+  assert.match((await request(archiveUrl + '&category=odd&p=2')).body, /Archive story 5/);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

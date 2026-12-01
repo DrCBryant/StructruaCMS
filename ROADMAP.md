@@ -66,7 +66,7 @@ Collection entries retain bounded revisions that can be restored as drafts.
 
 Collections can assign a saved layout as an entry template, with Entry Title, Post Content and Entry Field bindings. Template editing, versioning and richer contextual widgets remain pending.
 
-Collection List, Blog and Post Carousel use shared published-entry queries with category filtering, title sorting and bounded limits. Publication-date ordering and an initial Recent Posts widget are available. Pagination, richer queries and entry templates remain pending.
+Collection List, Blog and Post Carousel use shared published-entry queries with category filtering, title sorting and bounded limits. Publication-date ordering and an initial Recent Posts widget are available. Public collection and category archives have configurable page sizes and pagination. Widget pagination, richer queries and template refinement remain pending.
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.
 

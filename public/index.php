@@ -100,7 +100,29 @@ try {
             http_response_code(404);
             exit('Category not found.');
         }
-        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections', 'store'));
+        $archiveEntries = [];
+        $pageNumber = 1;
+        $pageCount = 1;
+        if ($entryId === '') {
+            if (array_key_exists('p', $_GET) && !is_string($_GET['p'])) {
+                http_response_code(400);
+                exit('Enter a valid archive page.');
+            }
+            $pageNumber = filter_var(field($_GET, 'p', '1'), FILTER_VALIDATE_INT,
+                ['options' => ['min_range' => 1, 'max_range' => 1000000]]);
+            if ($pageNumber === false) {
+                http_response_code(400);
+                exit('Enter a valid archive page.');
+            }
+            $archive = Collections::archivePage($collection, $category, $pageNumber);
+            $pageCount = $archive['pageCount'];
+            if ($pageNumber > $pageCount) {
+                http_response_code(404);
+                exit('Archive page not found.');
+            }
+            $archiveEntries = $archive['entries'];
+        }
+        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections', 'store', 'archiveEntries', 'pageNumber', 'pageCount'));
         return;
     }
 

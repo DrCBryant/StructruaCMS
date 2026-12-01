@@ -1,5 +1,7 @@
 # Status
 
+Public collection and category archives paginate published entries, with an editor-configurable page size from 1 to 50. Category navigation retains its filter; draft entries do not affect counts or pages. Widget pagination and scalable indexed queries remain pending.
+
 Editors can assign a saved reusable layout as a collection entry template. Entry Title, Post Content and Entry Field widgets bind to the displayed published entry or saved draft preview; the default entry layout remains available. Assigned layouts cannot be deleted. Visual template authoring, template revisions and richer bindings remain pending.
 
 Progress Bar renders a labeled native progress element; Statistics renders configured values in a description list. Both use shared bounded integer fields with server-side validation and browser editor controls. Animation, formatting and design options remain pending.

@@ -24,6 +24,15 @@ if ($post) {
                     $collections[$slug]['title'] = trim(field($_POST, 'title'));
                     ++$collections[$slug]['version'];
                 }
+            } elseif ($action === 'set-archive-size' && isset($collections[$slug])) {
+                if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
+                    throw new DomainException('Collection changed. Reload and try again.');
+                }
+                $size = filter_var(field($_POST, 'archivePageSize'), FILTER_VALIDATE_INT,
+                    ['options' => ['min_range' => 1, 'max_range' => 50]]);
+                if ($size === false) throw new DomainException('Choose an archive page size from 1 to 50.');
+                $collections[$slug]['archivePageSize'] = $size;
+                ++$collections[$slug]['version'];
             } elseif ($action === 'set-entry-layout' && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')
                     || (string) ($site['layoutLibraryVersion'] ?? 0) !== field($_POST, 'libraryVersion')) {

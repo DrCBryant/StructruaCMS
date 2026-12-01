@@ -16,8 +16,15 @@
 <h1><?= escape($collection['title']) ?></h1>
 <?php if (($collection['categories'] ?? []) !== []): ?><nav aria-label="Collection categories"><a href="<?= escape(url(['collection' => $slug])) ?>">All entries</a> <?php foreach ($collection['categories'] as $key => $label): ?><a href="<?= escape(url(['collection' => $slug, 'category' => $key])) ?>"><?= escape($label) ?></a> <?php endforeach; ?></nav><?php endif; ?>
 <?php if (($category ?? '') !== ''): ?><h2><?= escape($collection['categories'][$category]) ?></h2><?php endif; ?><ul>
-<?php foreach ($collection['entries'] as $id => $item): if ($item['published'] === null || (($category ?? '') !== '' && !in_array($category, $item['published']['categories'] ?? [], true))) continue; ?>
-<li><a href="<?= escape(url(['collection' => $slug, 'entry' => $id])) ?>"><?= escape($item['published']['title']) ?></a></li>
+<?php foreach ($archiveEntries as $id => $item): ?>
+<li><a href="<?= escape(url(['collection' => $slug, 'entry' => $id])) ?>"><?= escape($item['title']) ?></a></li>
 <?php endforeach; ?></ul>
+<?php if ($pageCount > 1): ?>
+<?php $archiveParams = ['collection' => $slug] + (($category ?? '') !== '' ? ['category' => $category] : []); ?>
+<nav aria-label="Collection archive pages">
+<?php if ($pageNumber > 1): ?><a href="<?= escape(url($archiveParams + ['p' => $pageNumber - 1])) ?>">Previous</a><?php endif; ?>
+<span>Page <?= escape((string) $pageNumber) ?> of <?= escape((string) $pageCount) ?></span>
+<?php if ($pageNumber < $pageCount): ?><a href="<?= escape(url($archiveParams + ['p' => $pageNumber + 1])) ?>">Next</a><?php endif; ?>
+</nav><?php endif; ?>
 <?php endif; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

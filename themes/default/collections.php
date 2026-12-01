@@ -16,6 +16,9 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label><input type="checkbox" name="confirm" value="yes"> Confirm collection deletion</label>
 <button name="action" value="delete-collection">Delete empty collection</button></form>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<label>Entries per archive page <input type="number" name="archivePageSize" min="1" max="50" required value="<?= escape((string) ($collection['archivePageSize'] ?? 20)) ?>"></label>
+<button name="action" value="set-archive-size">Save page size</button></form>
 <h3>Entry template</h3>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
