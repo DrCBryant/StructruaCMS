@@ -522,6 +522,20 @@ try {
   const searchWidgetPage = await request('index.php?page=search-page');
   assert.match(searchWidgetPage.body, /<form class="widget-search" method="get" action="\.\/index.php"><label>Find pages<input type="search" name="search" maxlength="200"><\/label><button type="submit">Go<\/button>/);
   assert.match((await request('index.php?search=Welcome')).body, /Home/);
+  const audioLayout = JSON.stringify({ rows: [{ id: 'audio-row', columns: [{ id: 'audio-col', width: 100, blocks: [
+    { id: 'audio', type: 'core/audio', version: 1, attributes: { source: '/files/recording.wav', title: '<Recording>', transcript: '/files/transcript.txt', loop: 'yes', preload: 'none' } },
+    { id: 'download', type: 'core/file-download', version: 1, attributes: { source: '/files/handout.pdf', label: '<Handout>' } },
+  ] }] }] });
+  const audioPage = { action: 'publish', version: '0', slug: 'audio-page', title: 'Audio page', layout: audioLayout };
+  assert.equal((await request(admin, audioPage, true)).status, 403);
+  assert.equal((await request(admin, { ...audioPage, layout: audioLayout.replace('/files/recording.wav', '//evil.test/sound.wav') })).status, 422);
+  assert.equal((await request(admin, { ...audioPage, layout: audioLayout.replace('/files/handout.pdf', '/files/%2e%2e/secret') })).status, 422);
+  assert.equal((await request(admin, { ...audioPage, layout: audioLayout.replace('"preload":"none"', '"preload":"invalid"') })).status, 422);
+  assert.equal((await request(admin, audioPage)).status, 303);
+  const audioPublic = (await request('index.php?page=audio-page')).body;
+  assert.match(audioPublic, /<audio controls preload="none" aria-label="&lt;Recording&gt;" loop><source src="\/files\/recording.wav">/);
+  assert.match(audioPublic, /href="\/files\/transcript.txt">Transcript/);
+  assert.match(audioPublic, /href="\/files\/handout.pdf" download>&lt;Handout&gt;/);
   const videoBlock = { id: 'film', type: 'core/video', version: 1, attributes: {
     source: '/films/tour.mp4', captions: '/films/tour.vtt', title: 'Campus tour', loop: 'yes',
   } };
@@ -1133,6 +1147,22 @@ try {
       const fixtureDir = await mkdtemp(join('public', 'video-test-' + randomUUID() + '-'));
       const fixturePath = '/' + fixtureDir.split(/[/\\]/).at(-1);
       try {
+        const wav = Buffer.alloc(44 + 16000);
+        wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+        wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+        wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32);
+        wav.writeUInt16LE(16, 34); wav.write('data', 36); wav.writeUInt32LE(16000, 40);
+        await writeFile(join(fixtureDir, 'recording.wav'), wav);
+        await writeFile(join(fixtureDir, 'handout.txt'), 'Handout contents');
+        const realAudio = audioLayout.replace('/files/recording.wav', fixturePath + '/recording.wav')
+          .replace('/files/handout.pdf', fixturePath + '/handout.txt');
+        assert.equal((await request(admin, { ...audioPage, slug: 'audio-playback', layout: realAudio })).status, 303);
+        await editorPage.goto(new URL('index.php?page=audio-playback', base).href);
+        await editorPage.locator('audio').evaluate(audio => audio.play());
+        await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
+        const handout = await fetch(new URL(fixturePath + '/handout.txt', base));
+        assert.equal(await handout.text(), 'Handout contents');
+        assert.equal(await editorPage.locator('.widget-file-download a').getAttribute('download'), '');
         // Generated with ffmpeg -f lavfi -i color=c=green:s=32x32:r=12:d=1 -c:v libvpx -an playback.webm.
         await writeFile(join(fixtureDir, 'tour.webm'), await readFile(new URL('./fixtures/playback.webm', import.meta.url)));
         await writeFile(join(fixtureDir, 'tour.vtt'), 'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nCampus tour\n');
@@ -1231,6 +1261,8 @@ try {
         await rm(join(fixtureDir, 'tour.webm'), { force: true });
         await rm(join(fixtureDir, 'tour.vtt'), { force: true });
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
+        await rm(join(fixtureDir, 'recording.wav'), { force: true });
+        await rm(join(fixtureDir, 'handout.txt'), { force: true });
         await rmdir(fixtureDir);
       }
       await editorPage.goto(new URL(pluginsRoute, base).href);

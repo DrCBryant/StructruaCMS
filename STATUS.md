@@ -1,5 +1,7 @@
 # Status
 
+Audio Player renders native same-origin audio playback with loop, preload and a transcript link. File Download links to a same-origin file with the download attribute. Audio and document uploads and media-library integration remain pending.
+
 The original administrator can manage editor, author and viewer accounts. Authors can create, edit and preview their own page drafts; editors and the administrator assign page ownership and control publication. Existing pages remain unassigned until assigned. Ownership uses stable account IDs, so recreating a username does not inherit its previous pages. Editors manage and publish content; viewers can list and preview drafts but cannot mutate content. Account updates, deletion and backup restoration revoke existing non-owner sessions. All roles can change their own passwords; doing so revokes their existing sessions and requires signing in again. Author access to collections and media, custom permissions, additional administrators and account recovery remain pending.
 
 

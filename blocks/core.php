@@ -499,6 +499,30 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<div class="widget-icon widget-icon-align-' . $settings['alignment'] . '">' . $icon . '</div>';
     });
 
+    $registry->register('core/audio', 'Audio Player', 'Media', 1, [
+        'source' => ['type' => 'site-path', 'label' => 'Audio file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'title' => ['type' => 'text', 'label' => 'Audio title', 'default' => '', 'maxLength' => 200],
+        'transcript' => ['type' => 'site-path', 'label' => 'Transcript path (optional)', 'default' => '', 'maxLength' => 2048],
+        'loop' => ['type' => 'select', 'label' => 'Loop playback', 'default' => 'no', 'options' => ['no', 'yes']],
+        'preload' => ['type' => 'select', 'label' => 'Preload', 'default' => 'metadata', 'options' => ['none', 'metadata', 'auto']],
+    ], static function (array $settings): string {
+        if ($settings['source'] === '') return '';
+        $title = trim($settings['title']) ?: 'Audio';
+        return '<div class="widget-audio"><audio controls preload="' . $settings['preload'] . '" aria-label="' . escape($title)
+            . '"' . ($settings['loop'] === 'yes' ? ' loop' : '') . '><source src="' . escape($settings['source']) . '">'
+            . '<a href="' . escape($settings['source']) . '">' . escape($title) . '</a></audio>'
+            . ($settings['transcript'] === '' ? '' : '<p><a href="' . escape($settings['transcript']) . '">Transcript</a></p>') . '</div>';
+    });
+
+    $registry->register('core/file-download', 'File Download', 'Media', 1, [
+        'source' => ['type' => 'site-path', 'label' => 'File path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'label' => ['type' => 'text', 'label' => 'Download label', 'default' => 'Download file', 'maxLength' => 200],
+    ], static function (array $settings): string {
+        if ($settings['source'] === '') return '';
+        $label = trim($settings['label']) ?: 'Download file';
+        return '<p class="widget-file-download"><a href="' . escape($settings['source']) . '" download>' . escape($label) . '</a></p>';
+    });
+
     $registry->register('core/video', 'Video Player', 'Media', 1, [
         'source' => ['type' => 'site-path', 'label' => 'Video file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'sources' => ['type' => 'repeater', 'label' => 'Additional video sources', 'maxItems' => 5, 'default' => [], 'fields' => [

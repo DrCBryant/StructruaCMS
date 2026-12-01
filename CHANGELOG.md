@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add native Audio Player and File Download widgets for site-hosted files.
+
 - Record collection publication dates and add a Recent Posts widget with date ordering.
 
 - Add a Blog widget and shared collection category filtering and title sorting.
