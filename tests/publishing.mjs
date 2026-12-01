@@ -341,6 +341,24 @@ try {
   assert.equal((await request('index.php?collection=articles&category=missing')).status, 404);
   assert.equal((await request(articlesAdmin, { ...article, action: 'save-entry', version: '1', 'categories[]': 'private' })).status, 303);
   assert.match((await request(articlePreview)).body, /category=private/);
+  const taxonomyLayout = JSON.stringify({ rows: [{ id: 'tax-row', columns: [{ id: 'tax-col', width: 100, blocks: [
+    { id: 'tax', type: 'core/taxonomy', version: 1, attributes: { collection: 'articles', heading: '<Topics>', showCounts: 'yes' } },
+  ] }] }] });
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Topics', slug: 'topics', layout: taxonomyLayout }, true)).status, 403);
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Bad topics', slug: 'bad-topics', layout: taxonomyLayout.replace('\"showCounts\":\"yes\"', '\"showCounts\":\"invalid\"') })).status, 422);
+  const taxonomyPage = await request(admin, { action: 'publish', version: '0', title: 'Topics', slug: 'topics', layout: taxonomyLayout });
+  assert.equal(taxonomyPage.status, 303);
+  let taxonomyPublic = (await request('index.php?page=topics')).body;
+  assert.match(taxonomyPublic, /&lt;Topics&gt;/);
+  assert.match(taxonomyPublic, /category=community[^>]*>Community<\/a> \(1\)/);
+  assert.doesNotMatch(taxonomyPublic, /category=private/);
+  const showEmptyLayout = JSON.stringify({ rows: [{ id: 'tax-row', columns: [{ id: 'tax-col', width: 100, blocks: [
+    { id: 'tax', type: 'core/taxonomy', version: 1, attributes: { collection: 'articles', showCounts: 'yes', showEmpty: 'yes' } },
+  ] }] }] });
+  assert.equal((await request(taxonomyPage.location, { action: 'save', version: '1', title: 'Topics', slug: 'topics', layout: showEmptyLayout })).status, 303);
+  assert.match((await request('index.php?route=preview&id=' + new URL(taxonomyPage.location, base).searchParams.get('id'))).body, /category=private[^>]*>Private<\/a> \(0\)/);
+  taxonomyPublic = (await request('index.php?page=topics')).body;
+  assert.doesNotMatch(taxonomyPublic, /category=private/);
   assert.doesNotMatch((await request(articleUrl)).body, /category=private/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
   assert.equal((await request(articlesAdmin, { action: 'restore-entry', id: articleId, version: '2', revision: '1' })).status, 303);

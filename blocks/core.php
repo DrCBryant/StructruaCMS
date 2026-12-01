@@ -591,6 +591,33 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<ul>' . $items . '</ul></section>';
     });
 
+    $registry->register('core/taxonomy', 'Taxonomy', 'Collections', 1, [
+        'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'showCounts' => ['type' => 'select', 'label' => 'Show entry counts', 'default' => 'no', 'options' => ['no', 'yes']],
+        'showEmpty' => ['type' => 'select', 'label' => 'Show empty categories', 'default' => 'no', 'options' => ['no', 'yes']],
+    ], static function (array $settings) use ($collections): string {
+        $slug = $settings['collection'];
+        if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) || !isset($collections[$slug])) return '';
+        $collection = $collections[$slug];
+        $counts = array_fill_keys(array_keys($collection['categories'] ?? []), 0);
+        foreach ($collection['entries'] as $entry) {
+            if ($entry['published'] === null) continue;
+            foreach ($entry['published']['categories'] ?? [] as $category) ++$counts[$category];
+        }
+        $items = '';
+        foreach ($collection['categories'] ?? [] as $key => $label) {
+            $count = $counts[$key];
+            if ($count === 0 && $settings['showEmpty'] === 'no') continue;
+            $items .= '<li><a href="' . escape(url(['collection' => $slug, 'category' => $key])) . '">'
+                . escape($label) . '</a>' . ($settings['showCounts'] === 'yes' ? ' (' . $count . ')' : '') . '</li>';
+        }
+        if ($items === '') return '';
+        return '<section class="widget-taxonomy">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
+            . '<ul>' . $items . '</ul></section>';
+    });
+
     $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, [
         'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Published entries', 'maxLength' => 200],

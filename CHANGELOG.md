@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a Taxonomy widget for collection category links and published-entry counts.
+
 - Allow users to change their passwords with current-password verification and session revocation.
 
 - Add author accounts with owned page drafts and editor-managed ownership assignment.

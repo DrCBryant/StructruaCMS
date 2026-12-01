@@ -21,7 +21,7 @@ Installed theme discovery and activation are available with Default and Paper th
 The initial Editor widget supports structured text blocks, emphasis and links. Visual editing, HTML source, tables, colors, inline media and remaining parity work remain pending.
 
 
-Collections have initial category definitions, entry assignments and published category archives. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
+Collections have initial category definitions, entry assignments and published category archives. A Taxonomy widget links to category archives and can display published-entry counts. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
 
 
 Collections support additive optional short and long text fields. Field editing, removal, additional types and relationships remain pending.
