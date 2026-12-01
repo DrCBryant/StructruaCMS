@@ -529,7 +529,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     });
 
     $registry->register('core/audio', 'Audio Player', 'Media', 1, [
-        'source' => ['type' => 'site-path', 'label' => 'Audio file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'source' => ['type' => 'audio-url', 'label' => 'Audio file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'title' => ['type' => 'text', 'label' => 'Audio title', 'default' => '', 'maxLength' => 200],
         'transcript' => ['type' => 'site-path', 'label' => 'Transcript path (optional)', 'default' => '', 'maxLength' => 2048],
         'loop' => ['type' => 'select', 'label' => 'Loop playback', 'default' => 'no', 'options' => ['no', 'yes']],

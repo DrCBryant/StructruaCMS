@@ -68,7 +68,7 @@ final class BlockRegistry
                 'language-tag' => is_string($value) && ($value === '' || (strlen($value) <= 63
                     && preg_match('/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/', $value) === 1)),
                 'site-path' => is_string($value) && self::validSitePath($value),
-                'media-file' => is_string($value) && (self::validSitePath($value)
+                'media-file', 'audio-url' => is_string($value) && (self::validSitePath($value)
                     || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value) === 1),
                 'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
                     || str_starts_with($value, '/') || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value)

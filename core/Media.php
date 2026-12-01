@@ -18,18 +18,54 @@ final class Media
             && preg_match('/%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/', $bytes) === 1;
     }
 
-    public static function uploadDocument(Store $store, array $file, string $title): void
+    public static function validWav(string $bytes): bool
     {
+        $size = strlen($bytes);
+        if ($size < 44 || $size > self::MAX_BYTES || substr($bytes, 0, 4) !== 'RIFF'
+            || substr($bytes, 8, 4) !== 'WAVE' || unpack('V', substr($bytes, 4, 4))[1] !== $size - 8) return false;
+        $offset = 12;
+        $format = null;
+        $dataSize = null;
+        while ($offset + 8 <= $size) {
+            $kind = substr($bytes, $offset, 4);
+            $length = unpack('V', substr($bytes, $offset + 4, 4))[1];
+            $offset += 8;
+            if ($length > $size - $offset) return false;
+            if ($kind === 'fmt ') {
+                if ($format !== null || $length < 16) return false;
+                $format = unpack('vformat/vchannels/Vrate/VbyteRate/valign/vbits', substr($bytes, $offset, 16));
+            } elseif ($kind === 'data') {
+                if ($dataSize !== null || $length === 0) return false;
+                $dataSize = $length;
+            }
+            $offset += $length + ($length % 2);
+            if ($offset > $size) return false;
+        }
+        if ($offset !== $size || $format === null || $dataSize === null || $format['format'] !== 1
+            || !in_array($format['channels'], [1, 2], true) || $format['rate'] < 8000 || $format['rate'] > 192000
+            || !in_array($format['bits'], [8, 16, 24, 32], true)) return false;
+        $alignment = $format['channels'] * intdiv($format['bits'], 8);
+        return $format['align'] === $alignment && $format['byteRate'] === $format['rate'] * $alignment
+            && $dataSize % $alignment === 0;
+    }
+
+    public static function uploadFile(Store $store, array $file, string $title, string $kind): void
+    {
+        if (!in_array($kind, ['document', 'audio'], true)) throw new LogicException('Unsupported media kind.');
         $temp = $file['tmp_name'] ?? '';
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($temp) || !is_uploaded_file($temp)) {
-            throw new DomainException('Choose a PDF within the upload limit.');
+            throw new DomainException('Choose a supported file within the upload limit.');
         }
         $bytes = file_get_contents($temp, false, null, 0, self::MAX_BYTES + 1);
-        if ($bytes === false || !self::validPdf($bytes)) throw new DomainException('Upload a PDF with a recognized header and trailer, 5 MB or less.');
+        if ($bytes === false || !($kind === 'document' ? self::validPdf($bytes) : self::validWav($bytes))) {
+            throw new DomainException($kind === 'document' ? 'Upload a PDF with a recognized header and trailer, 5 MB or less.'
+                : 'Upload a supported PCM WAV file of 5 MB or less.');
+        }
         [$title, $alt] = self::labels($title, '');
         $id = bin2hex(random_bytes(16));
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
-            'kind' => 'document', 'mime' => 'application/pdf', 'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
+            'kind' => $kind, 'mime' => $kind === 'document' ? 'application/pdf' : 'audio/wav',
+            'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
         $store->locked(function () use ($store, $id, $record, $bytes): void {
             if ($store->read('media/' . $id) !== null) throw new RuntimeException('Media ID collision.');
             $store->writeMedia($id, $record, $bytes);
@@ -206,6 +242,13 @@ final class Media
         if (($record['kind'] ?? 'image') === 'document' && ($record['mime'] ?? '') === 'application/pdf') {
             header('Content-Type: application/pdf');
             header('Content-Disposition: attachment; filename="document.pdf"');
+            header('Content-Length: ' . strlen($bytes));
+            header('Cache-Control: public, no-cache');
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
+            return;
+        }
+        if (($record['kind'] ?? 'image') === 'audio' && ($record['mime'] ?? null) === 'audio/wav') {
+            header('Content-Type: audio/wav');
             header('Content-Length: ' . strlen($bytes));
             header('Cache-Control: public, no-cache');
             if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;

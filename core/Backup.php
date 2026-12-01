@@ -307,14 +307,15 @@ final class Backup
             throw new DomainException('The backup contains invalid media metadata.');
         }
         $base = $mediaDirectory . '/' . $id . '.json.blob' . ($version === '' ? '' : '-' . $version);
-        if (($record['kind'] ?? 'image') === 'document') {
-            if (($record['mime'] ?? null) !== 'application/pdf' || $record['width'] !== 0 || $record['height'] !== 0
+        if (in_array($record['kind'] ?? 'image', ['document', 'audio'], true)) {
+            $kind = $record['kind'];
+            if (($record['mime'] ?? null) !== ($kind === 'document' ? 'application/pdf' : 'audio/wav') || $record['width'] !== 0 || $record['height'] !== 0
                 || $record['variants'] !== [] || $record['bytes'] < 1 || $record['bytes'] > Media::MAX_BYTES) {
-                throw new DomainException('The backup contains invalid document metadata.');
+                throw new DomainException('The backup contains invalid media metadata.');
             }
             $bytes = @file_get_contents($base, false, null, 0, Media::MAX_BYTES + 1);
-            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !Media::validPdf($bytes)) {
-                throw new DomainException('The backup contains invalid PDF data.');
+            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !($kind === 'document' ? Media::validPdf($bytes) : Media::validWav($bytes))) {
+                throw new DomainException('The backup contains invalid media data.');
             }
             return [basename($base)];
         }

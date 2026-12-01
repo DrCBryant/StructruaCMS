@@ -766,6 +766,35 @@ try {
   assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Handout', slug: 'handout', layout: managedLayout })).status, 303);
   assert.match((await request('index.php?page=handout')).body, new RegExp('href="\\?media=' + pdfId + '" download'));
   assert.equal((await request(mediaRoute, { action: 'delete', id: pdfId, confirm: 'yes' })).status, 422);
+  const managedWav = Buffer.alloc(44 + 16000);
+  managedWav.write('RIFF', 0); managedWav.writeUInt32LE(managedWav.length - 8, 4); managedWav.write('WAVEfmt ', 8);
+  managedWav.writeUInt32LE(16, 16); managedWav.writeUInt16LE(1, 20); managedWav.writeUInt16LE(1, 22);
+  managedWav.writeUInt32LE(8000, 24); managedWav.writeUInt32LE(16000, 28); managedWav.writeUInt16LE(2, 32);
+  managedWav.writeUInt16LE(16, 34); managedWav.write('data', 36); managedWav.writeUInt32LE(16000, 40);
+  const uploadAudio = (bytes, token = csrf) => {
+    const form = new FormData();
+    form.set('csrf', token); form.set('action', 'upload-audio'); form.set('title', 'Recorded address');
+    form.set('audio', new Blob([bytes], { type: 'audio/wav' }), 'recording.wav');
+    return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  };
+  assert.equal((await viewerClient(mediaRoute, { action: 'upload-audio', title: 'Forbidden' })).status, 403);
+  assert.equal((await uploadAudio(managedWav, 'bad')).status, 403);
+  assert.equal((await uploadAudio(managedWav.subarray(0, 100))).status, 422);
+  const badFormat = Buffer.from(managedWav); badFormat.writeUInt16LE(3, 20);
+  assert.equal((await uploadAudio(badFormat)).status, 422);
+  assert.equal((await uploadAudio(managedWav)).status, 303);
+  const audioMarkup = (await request(mediaRoute)).body;
+  const audioId = audioMarkup.match(/<h3>Recorded address<\/h3>[\s\S]*?value="\?media=([a-f0-9]{32})"/)?.[1];
+  assert.ok(audioId);
+  const managedAudioResponse = await fetch(new URL('index.php?media=' + audioId, base));
+  assert.equal(managedAudioResponse.headers.get('content-type'), 'audio/wav');
+  assert.equal(managedAudioResponse.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await managedAudioResponse.arrayBuffer()), managedWav);
+  const managedAudioLayout = audioLayout.replace('/files/recording.wav', '?media=' + audioId);
+  assert.equal((await request(admin, { ...audioPage, slug: 'managed-audio', layout: managedAudioLayout })).status, 303);
+  assert.match((await request('index.php?page=managed-audio')).body, new RegExp('src="\\?media=' + audioId + '"'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: audioId, confirm: 'yes' })).status, 422);
+
 
   const built = { rows: [{ id: 'row', columns: [
     { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],
@@ -1202,6 +1231,9 @@ try {
       const fixtureDir = await mkdtemp(join('public', 'video-test-' + randomUUID() + '-'));
       const fixturePath = '/' + fixtureDir.split(/[/\\]/).at(-1);
       try {
+        await editorPage.goto(new URL('index.php?page=managed-audio', base).href);
+        await editorPage.locator('audio').evaluate(audio => audio.play());
+        await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
         const wav = Buffer.alloc(44 + 16000);
         wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
         wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
@@ -1653,6 +1685,11 @@ try {
       const numberBlocks = numbersInEditor.rows.flatMap(row => row.columns.flatMap(column => column.blocks));
       assert.equal(numberBlocks.find(block => block.type === 'core/progress-bar').attributes.value, 67);
       assert.equal(numberBlocks.find(block => block.type === 'core/statistics').attributes.items[0].value, 125);
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/audio');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const audioWidget = editorPage.getByRole('group', { name: 'Audio Player', exact: true });
+      await audioWidget.getByLabel('Choose from Media').selectOption('?media=' + audioId);
+      assert.equal(await audioWidget.getByLabel('Audio file path (starting with / or ./)').inputValue(), '?media=' + audioId);
       await editorPage.locator('.widget-inserter select').first().selectOption('core/file-download');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const downloadWidget = editorPage.getByRole('group', { name: 'File Download', exact: true });
@@ -1909,6 +1946,9 @@ try {
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);
   assert.match((await request('index.php?page=blog-page')).body, /widget-recent-posts[\s\S]*A second story[\s\S]*Community story/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
+  const restoredAudio = await fetch(new URL('index.php?media=' + audioId, base));
+  assert.equal(restoredAudio.headers.get('content-type'), 'audio/wav');
+  assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

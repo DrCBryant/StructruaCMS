@@ -367,7 +367,7 @@
         });
       } else {
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
-        if (['url', 'image-url', 'media-file', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';
+        if (['url', 'image-url', 'media-file', 'audio-url', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';
         control.maxLength = field.maxLength;
         control.value = attributes[key] ?? field.default;
         control.addEventListener('input', () => {
@@ -378,8 +378,8 @@
       }
       controls.set(key, control);
       card.append(labeled(field.label, control));
-      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : 'image'));
-      if (['image-url', 'media-file'].includes(field.type) && compatibleMedia.length > 0) {
+      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : field.type === 'audio-url' ? 'audio' : 'image'));
+      if (['image-url', 'media-file', 'audio-url'].includes(field.type) && compatibleMedia.length > 0) {
         const picker = select([['', 'Choose an uploaded file'], ...compatibleMedia.map(asset =>
           [asset.url, asset.title])]);
         picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';

@@ -4,7 +4,9 @@ declare(strict_types=1);
 if ($post) {
     try {
         if ($action === 'upload-document') {
-            Media::uploadDocument($store, $_FILES['document'] ?? [], field($_POST, 'title'));
+            Media::uploadFile($store, $_FILES['document'] ?? [], field($_POST, 'title'), 'document');
+        } elseif ($action === 'upload-audio') {
+            Media::uploadFile($store, $_FILES['audio'] ?? [], field($_POST, 'title'), 'audio');
         } elseif ($action === 'upload') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'));
         } elseif ($action === 'replace') {
