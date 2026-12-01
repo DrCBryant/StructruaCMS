@@ -764,6 +764,39 @@ try {
   assert.match((await request(pluginPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: notice\/notice/);
   assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+  const hookPluginId = 'hooks-' + randomUUID().replaceAll('-', '');
+  const hookPluginDir = join('plugins', hookPluginId);
+  await mkdir(hookPluginDir);
+  try {
+    const manifestPath = join(hookPluginDir, 'plugin.json');
+    const entryPath = join(hookPluginDir, 'plugin.php');
+    await writeFile(manifestPath, JSON.stringify({ id: hookPluginId, name: 'Hook test', version: '1.0.0', minPhp: '8.2.0' }));
+    await writeFile(entryPath, `<?php
+      return static function (BlockRegistry $registry, Hooks $hooks): void {
+        $hooks->on('page.beforePublish', static function (string $id, array $snapshot): void {
+          if ($snapshot['title'] === 'Hook blocked') throw new DomainException('Publication blocked by hook.');
+        });
+        $hooks->on('block.rendered', static function (string $markup, array $block, array $values): string {
+          return $block['type'] === 'core/heading' && $values['text'] === 'Layout heading'
+            ? $markup . '<span data-hook-marker>Hook applied</span>' : $markup;
+        });
+      };`);
+    assert.equal((await request(pluginsRoute, { action: 'activate', version: await pluginVersion(), plugin: hookPluginId })).status, 303);
+    assert.match((await request()).body, /data-hook-marker>Hook applied/);
+    const deniedPublish = await request(admin, { title: 'Hook blocked', slug: 'hook-blocked', version: '0', action: 'publish' });
+    assert.equal(deniedPublish.status, 422);
+    assert.match(deniedPublish.body, /Publication blocked by hook/);
+    assert.equal((await request('index.php?page=hook-blocked')).status, 404);
+    const permittedDraft = await request(admin, { title: 'Hook blocked', slug: 'hook-blocked', version: '0', action: 'save' });
+    assert.equal(permittedDraft.status, 303);
+    assert.equal((await request(pluginsRoute, { action: 'deactivate', version: await pluginVersion(), plugin: hookPluginId })).status, 303);
+    assert.doesNotMatch((await request()).body, /data-hook-marker/);
+    assert.equal((await request(permittedDraft.location, { title: 'Hook blocked', slug: 'hook-blocked', version: '1', action: 'publish' })).status, 303);
+  } finally {
+    await rm(join(hookPluginDir, 'plugin.php'), { force: true });
+    await rm(join(hookPluginDir, 'plugin.json'), { force: true });
+    await rmdir(hookPluginDir);
+  }
   const richLayout = { rows: [{ id: 'rich-row', columns: [{ id: 'rich-column', width: 100, blocks: [
     { id: 'rich', type: 'core/editor', version: 1, attributes: { blocks: [
       { type: 'heading2', segments: [{ text: 'Our <mission>', format: 'bold' }] },
@@ -1097,13 +1130,16 @@ try {
       } finally { await visitorContext.close(); }
       assert.match((await request('index.php?route=submissions')).body, /A browser submission/);
       let mapRequests = 0;
-      await editorPage.route('https://www.openstreetmap.org/**', route => { mapRequests++; return route.abort(); });
+      let resolveMapIntercept;
+      const mapIntercepted = new Promise(resolve => { resolveMapIntercept = resolve; });
+      await editorPage.route('https://www.openstreetmap.org/**', route => { mapRequests++; resolveMapIntercept(); return route.abort(); });
       await editorPage.goto(new URL('index.php?page=map-page', base).href);
       assert.equal(mapRequests, 0);
       assert.equal(await editorPage.locator('.widget-map iframe').count(), 0);
       const mapRequested = editorPage.waitForRequest(request => request.url().startsWith('https://www.openstreetmap.org/export/embed.html'));
       await editorPage.getByRole('button', { name: 'Load map' }).click();
       await mapRequested;
+      await mapIntercepted;
       assert.equal(mapRequests, 1);
       assert.equal(await editorPage.locator('.widget-map iframe').getAttribute('src'), mapUrl);
       assert.equal(await editorPage.locator('.widget-map iframe').getAttribute('title'), 'Campus map');

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../core/Web.php';
+require __DIR__ . '/../core/Hooks.php';
 require __DIR__ . '/../core/BlockRegistry.php';
 require __DIR__ . '/../core/Layout.php';
 require __DIR__ . '/../blocks/core.php';
@@ -12,6 +13,26 @@ function check(bool $condition): void
         throw new RuntimeException('Layout test failed.');
     }
 }
+
+$hooks = new Hooks();
+$order = [];
+$hooks->on('sample.action', static function () use (&$order): void { $order[] = 'late'; }, 20);
+$hooks->on('sample.action', static function () use (&$order): void { $order[] = 'first'; }, 5);
+$hooks->on('sample.action', static function () use (&$order): void { $order[] = 'second'; }, 5);
+$hooks->emit('sample.action');
+check($order === ['first', 'second', 'late']);
+$hooks->on('sample.filter', static fn (string $value): string => $value . 'A');
+$hooks->on('sample.filter', static fn (string $value): string => $value . 'B');
+check($hooks->filter('sample.filter', 'start') === 'startAB');
+$filterRegistry = new BlockRegistry();
+registerCoreBlocks($filterRegistry);
+$filterRegistry->hooks()->on('block.rendered', static fn (): array => []);
+try {
+    $filterRegistry->render(['type' => 'core/text', 'version' => 1, 'attributes' => ['text' => 'test']]);
+    throw new RuntimeException('Accepted a non-string render filter result.');
+} catch (UnexpectedValueException) {}
+try { $hooks->on('../invalid', static function (): void {}); throw new RuntimeException('Accepted invalid hook name.'); }
+catch (InvalidArgumentException) {}
 
 $registry = new BlockRegistry();
 registerCoreBlocks($registry);

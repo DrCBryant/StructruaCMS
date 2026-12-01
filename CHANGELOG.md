@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add ordered plugin actions and filters for publishing and widget rendering.
+
+
 - Add installed plugin activation and a bundled Notice widget extension.
 
 

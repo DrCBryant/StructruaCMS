@@ -1,6 +1,9 @@
 # Roadmap
 
-Initial trusted local plugin discovery, widget registration, activation and deactivation are available. Installation, updates, dependency resolution, hooks and additional extension capabilities remain pending.
+Initial ordered plugin actions and filters cover pre-publication and widget rendering. Remaining lifecycle hooks and extension points are pending.
+
+
+Initial trusted local plugin discovery, widget registration, activation and deactivation are available. Installation, updates, dependency resolution, additional hooks and extension capabilities remain pending.
 
 
 Initial site-wide color and font settings are available for the bundled themes. Additional design tokens, widget integration and contrast validation remain pending.

@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require dirname(__DIR__) . '/core/Hooks.php';
 require dirname(__DIR__) . '/core/BlockRegistry.php';
 require dirname(__DIR__) . '/core/Layout.php';
 require dirname(__DIR__) . '/blocks/core.php';
@@ -121,9 +122,7 @@ try {
         }
         $results = [];
         if ($query !== '') {
-            $registry = new BlockRegistry();
-            registerCoreBlocks($registry, null, $collections);
-            Plugins::register($registry, $site);
+            $registry = blockRegistry($site, null, $collections);
             foreach ($paths as $key => $path) {
                 $published = $records[$key]['published'];
                 if (($published['indexing'] ?? 'allow') === 'exclude') continue;

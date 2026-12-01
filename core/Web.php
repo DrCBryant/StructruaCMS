@@ -53,16 +53,14 @@ function token(): string
 function render(string $template, array $data): void
 {
     if ($template === 'page') {
-        $registry = new BlockRegistry();
         $store = $data['store'];
         $collections = $data['collections'] ?? $store->locked(function () use ($store): array {
             $site = $store->read('site');
             return $store->collections($site);
         });
         Collections::validate($collections);
-        registerCoreBlocks($registry, static fn (string $id): ?array =>
+        $registry = blockRegistry($data['site'], static fn (string $id): ?array =>
             $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null);
-        Plugins::register($registry, $data['site']);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
@@ -73,10 +71,10 @@ function render(string $template, array $data): void
     require Themes::template($data['site'] ?? [], $template);
 }
 
-function blockRegistry(array $site = []): BlockRegistry
+function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null): BlockRegistry
 {
     $registry = new BlockRegistry();
-    registerCoreBlocks($registry);
+    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId);
     Plugins::register($registry, $site);
     return $registry;
 }

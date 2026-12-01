@@ -58,7 +58,7 @@ final class Plugins
             if (is_link($path) || !is_file($path)) continue;
             $register = require $path;
             if (!$register instanceof Closure) throw new RuntimeException('Plugin entry must return a registration closure.');
-            $register($registry);
+            $register($registry, $registry->hooks());
         }
     }
 }

@@ -86,6 +86,7 @@ final class Pages
             if (($page['archived'] ?? false) && !in_array($action, ['unarchive', 'duplicate'], true)) {
                 throw new DomainException('Return the archived page to drafts before changing it.');
             }
+            $registry = blockRegistry($site);
             $previous = $page['draft'];
             $oldPaths = $action === 'publish' ? self::paths($pages, 'published') : [];
             switch ($action) {
@@ -117,7 +118,7 @@ final class Pages
                     }
                     $page['draft']['sharingImage'] = $sharingImage;
                     $page['draft']['layout'] = isset($input['layout'])
-                        ? Layout::fromEditor($input['layout'], blockRegistry($site), $site['disabledWidgets'] ?? [], $storedLayout)
+                        ? Layout::fromEditor($input['layout'], $registry, $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;
                     $position = filter_var($input['position'], FILTER_VALIDATE_INT, [
                         'options' => ['min_range' => 0, 'max_range' => 999999],
@@ -131,7 +132,7 @@ final class Pages
                     }
                     break;
                 case 'save-layout':
-                    $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', blockRegistry($site),
+                    $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', $registry,
                         $site['disabledWidgets'] ?? [], $previous['layout']);
                     break;
                 case 'unpublish':
@@ -182,6 +183,7 @@ final class Pages
                     $page['redirects'] = $aliases;
                 }
             }
+            if ($action === 'publish') $registry->hooks()->emit('page.beforePublish', $key, $page['published']);
             $this->store->write('pages/' . $key, $page);
             return $key;
         }, true);

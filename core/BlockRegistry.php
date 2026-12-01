@@ -4,6 +4,17 @@ declare(strict_types=1);
 final class BlockRegistry
 {
     private array $definitions = [];
+    private Hooks $hooks;
+
+    public function __construct(?Hooks $hooks = null)
+    {
+        $this->hooks = $hooks ?? new Hooks();
+    }
+
+    public function hooks(): Hooks
+    {
+        return $this->hooks;
+    }
 
     public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render, ?Closure $scripts = null): void
     {
@@ -134,6 +145,12 @@ final class BlockRegistry
     public function render(array $block): ?string
     {
         $values = $this->attributes($block);
-        return $values === null ? null : ($this->definitions[$block['type']]['render'])($values, $block['id'] ?? null);
+        if ($values === null) return null;
+        $this->hooks->emit('block.beforeRender', $block, $values);
+        $markup = ($this->definitions[$block['type']]['render'])($values, $block['id'] ?? null);
+        $markup = $this->hooks->filter('block.rendered', $markup, $block, $values);
+        if (!is_string($markup)) throw new UnexpectedValueException('A block render filter must return a string.');
+        $this->hooks->emit('block.afterRender', $markup, $block, $values);
+        return $markup;
     }
 }
