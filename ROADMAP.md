@@ -54,6 +54,8 @@ Widget favorites and an inserter favorites filter are implemented.
 Numeric collection slugs work through the collection lifecycle.
 
 
+The block registry and editor support bounded integer fields, including within repeaters. Initial Progress Bar and Statistics widgets use these fields; animation, richer formatting and design controls remain pending.
+
 Development now prioritizes initial working coverage of major CMS components and shared widget infrastructure. Detailed parity, accessibility, performance and visual refinement remain required in a subsequent pass.
 
 Collections have an initial authenticated create, rename, empty-collection deletion, entry lifecycle and public listing workflow. Additional field types, templates, advanced taxonomies, relationships and scalable incremental storage remain pending.

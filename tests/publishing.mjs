@@ -522,6 +522,20 @@ try {
   const searchWidgetPage = await request('index.php?page=search-page');
   assert.match(searchWidgetPage.body, /<form class="widget-search" method="get" action="\.\/index.php"><label>Find pages<input type="search" name="search" maxlength="200"><\/label><button type="submit">Go<\/button>/);
   assert.match((await request('index.php?search=Welcome')).body, /Home/);
+  const numericLayout = JSON.stringify({ rows: [{ id: 'numbers-row', columns: [{ id: 'numbers-col', width: 100, blocks: [
+    { id: 'progress', type: 'core/progress-bar', version: 1, attributes: { label: '<Funding>', value: 75 } },
+    { id: 'statistics', type: 'core/statistics', version: 1, attributes: { heading: 'Results', items: [{ label: '<Members>', value: 1234, suffix: '+' }] } },
+  ] }] }] });
+  const numericPage = { action: 'publish', version: '0', slug: 'numeric-page', title: 'Numbers', layout: numericLayout };
+  assert.equal((await request(admin, numericPage, true)).status, 403);
+  for (const value of ['-1', '101', '1.5', '"75"']) {
+    assert.equal((await request(admin, { ...numericPage, layout: numericLayout.replace('"value":75', '"value":' + value) })).status, 422);
+  }
+  assert.equal((await request(admin, { ...numericPage, layout: numericLayout.replace('"value":1234', '"value":1000000001') })).status, 422);
+  assert.equal((await request(admin, numericPage)).status, 303);
+  const numericPublic = (await request('index.php?page=numeric-page')).body;
+  assert.match(numericPublic, /<label>&lt;Funding&gt; <progress value="75" max="100">75%<\/progress><\/label>/);
+  assert.match(numericPublic, /<dt>&lt;Members&gt;<\/dt><dd>1234\+<\/dd>/);
   const audioLayout = JSON.stringify({ rows: [{ id: 'audio-row', columns: [{ id: 'audio-col', width: 100, blocks: [
     { id: 'audio', type: 'core/audio', version: 1, attributes: { source: '/files/recording.wav', title: '<Recording>', transcript: '/files/transcript.txt', loop: 'yes', preload: 'none' } },
     { id: 'download', type: 'core/file-download', version: 1, attributes: { source: '/files/handout.pdf', label: '<Handout>' } },
@@ -1583,6 +1597,21 @@ try {
       await editorPage.locator('label').filter({ hasText: /^Feature heading level/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Tablet columns/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Mobile columns/ }).locator('select').selectOption('2');
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/progress-bar');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const progressWidget = editorPage.getByRole('group', { name: 'Progress Bar', exact: true });
+      await progressWidget.getByLabel('Label', { exact: true }).fill('Fundraising');
+      await progressWidget.getByLabel('Percentage', { exact: true }).fill('67');
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/statistics');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const statisticsWidget = editorPage.getByRole('group', { name: 'Statistics', exact: true });
+      await statisticsWidget.getByRole('button', { name: 'Add item', exact: true }).click();
+      await statisticsWidget.getByLabel('Statistic label', { exact: true }).fill('Students');
+      await statisticsWidget.getByLabel('Statistic value', { exact: true }).fill('125');
+      const numbersInEditor = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
+      const numberBlocks = numbersInEditor.rows.flatMap(row => row.columns.flatMap(column => column.blocks));
+      assert.equal(numberBlocks.find(block => block.type === 'core/progress-bar').attributes.value, 67);
+      assert.equal(numberBlocks.find(block => block.type === 'core/statistics').attributes.items[0].value, 125);
       await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
@@ -1603,6 +1632,8 @@ try {
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       const publishedWidgets = 'index.php?page=button-group';
+      assert.match((await request(publishedWidgets)).body, /<progress value="67" max="100">67%/);
+      assert.match((await request(publishedWidgets)).body, /<dt>Students<\/dt><dd>125<\/dd>/);
       const widgetsMarkup = (await request(publishedWidgets)).body;
       assert.match(widgetsMarkup, /widget-feature[\s\S]*?aria-hidden="true"[\s\S]*?<h3 class="widget-feature-heading"><a href="\/community" target="_blank" rel="noopener noreferrer">Community<\/a><\/h3>/);
       assert.match(widgetsMarkup, /widget-feature-icon-circle[\s\S]*?<svg[^>]*width="48"/);

@@ -352,6 +352,19 @@
           remember();
           sync();
         });
+      } else if (field.type === 'number') {
+        control = document.createElement('input');
+        control.type = 'number';
+        control.min = field.min;
+        control.max = field.max;
+        control.step = '1';
+        control.required = true;
+        control.value = attributes[key] ?? field.default;
+        control.addEventListener('input', () => {
+          attributes[key] = control.value === '' ? '' : Number(control.value);
+          remember(control);
+          sync();
+        });
       } else {
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
         if (['url', 'image-url', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';

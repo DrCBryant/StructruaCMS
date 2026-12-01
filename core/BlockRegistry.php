@@ -60,6 +60,7 @@ final class BlockRegistry
                 continue;
             }
             $valid = match ($field['type']) {
+                'number' => is_int($value) && $value >= $field['min'] && $value <= $field['max'],
                 'text', 'textarea' => is_string($value) && strlen($value) <= $field['maxLength']
                     && preg_match('//u', $value) === 1,
                 'url' => is_string($value) && self::validUrl($value),

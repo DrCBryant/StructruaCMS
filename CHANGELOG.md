@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add bounded integer widget fields and initial Progress Bar and Statistics widgets.
+
 - Add native Audio Player and File Download widgets for site-hosted files.
 
 - Record collection publication dates and add a Recent Posts widget with date ordering.

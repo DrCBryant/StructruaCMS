@@ -499,6 +499,35 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<div class="widget-icon widget-icon-align-' . $settings['alignment'] . '">' . $icon . '</div>';
     });
 
+    $registry->register('core/progress-bar', 'Progress Bar', 'Content', 1, [
+        'label' => ['type' => 'text', 'label' => 'Label', 'default' => 'Progress', 'maxLength' => 200],
+        'value' => ['type' => 'number', 'label' => 'Percentage', 'default' => 0, 'min' => 0, 'max' => 100],
+    ], static function (array $settings): string {
+        $label = trim($settings['label']) ?: 'Progress';
+        return '<div class="widget-progress"><label>' . escape($label) . ' <progress value="' . $settings['value']
+            . '" max="100">' . $settings['value'] . '%</progress></label> <span aria-hidden="true">'
+            . $settings['value'] . '%</span></div>';
+    });
+
+    $registry->register('core/statistics', 'Statistics', 'Content', 1, [
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'items' => ['type' => 'repeater', 'label' => 'Statistics', 'maxItems' => 20, 'default' => [], 'fields' => [
+            'label' => ['type' => 'text', 'label' => 'Statistic label', 'default' => '', 'maxLength' => 200],
+            'value' => ['type' => 'number', 'label' => 'Statistic value', 'default' => 0, 'min' => -1000000000, 'max' => 1000000000],
+            'suffix' => ['type' => 'text', 'label' => 'Value suffix (optional)', 'default' => '', 'maxLength' => 40],
+        ]],
+    ], static function (array $settings): string {
+        $items = '';
+        foreach ($settings['items'] as $item) {
+            if (trim($item['label']) === '') continue;
+            $items .= '<div><dt>' . escape($item['label']) . '</dt><dd>' . $item['value'] . escape($item['suffix']) . '</dd></div>';
+        }
+        if ($items === '') return '';
+        return '<section class="widget-statistics">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
+            . '<dl>' . $items . '</dl></section>';
+    });
+
     $registry->register('core/audio', 'Audio Player', 'Media', 1, [
         'source' => ['type' => 'site-path', 'label' => 'Audio file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'title' => ['type' => 'text', 'label' => 'Audio title', 'default' => '', 'maxLength' => 200],
