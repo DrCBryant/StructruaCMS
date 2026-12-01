@@ -344,6 +344,40 @@ try {
   assert.doesNotMatch((await request(projectUrl)).body, /private-draft/);
   assert.equal((await request(projectsAdmin, { action: 'restore-entry', id: projectId, version: '2', revision: '1' })).status, 303);
   assert.match((await request(projectPreview)).body, /1250\.50/);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'people', title: 'People' })).status, 303);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'bookings', title: 'Bookings' })).status, 303);
+  const peopleAdmin = collectionsAdmin + '&collection=people';
+  const bookingsAdmin = collectionsAdmin + '&collection=bookings';
+  const personId = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+  const bookingId = 'cccccccccccccccccccccccccccccccc';
+  assert.equal((await request(bookingsAdmin, { action: 'add-field', version: '1', fieldKey: 'person', fieldLabel: 'Person', fieldType: 'relationship', fieldTarget: 'missing' })).status, 422);
+  assert.equal((await request(bookingsAdmin, { action: 'add-field', version: '1', fieldKey: 'person', fieldLabel: 'Person', fieldType: 'relationship', fieldTarget: 'people' }, true)).status, 403);
+  assert.equal((await request(bookingsAdmin, { action: 'add-field', version: '1', fieldKey: 'person', fieldLabel: 'Person', fieldType: 'relationship', fieldTarget: 'people' })).status, 303);
+  assert.equal((await request(peopleAdmin, { action: 'add-field', version: '1', fieldKey: 'booking', fieldLabel: 'Booking', fieldType: 'relationship', fieldTarget: 'bookings' })).status, 422);
+  assert.equal((await request(peopleAdmin, { action: 'add-field', version: '1', fieldKey: 'self', fieldLabel: 'Self', fieldType: 'relationship', fieldTarget: 'people' })).status, 422);
+  assert.equal((await request(peopleAdmin, { action: 'save-entry', id: personId, version: '0', title: 'Private Person', body: 'Secret' })).status, 303);
+  const booking = { action: 'publish-entry', id: bookingId, version: '0', fieldVersion: '1', title: 'Booking', body: 'Appointment', 'fields[person]': personId };
+  assert.equal((await request(bookingsAdmin, { ...booking, 'fields[person]': 'dddddddddddddddddddddddddddddddd' })).status, 422);
+  assert.equal((await request(bookingsAdmin, booking)).status, 303);
+  const bookingUrl = 'index.php?collection=bookings&entry=' + bookingId;
+  const bookingPreview = 'index.php?route=collection-preview&collection=bookings&entry=' + bookingId;
+  assert.doesNotMatch((await request(bookingUrl)).body, /Private Person|Person<\/dt>/);
+  assert.doesNotMatch((await request('index.php?search=Private%20Person')).body, /Booking/);
+  assert.equal((await request(peopleAdmin, { action: 'publish-entry', id: personId, version: '1', title: 'Public Person', body: 'Published profile' })).status, 303);
+  assert.match((await request(bookingUrl)).body, /Person<\/dt><dd class="copy"><a href="[^"]*collection=people&amp;entry=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa">Public Person<\/a>/);
+  assert.match((await request('index.php?search=Public%20Person')).body, /Booking/);
+  assert.equal((await request(peopleAdmin, { action: 'save-entry', id: personId, version: '2', title: 'Unpublished rename', body: 'Secret' })).status, 303);
+  assert.doesNotMatch((await request(bookingUrl)).body, /Unpublished rename/);
+  assert.equal((await request(peopleAdmin, { action: 'delete-entry', id: personId, version: '3', confirm: 'yes' })).status, 422);
+  assert.equal((await request(peopleAdmin, { action: 'unpublish-entry', id: personId, version: '3' })).status, 303);
+  assert.doesNotMatch((await request(bookingUrl)).body, /Public Person|Unpublished rename/);
+  assert.equal((await request(peopleAdmin, { action: 'publish-entry', id: personId, version: '4', title: 'Public Person', body: 'Published profile' })).status, 303);
+  assert.equal((await request(bookingsAdmin, { ...booking, action: 'save-entry', version: '1', 'fields[person]': '' })).status, 303);
+  assert.doesNotMatch((await request(bookingPreview)).body, /Public Person/);
+  assert.equal((await request(peopleAdmin, { action: 'delete-entry', id: personId, version: '5', confirm: 'yes' })).status, 422);
+  assert.equal((await request(bookingsAdmin, { action: 'restore-entry', id: bookingId, version: '2', revision: '1' })).status, 303);
+  assert.match((await request(bookingPreview)).body, /Public Person/);
+
 
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'articles', title: 'Articles' })).status, 303);
   const articlesAdmin = collectionsAdmin + '&collection=articles';
@@ -1469,6 +1503,13 @@ try {
       await projectForm.getByRole('button', { name: 'Save draft' }).click();
       assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
       assert.doesNotMatch((await request(projectUrl)).body, /1450\.75/);
+      await editorPage.goto(new URL(bookingsAdmin, base).href);
+      const bookingForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + bookingId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
+      assert.equal(await bookingForm.getByLabel('Person', { exact: true }).inputValue(), personId);
+      await bookingForm.getByLabel('Person', { exact: true }).selectOption('');
+      await bookingForm.getByRole('button', { name: 'Save draft' }).click();
+      assert.doesNotMatch((await request(bookingPreview)).body, /Public Person/);
+      assert.match((await request(bookingUrl)).body, /Public Person/);
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -1984,6 +2025,7 @@ try {
   assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);
   assert.match((await request(projectUrl)).body, /<time datetime="2028-02-29">2028-02-29<\/time>/);
   assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
+  assert.match((await request(bookingUrl)).body, /Public Person/);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

@@ -106,7 +106,7 @@ if ($route === 'collection-preview') {
         exit('Entry not found.');
     }
     header('Cache-Control: no-store');
-    render('collection', compact('site', 'collection', 'entry', 'slug') + ['preview' => true]);
+    render('collection', compact('site', 'collection', 'entry', 'slug', 'collections') + ['preview' => true]);
     return;
 }
 

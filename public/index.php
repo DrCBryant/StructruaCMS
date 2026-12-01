@@ -100,7 +100,7 @@ try {
             http_response_code(404);
             exit('Category not found.');
         }
-        render('collection', compact('site', 'collection', 'entry', 'slug', 'category'));
+        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections'));
         return;
     }
 
@@ -142,8 +142,14 @@ try {
             foreach ($collections as $slug => $collection) {
                 foreach ($collection['entries'] as $id => $entry) {
                     $published = $entry['published'];
+                    $fieldText = [];
+                    foreach ($published['fields'] ?? [] as $key => $value) {
+                        $definition = $collection['fields'][$key];
+                        $fieldText[] = $definition['type'] === 'relationship'
+                            ? ($collections[$definition['target']]['entries'][$value]['published']['title'] ?? '') : $value;
+                    }
                     if ($published !== null && stripos($published['title'] . "\n" . $published['body']
-                        . "\n" . implode("\n", $published['fields'] ?? []), $query) !== false) {
+                        . "\n" . implode("\n", $fieldText), $query) !== false) {
                         $results[] = ['title' => $published['title'], 'url' => url(['collection' => $slug, 'entry' => $id])];
                     }
                 }

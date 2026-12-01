@@ -6,8 +6,14 @@ function escape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function collectionFieldHtml(string $type, string $value): string
+function collectionFieldHtml(string $type, string $value, array $definition = [], array $collections = []): string
 {
+    if ($type === 'relationship') {
+        $target = $definition['target'];
+        $related = $collections[$target]['entries'][$value]['published'] ?? null;
+        return $related === null ? '' : '<a href="' . escape(url(['collection' => $target, 'entry' => $value]))
+            . '">' . escape($related['title']) . '</a>';
+    }
     $escaped = escape($value);
     return match ($type) {
         'url' => '<a href="' . $escaped . '">' . $escaped . '</a>',

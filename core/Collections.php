@@ -24,6 +24,21 @@ final class Collections
         return $date !== false && $date->format('Y-m-d') === $value;
     }
 
+    private static function validateRelationshipGraph(array $collections): void
+    {
+        $state = [];
+        $visit = static function (string $slug) use (&$visit, &$state, $collections): void {
+            if (($state[$slug] ?? 0) === 1) throw new DomainException('Relationship collections cannot form a cycle.');
+            if (($state[$slug] ?? 0) === 2) return;
+            $state[$slug] = 1;
+            foreach ($collections[$slug]['fields'] ?? [] as $field) {
+                if ($field['type'] === 'relationship') $visit($field['target']);
+            }
+            $state[$slug] = 2;
+        };
+        foreach (array_keys($collections) as $slug) $visit((string) $slug);
+    }
+
     public static function validate(mixed $collections): void
     {
         if (!is_array($collections) || count($collections) > 100) {
@@ -45,8 +60,12 @@ final class Collections
                     || !is_array($field) || !is_string($field['label'] ?? null)
                     || trim($field['label']) === '' || strlen($field['label']) > 200
                     || preg_match('//u', $field['label']) !== 1
-                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url'], true)) {
+                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'relationship'], true)) {
                     throw new DomainException('Invalid collection field.');
+                }
+                if ($field['type'] === 'relationship' && (!is_string($field['target'] ?? null)
+                    || !isset($collections[$field['target']]) || !is_array($collections[$field['target']]))) {
+                    throw new DomainException('Relationship target collection is unavailable.');
                 }
             }
             $categories = $collection['categories'] ?? [];
@@ -99,13 +118,22 @@ final class Collections
                     $values = $snapshot['fields'] ?? [];
                     if (!is_array($values) || count($values) > count($fields)) throw new DomainException('Invalid collection field values.');
                     foreach ($values as $key => $value) {
-                        if (!is_string($key) || !isset($fields[$key]) || !is_string($value)
-                            || !self::validFieldValue($fields[$key]['type'], $value)) {
+                        if (!is_string($key) || !isset($fields[$key]) || !is_string($value)) {
+                            throw new DomainException('Invalid collection field value.');
+                        }
+                        $definition = $fields[$key];
+                        if ($definition['type'] === 'relationship') {
+                            if ($value !== '' && (!preg_match('/\A[a-f0-9]{32}\z/', $value)
+                                || !isset($collections[$definition['target']]['entries'][$value]))) {
+                                throw new DomainException('A relationship references an unavailable entry.');
+                            }
+                        } elseif (!self::validFieldValue($definition['type'], $value)) {
                             throw new DomainException('Invalid collection field value.');
                         }
                     }
                 }
             }
         }
+        self::validateRelationshipGraph($collections);
     }
 }

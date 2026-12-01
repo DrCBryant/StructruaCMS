@@ -32,6 +32,9 @@ if ($post) {
                 if (!preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key)) throw new DomainException('Enter a valid field key.');
                 if (isset($collections[$slug]['fields'][$key])) throw new DomainException('Field key already exists.');
                 $collections[$slug]['fields'][$key] = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => field($_POST, 'fieldType')];
+                if (field($_POST, 'fieldType') === 'relationship') {
+                    $collections[$slug]['fields'][$key]['target'] = field($_POST, 'fieldTarget');
+                }
                 ++$collections[$slug]['version'];
             } elseif ($action === 'add-category' && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {

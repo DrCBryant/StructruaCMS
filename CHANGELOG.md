@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add single-entry collection relationships with draft privacy and reference-aware deletion.
+
 - Add validated number, date and link field types to collection entries.
 
 - Add managed PCM WAV uploads, playback, reference protection and backup support.
