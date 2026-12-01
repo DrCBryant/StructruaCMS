@@ -55,7 +55,7 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts', 'users'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts', 'users', 'account'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }

@@ -2,6 +2,7 @@
 <header class="bar">
 <strong><?= escape($site['title']) ?></strong>
 <a href="<?= escape(url()) ?>">View site</a>
+<a href="<?= escape(url(['route' => 'account'])) ?>">Account</a>
 <?php if ($actor['role'] === 'administrator'): ?>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>

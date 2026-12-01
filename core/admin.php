@@ -14,15 +14,8 @@ if ($actor === null) {
         $name = strtolower(trim(field($_POST, 'username')));
         $password = field($_POST, 'password');
         $identity = $store->locked(function () use ($store, $name, $password) {
-            $now = time();
-            $attempt = $store->read('login');
-            if (($attempt['until'] ?? 0) <= $now) $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
-            if ($attempt['count'] >= 10) return null;
             $current = $store->read('site');
-            $identity = Users::authenticate($current, $name, $password);
-            $attempt['count'] = $identity === null ? $attempt['count'] + 1 : 0;
-            $store->write('login', $attempt);
-            return $identity;
+            return Users::authenticateLimited($store, $current, $name, $password);
         }, true);
         if ($identity !== null) {
             session_regenerate_id(true);
@@ -52,6 +45,11 @@ if ($post && $action === 'logout' && $route === 'admin') {
     $_SESSION = [];
     session_destroy();
     go(['route' => 'admin']);
+}
+
+if ($route === 'account') {
+    require __DIR__ . '/account-admin.php';
+    return;
 }
 
 if ($route === 'users') {

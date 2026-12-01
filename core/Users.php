@@ -43,6 +43,19 @@ final class Users
         return ['kind' => 'user', 'name' => $name, 'id' => $account['id'], 'version' => $account['authVersion'], 'epoch' => $epoch];
     }
 
+    // Called while holding the exclusive storage lock.
+    public static function authenticateLimited(Store $store, array $site, string $name, string $password): ?array
+    {
+        $now = time();
+        $attempt = $store->read('login');
+        if (($attempt['until'] ?? 0) <= $now) $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
+        if ($attempt['count'] >= 10) return null;
+        $identity = self::authenticate($site, $name, $password);
+        $attempt['count'] = $identity === null ? $attempt['count'] + 1 : 0;
+        $store->write('login', $attempt);
+        return $identity;
+    }
+
     public static function actor(array $site, mixed $identity): ?array
     {
         self::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
@@ -64,6 +77,7 @@ final class Users
     public static function permitted(array $actor, string $route, bool $post, string $action): bool
     {
         if ($actor['role'] === 'administrator') return true;
+        if ($route === 'account') return !$post || $action === 'change-password';
         if ($route === 'admin' && $post && $action === 'logout') return true;
         if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);
         if ($actor['role'] === 'author') {

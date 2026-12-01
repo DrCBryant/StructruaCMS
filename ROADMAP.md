@@ -1,6 +1,6 @@
 # Roadmap
 
-Initial editor, author and viewer accounts supplement the original administrator. Authors can create and edit owned page drafts; editors and the administrator assign ownership and publish. Author access to collections and media, custom permissions, additional administrators and account self-service remain pending.
+Initial editor, author and viewer accounts supplement the original administrator. Authors can create and edit owned page drafts; editors and the administrator assign ownership and publish. All roles can change their own passwords with current-password verification. Author access to collections and media, custom permissions, additional administrators and account recovery remain pending.
 
 
 Initial reusable layouts can be saved from page drafts, applied in the builder, deleted and backed up. Library editing, categories and import/export remain pending.
