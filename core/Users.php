@@ -84,7 +84,7 @@ final class Users
             return in_array($route, ['admin', 'preview'], true)
                 && (!$post || ($route === 'admin' && in_array($action, ['save', 'save-layout', 'validate-layout', 'logout'], true)));
         }
-        if ($actor['role'] !== 'editor' || !in_array($route, ['admin', 'preview', 'media', 'layouts', 'collections', 'collection-preview'], true)) return false;
+        if ($actor['role'] !== 'editor' || !in_array($route, ['admin', 'preview', 'media', 'layouts', 'global-blocks', 'collections', 'collection-preview'], true)) return false;
         return !($route === 'admin' && $post && in_array($action, ['set-homepage', 'set-404', 'clear-404'], true));
     }
 }

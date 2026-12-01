@@ -9,7 +9,15 @@ final class ContactForms
         $page = $store->read('pages/' . $pageId);
         if ($page === null || $page['published'] === null) return null;
         foreach (Layout::blocks($page['published']['layout']) as $block) {
-            if ($block['id'] === $widgetId && $block['type'] === 'core/contact-form') {
+            if ($block['id'] !== $widgetId) continue;
+            if ($block['type'] === 'core/global-block') {
+                $site = $store->read('site');
+                GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);
+                $reference = $block['attributes']['reference'] ?? '';
+                if (!is_string($reference)) return null;
+                $block = $site['globalBlocks'][$reference]['block'] ?? null;
+            }
+            if (is_array($block) && $block['type'] === 'core/contact-form') {
                 return blockRegistry()->attributes($block);
             }
         }

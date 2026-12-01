@@ -180,6 +180,9 @@ final class Pages
                 default:
                     throw new DomainException('Unknown page operation.');
             }
+            if ($this->actor['role'] === 'author' && in_array($action, ['save', 'save-layout'], true)) {
+                GlobalBlocks::restrictAuthor($previous['layout'] ?? ['rows' => []], $page['draft']['layout']);
+            }
             if (in_array($action, ['save', 'publish', 'save-layout'], true)) {
                 foreach (Media::references($page['draft']) as $mediaId) {
                     if ($this->store->read('media/' . $mediaId) === null) {

@@ -1131,6 +1131,100 @@ try {
   assert.doesNotMatch(mapMarkup, /<iframe/);
   const noMapResponse = await fetch(new URL('index.php?page=builder', base));
   assert.match(noMapResponse.headers.get('content-security-policy'), /frame-src 'none'/);
+  const globalRoute = 'index.php?route=global-blocks';
+  assert.equal((await authorClient(globalRoute)).status, 403);
+  assert.equal((await viewerClient(globalRoute)).status, 403);
+  assert.equal((await authorClient(globalRoute, { action: 'create', version: '0', title: 'Forbidden', source: '' })).status, 403);
+  const globalSourceLayout = JSON.stringify({ rows: [{ id: 'global-row', columns: [{ id: 'global-col', width: 100, blocks: [
+    { id: 'shared-heading', type: 'core/heading', version: 1, attributes: { text: 'Shared original', level: 3 } },
+    { id: 'shared-contact', type: 'core/contact-form', version: 1, attributes: { heading: 'Shared contact', button: 'Contact shared team' } },
+    { id: 'shared-tabs', type: 'core/tabs', version: 1, attributes: { label: 'Shared tabs', panels: [{ heading: 'First', content: 'First panel' }, { heading: 'Second', content: 'Second panel' }] } },
+  ] }] }] });
+  const globalSourceForm = { action: 'save', version: '0', title: 'Global source', slug: 'global-source', layout: globalSourceLayout };
+  const globalSourcePage = await request(admin, globalSourceForm);
+  assert.equal(globalSourcePage.status, 303);
+  const globalSourceId = new URL(globalSourcePage.location, base).searchParams.get('id');
+  const globalVersion = async () => (await request(globalRoute)).body.match(/name="version" value="(\d+)"/)[1];
+  const createGlobal = { action: 'create', version: '0', title: 'Shared heading', source: globalSourceId + ':1:shared-heading' };
+  assert.equal((await request(globalRoute, { ...createGlobal, csrf: 'bad' })).status, 403);
+  assert.equal((await request(globalRoute, { ...createGlobal, source: globalSourceId + ':0:shared-heading' })).status, 422);
+  assert.equal((await request(globalRoute, createGlobal)).status, 303);
+  assert.equal((await request(globalRoute, createGlobal)).status, 422);
+  const globalId = (await request(globalRoute)).body.match(/<h2>Shared heading<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(globalId);
+  const sharedLayout = JSON.stringify({ rows: [{ id: 'shared-row', columns: [{ id: 'shared-col', width: 100, blocks: [
+    { id: 'global-instance', type: 'core/global-block', version: 1, attributes: { reference: globalId } },
+  ] }] }] });
+  assert.equal((await authorClient(admin, { action: 'save', version: '0', title: 'Forbidden shared', slug: 'forbidden-shared', layout: sharedLayout })).status, 403);
+  assert.doesNotMatch((await authorClient(admin)).body, /Shared heading/);
+  const sharedHost = await request(admin, { action: 'publish', version: '0', title: 'Shared host one', slug: 'shared-one', layout: sharedLayout });
+  assert.equal(sharedHost.status, 303);
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Shared host two', slug: 'shared-two', layout: sharedLayout })).status, 303);
+  assert.match((await request('index.php?page=shared-one')).body, /Shared original/);
+  assert.match((await request('index.php?page=shared-two')).body, /Shared original/);
+  assert.equal((await request(globalRoute, { action: 'delete', id: globalId, version: await globalVersion(), confirm: 'yes' })).status, 422);
+  assert.equal((await request(globalRoute, { action: 'update', id: globalId, version: await globalVersion(), title: 'Shared heading', source: new URL(sharedHost.location, base).searchParams.get('id') + ':1:global-instance' })).status, 422);
+  const updatedSource = globalSourceLayout.replace('Shared original', 'Shared updated');
+  assert.equal((await request(globalSourcePage.location, { ...globalSourceForm, version: '1', layout: updatedSource })).status, 303);
+  assert.equal((await request(globalRoute, { action: 'update', id: globalId, version: await globalVersion(), title: 'Shared heading', source: globalSourceId + ':2:shared-heading' })).status, 303);
+  assert.match((await request('index.php?page=shared-one')).body, /Shared updated/);
+  assert.match((await request('index.php?page=shared-two')).body, /Shared updated/);
+  assert.match((await request('index.php?search=Shared%20updated')).body, /Shared host one/);
+  assert.equal((await request(globalRoute, { action: 'create', version: await globalVersion(), title: 'Revision-only block', source: globalSourceId + ':2:shared-heading' })).status, 303);
+  const revisionGlobalId = (await request(globalRoute)).body.match(/<h2>Revision-only block<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(revisionGlobalId);
+  const revisionLayout = sharedLayout.replace(globalId, revisionGlobalId);
+  const revisionHost = await request(admin, { action: 'save', version: '0', title: 'Revision-only host', slug: 'revision-global', layout: revisionLayout });
+  assert.equal(revisionHost.status, 303);
+  assert.equal((await request(revisionHost.location, { action: 'save', version: '1', title: 'Revision-only host', slug: 'revision-global', layout: '{"rows":[]}' })).status, 303);
+  assert.equal((await request(globalRoute, { action: 'delete', id: revisionGlobalId, version: await globalVersion(), confirm: 'yes' })).status, 422);
+  assert.equal((await request(revisionHost.location, { action: 'delete', version: '2', confirm: 'yes' })).status, 303);
+  assert.equal((await request(globalRoute, { action: 'delete', id: revisionGlobalId, version: await globalVersion(), confirm: 'yes' })).status, 303);
+
+  assert.equal((await request(globalRoute, { action: 'create', version: await globalVersion(), title: 'Shared contact', source: globalSourceId + ':2:shared-contact' })).status, 303);
+  const globalContactId = (await request(globalRoute)).body.match(/<h2>Shared contact<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(globalContactId);
+  const sharedContactLayout = sharedLayout.replace(globalId, globalContactId).replace('global-instance', 'shared-form-instance');
+  const sharedContactHost = await request(admin, { action: 'publish', version: '0', title: 'Shared contact page', slug: 'shared-contact-page', layout: sharedContactLayout });
+  assert.equal(sharedContactHost.status, 303);
+  const sharedContactPageId = new URL(sharedContactHost.location, base).searchParams.get('id');
+  assert.match((await request('index.php?page=shared-contact-page')).body, /Contact shared team/);
+  const sharedContactRoute = 'index.php?route=contact-form&page=' + sharedContactPageId + '&widget=shared-form-instance';
+  const globalVisitor = separateClient();
+  const contactGet = await globalVisitor(sharedContactRoute);
+  assert.equal(contactGet.status, 200);
+  const globalNonce = contactGet.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const globalSubmit = await globalVisitor(sharedContactRoute, { nonce: globalNonce, name: 'Global visitor', email: 'global@example.test', message: 'Global form works' });
+  assert.equal(globalSubmit.status, 200);
+  assert.match(globalSubmit.body, /Your message was received/);
+  assert.equal((await request(globalRoute, { action: 'create', version: await globalVersion(), title: 'Shared tabs', source: globalSourceId + ':2:shared-tabs' })).status, 303);
+  const globalTabsId = (await request(globalRoute)).body.match(/<h2>Shared tabs<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(globalTabsId);
+  const twiceLayout = JSON.stringify({ rows: [{ id: 'twice-row', columns: [{ id: 'twice-col', width: 100, blocks: [
+    { id: 'global-tabs-one', type: 'core/global-block', version: 1, attributes: { reference: globalTabsId } },
+    { id: 'global-tabs-two', type: 'core/global-block', version: 1, attributes: { reference: globalTabsId } },
+  ] }] }] });
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Shared tabs page', slug: 'shared-tabs-page', layout: twiceLayout })).status, 303);
+  const twiceBody = (await request('index.php?page=shared-tabs-page')).body;
+  assert.match(twiceBody, /widget-tabs-global-tabs-one-0-tab/);
+  assert.match(twiceBody, /widget-tabs-global-tabs-two-0-tab/);
+  assert.equal((twiceBody.match(/src="\.\/assets\/widget-tabs\.js"/g) ?? []).length, 1);
+  const beforeGlobalImage = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const globalImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeGlobalImage.has(id));
+  assert.ok(globalImageId);
+  const imageSourceLayout = JSON.stringify({ rows: [{ id: 'image-row', columns: [{ id: 'image-col', width: 100, blocks: [
+    { id: 'shared-image', type: 'core/image', version: 1, attributes: { source: '?media=' + globalImageId } },
+  ] }] }] });
+  const imageSource = await request(admin, { action: 'save', version: '0', title: 'Shared image source', slug: 'shared-image-source', layout: imageSourceLayout });
+  assert.equal(imageSource.status, 303);
+  const imageSourceId = new URL(imageSource.location, base).searchParams.get('id');
+  assert.equal((await request(globalRoute, { action: 'create', version: await globalVersion(), title: 'Shared image', source: imageSourceId + ':1:shared-image' })).status, 303);
+  assert.equal((await request(imageSource.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: globalImageId, confirm: 'yes' })).status, 422);
+  assert.match((await request(mediaRoute)).body, /In use by a global block/);
+
+
   const contactLayout = JSON.stringify({ rows: [{ id: 'contact-row', columns: [{ id: 'contact-column', width: 100, blocks: [
     { id: 'contact-widget', type: 'core/contact-form', version: 1, attributes: { heading: 'Talk to us', button: 'Contact our team' } },
   ] }] }] });
@@ -1536,6 +1630,7 @@ try {
       await createUser.getByLabel('Role').selectOption('viewer');
       await createUser.getByLabel('Password', { exact: true }).fill('browser-user-password-long');
       await createUser.getByRole('button', { name: 'Create account' }).click();
+      await editorPage.getByRole('heading', { name: 'browseruser', exact: true }).waitFor();
       assert.equal(await editorPage.getByRole('heading', { name: 'browseruser', exact: true }).isVisible(), true);
       const accountVersion = (await request(usersRoute)).body.match(/name="version" value="(\d+)"/)[1];
       assert.equal((await request(usersRoute, { action: 'delete', version: accountVersion, username: 'browseruser', confirm: 'yes' })).status, 303);
@@ -1626,6 +1721,20 @@ try {
       await editorPage.getByRole('navigation', { name: 'Collection archive pages' }).getByRole('link', { name: 'Next' }).click();
       assert.match(editorPage.url(), /category=odd&p=2/);
       assert.match(await editorPage.locator('main').innerText(), /Archive story 5/);
+      await editorPage.goto(new URL(globalRoute, base).href);
+      const globalCreateForm = editorPage.locator('form').filter({ has: editorPage.getByRole('button', { name: 'Create global block' }) });
+      await globalCreateForm.getByLabel('Name', { exact: true }).fill('Browser global');
+      const globalSourceOptions = await globalCreateForm.getByLabel('Source widget').locator('option').evaluateAll(options => options.map(option => option.value));
+      const currentGlobalSource = globalSourceOptions.find(value => value.startsWith(globalSourceId + ':') && value.endsWith(':shared-heading'));
+      assert.ok(currentGlobalSource);
+      await globalCreateForm.getByLabel('Source widget').selectOption(currentGlobalSource);
+      await globalCreateForm.getByRole('button', { name: 'Create global block' }).click();
+      await editorPage.getByRole('heading', { name: 'Browser global', exact: true }).waitFor();
+      assert.match(await editorPage.locator('main').innerText(), /Browser global/);
+      await editorPage.goto(new URL('index.php?page=shared-tabs-page', base).href);
+      await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').click();
+      assert.equal(await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').getAttribute('aria-selected'), 'true');
+      assert.equal(await editorPage.locator('#widget-tabs-global-tabs-two-0-tab').getAttribute('aria-selected'), 'true');
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -1880,6 +1989,11 @@ try {
       const audioWidget = editorPage.getByRole('group', { name: 'Audio Player', exact: true });
       await audioWidget.getByLabel('Choose from Media').selectOption('?media=' + audioId);
       assert.equal(await audioWidget.getByLabel('Audio file path (starting with / or ./)').inputValue(), '?media=' + audioId);
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/global-block');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const globalWidget = editorPage.getByRole('group', { name: 'Global Block', exact: true });
+      await globalWidget.getByLabel('Global block', { exact: true }).selectOption(globalId);
+      assert.equal(await globalWidget.getByLabel('Global block', { exact: true }).locator('option:checked').textContent(), 'Shared heading');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/file-download');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const downloadWidget = editorPage.getByRole('group', { name: 'File Download', exact: true });
@@ -2145,6 +2259,9 @@ try {
   assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
   assert.match((await request(projectUrl)).body, /<strong>Budget<\/strong> <span class="copy">1250\.50<\/span>/);
   assert.match((await request(archiveUrl + '&category=odd&p=2')).body, /Archive story 5/);
+  assert.match((await request('index.php?page=shared-one')).body, /Shared updated/);
+  assert.match((await request(sharedContactRoute)).body, /Shared contact/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: globalImageId, confirm: 'yes' })).status, 422);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

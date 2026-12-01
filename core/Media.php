@@ -205,6 +205,10 @@ final class Media
             if (isset(ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? [])[$id])) {
                 throw new DomainException('This media item is referenced by a reusable layout.');
             }
+            GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);
+            if (isset(GlobalBlocks::mediaUsage($site['globalBlocks'] ?? [])[$id])) {
+                throw new DomainException('This media item is referenced by a global block.');
+            }
             if (isset(self::collectionUsage($store->collections($site))[$id])) {
                 throw new DomainException('This media item is referenced by a collection entry or its revision history.');
             }

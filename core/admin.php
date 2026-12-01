@@ -62,6 +62,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'global-blocks') {
+    require __DIR__ . '/global-blocks-admin.php';
+    return;
+}
+
 if ($route === 'layouts') {
     require __DIR__ . '/layouts-admin.php';
     return;

@@ -122,6 +122,23 @@ function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array 
     $registry = new BlockRegistry();
     registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext);
     Plugins::register($registry, $site);
+    $globals = $site['globalBlocks'] ?? [];
+    GlobalBlocks::validate($globals, $site['globalBlocksVersion'] ?? 0);
+    $labels = ['' => 'Choose a global block'];
+    foreach ($globals as $id => $item) $labels[$id] = $item['title'];
+    $registry->register('core/global-block', 'Global Block', 'Reusable', 1, [
+        'reference' => ['type' => 'select', 'label' => 'Global block', 'default' => '',
+            'options' => array_keys($labels), 'optionLabels' => $labels],
+    ], static function (array $settings, ?string $hostId) use ($registry, $globals): string {
+        $item = $globals[$settings['reference']] ?? null;
+        if ($item === null) return '';
+        $block = $item['block'];
+        $block['id'] = $hostId ?? 'global-widget';
+        return $registry->render($block) ?? '';
+    }, static function (array $settings) use ($registry, $globals): array {
+        $item = $globals[$settings['reference']] ?? null;
+        return $item === null ? [] : $registry->scripts($item['block']);
+    });
     return $registry;
 }
 

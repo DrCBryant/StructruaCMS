@@ -27,6 +27,7 @@ final class Backup
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
+        GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);
         Users::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
         foreach ($collections as $collection) {
             if (isset($collection['entryLayout']) && !isset($site['reusableLayouts'][$collection['entryLayout']])) {
@@ -55,6 +56,12 @@ final class Backup
             }
         }
         $publishedPaths = self::validateSiteAndPages($site, $pages);
+        foreach (GlobalBlocks::mediaUsage($site['globalBlocks'] ?? []) as $id => $_) {
+            if (!isset($media[$id])) throw new DomainException('A global block references missing media.');
+        }
+        foreach (GlobalBlocks::usage($pages, $site['reusableLayouts'] ?? []) as $id => $_) {
+            if (!isset($site['globalBlocks'][$id])) throw new DomainException('A global block reference is missing.');
+        }
         foreach ($pages as $page) {
             foreach ([$page['draft'], $page['published'], ...array_values($page['revisions'])] as $snapshot) {
                 if ($snapshot !== null) {

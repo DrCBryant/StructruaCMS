@@ -345,7 +345,8 @@
       }
       let control;
       if (field.type === 'select') {
-        control = select(field.options.map(value => [value, value]));
+        control = select(field.options.map(value => [value, field.optionLabels?.[value] ?? value]));
+        if (field.optionLabels) control.setAttribute('aria-label', field.label);
         control.value = attributes[key] ?? field.default;
         control.addEventListener('change', () => {
           attributes[key] = field.options[control.selectedIndex];

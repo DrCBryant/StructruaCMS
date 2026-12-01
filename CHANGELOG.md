@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add centrally managed global widgets with live page references, access checks and backup protection.
+
 - Paginate collection and category archives with configurable page size.
 
 - Add collection entry templates with title, content and typed field bindings.

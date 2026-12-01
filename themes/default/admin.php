@@ -9,6 +9,7 @@
 <a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
 <a href="<?= escape(url(['route' => 'users'])) ?>">Users</a>
 <?php endif; ?>
+<?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?><a href="<?= escape(url(['route' => 'global-blocks'])) ?>">Global blocks</a><?php endif; ?>
 <?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'design'])) ?>">Design</a><?php endif; ?>
 <?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a><?php endif; ?>
@@ -111,6 +112,7 @@ $showTree();
 <?php
 $layoutJson = json_encode($editing['layout'] ?? ['rows' => []], JSON_THROW_ON_ERROR);
 $widgetDefinitions = blockRegistry($site)->settings();
+if ($actor['role'] === 'author') unset($widgetDefinitions['core/global-block']);
 foreach ($site['disabledWidgets'] ?? [] as $type) {
     if (isset($widgetDefinitions[$type])) {
         $widgetDefinitions[$type]['disabled'] = true;

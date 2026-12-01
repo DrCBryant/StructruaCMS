@@ -1,5 +1,7 @@
 # Status
 
+Editors can create and update global blocks from saved page widgets, then place references in page layouts. Updates propagate to published instances; referenced blocks and their media are protected from deletion, and backups validate references. Global blocks cannot contain another global block. Authors cannot add or retarget global references. Block presets, nested globals, categories, conversion and import/export remain pending.
+
 Public collection and category archives paginate published entries, with an editor-configurable page size from 1 to 50. Category navigation retains its filter; draft entries do not affect counts or pages. Widget pagination and scalable indexed queries remain pending.
 
 Editors can assign a saved reusable layout as a collection entry template. Entry Title, Post Content and Entry Field widgets bind to the displayed published entry or saved draft preview; the default entry layout remains available. Assigned layouts cannot be deleted. Visual template authoring, template revisions and richer bindings remain pending.
