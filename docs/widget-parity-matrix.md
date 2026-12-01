@@ -37,7 +37,7 @@ The middle columns describe the required functional scope and intended Structura
 | Author Box | Entry author binding, avatar, biography, role, website, profiles, alignment and design | Author profiles and collection context |
 | Taxonomy | Collection-local category links and optional published-entry counts and empty categories are implemented. Hierarchical terms, descriptions, display formats and styling remain pending | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
-| Post Content (Page Builder) | Render current collection entry content inside a template | Collection context and rendering |
+| Post Content (Page Builder) | Current collection entry body renders in an assigned reusable-layout template. Rich content and expanded controls remain pending | Collection context and rendering |
 | Post Loop (Page Builder) | Query collection entries and render configurable templates | Collection queries and templates |
 
 The widget dashboard supports persistent favorites, and the layout inserter can filter to favorite widgets. Global widget-specific defaults and dependency reporting remain pending.

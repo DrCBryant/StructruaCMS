@@ -28,6 +28,11 @@ final class Backup
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
         Users::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
+        foreach ($collections as $collection) {
+            if (isset($collection['entryLayout']) && !isset($site['reusableLayouts'][$collection['entryLayout']])) {
+                throw new DomainException('A collection entry template is missing from the backup.');
+            }
+        }
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {

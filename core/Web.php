@@ -99,15 +99,28 @@ function render(string $template, array $data): void
             return $assets;
         });
     }
+    if ($template === 'collection' && ($data['entry'] ?? null) !== null && isset($data['collection']['entryLayout'])) {
+        $id = $data['collection']['entryLayout'];
+        $saved = $data['site']['reusableLayouts'][$id] ?? null;
+        if ($saved === null) throw new RuntimeException('Collection entry template unavailable.');
+        $store = $data['store'];
+        $context = ['entry' => $data['entry'], 'collection' => $data['collection'],
+            'collections' => $data['collections'], 'media' => $data['media']];
+        $registry = blockRegistry($data['site'], static fn (string $mediaId): ?array =>
+            $store->locked(fn () => $store->read('media/' . $mediaId)), $data['collections'], null, $context);
+        $layout = Layout::render($saved['layout'], $registry, $data['preview'] ?? false);
+        $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
+        securityPolicy($styleNonce, false, false, in_array('./assets/widget-map.js', $layout['scripts'], true));
+    }
     $publicTheme = in_array($template, ['page', 'collection', 'search', 'contact-form'], true);
     extract($data, EXTR_SKIP);
     require Themes::template($data['site'] ?? [], $template);
 }
 
-function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null): BlockRegistry
+function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null): BlockRegistry
 {
     $registry = new BlockRegistry();
-    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId);
+    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext);
     Plugins::register($registry, $site);
     return $registry;
 }

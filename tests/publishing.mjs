@@ -922,6 +922,46 @@ try {
   const savedLibrary = await request(layoutsRoute);
   const libraryId = savedLibrary.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.deepEqual(JSON.parse((await request(layoutsRoute + '&load=' + libraryId)).body).layout, built);
+  const entryTemplateLayout = JSON.stringify({ rows: [{ id: 'template-row', columns: [{ id: 'template-col', width: 100, blocks: [
+    { id: 'entry-title', type: 'core/entry-title', version: 1, attributes: {} },
+    { id: 'entry-body', type: 'core/post-content', version: 1, attributes: {} },
+    { id: 'entry-budget', type: 'core/entry-field', version: 1, attributes: { key: 'budget' } },
+    { id: 'entry-due', type: 'core/entry-field', version: 1, attributes: { key: 'due', showLabel: 'no' } },
+    { id: 'entry-link', type: 'core/entry-field', version: 1, attributes: { key: 'website' } },
+    { id: 'entry-photo', type: 'core/entry-field', version: 1, attributes: { key: 'photo' } },
+    { id: 'entry-person', type: 'core/entry-field', version: 1, attributes: { key: 'person' } },
+  ] }] }] });
+  const templateSource = await request(admin, { action: 'save', version: '0', title: 'Entry template source', slug: 'entry-template-source', layout: entryTemplateLayout });
+  assert.equal(templateSource.status, 303);
+  const templateSourceId = new URL(templateSource.location, base).searchParams.get('id');
+  assert.equal((await request(layoutsRoute, { action: 'save', page: templateSourceId, pageVersion: '1', libraryVersion: await libraryVersion(), title: 'Project entry template' })).status, 303);
+  const templateId = (await request(layoutsRoute)).body.match(/<h2>Project entry template<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(templateId);
+  const projectVersion = (await request(projectsAdmin)).body.match(/name="version" value="(\d+)"/)[1];
+  const assignTemplate = { action: 'set-entry-layout', version: projectVersion, libraryVersion: await libraryVersion(), layoutId: templateId };
+  assert.equal((await request(projectsAdmin, assignTemplate, true)).status, 403);
+  assert.equal((await request(projectsAdmin, { ...assignTemplate, layoutId: '00000000000000000000000000000000' })).status, 422);
+  assert.equal((await request(projectsAdmin, { ...assignTemplate, libraryVersion: '0' })).status, 422);
+  assert.equal((await request(projectsAdmin, assignTemplate)).status, 303);
+  assert.equal((await request(projectsAdmin, assignTemplate)).status, 422);
+  assert.equal((await request(layoutsRoute, { action: 'delete', id: templateId, libraryVersion: await libraryVersion(), confirm: 'yes' })).status, 422);
+  const templatedProject = await fetch(new URL(projectUrl, base));
+  assert.match(templatedProject.headers.get('content-security-policy'), /style-src 'self' 'nonce-/);
+  const templatedBody = await templatedProject.text();
+  assert.match(templatedBody, /<h1>Renovation<\/h1>/);
+  assert.match(templatedBody, /<div class="copy">Project<\/div>/);
+  assert.match(templatedBody, /<strong>Budget<\/strong> <span class="copy">1250\.50<\/span>/);
+  assert.match(templatedBody, /<time datetime="2028-02-29">2028-02-29<\/time>/);
+  assert.match(templatedBody, /href="https:\/\/example\.test\/info\?a=1&amp;b=2"/);
+  assert.doesNotMatch(templatedBody, /<strong>Due date<\/strong>/);
+  assert.match((await request(projectPreview)).body, /1250\.50/);
+  for (const collectionAdmin of [galleryAdmin, bookingsAdmin]) {
+    const version = (await request(collectionAdmin)).body.match(/name="version" value="(\d+)"/)[1];
+    assert.equal((await request(collectionAdmin, { action: 'set-entry-layout', version, libraryVersion: await libraryVersion(), layoutId: templateId })).status, 303);
+  }
+  assert.match((await request(galleryEntryUrl)).body, new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel"'));
+  assert.match((await request(bookingUrl)).body, /Public Person<\/a>/);
+
   assert.match((await request(mediaRoute)).body, /In use by 1 page/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: mediaId, confirm: 'yes' })).status, 422);
   const orphanedLayout = JSON.parse(builtForm.layout);
@@ -1523,6 +1563,7 @@ try {
       assert.match((await request(eventPreview)).body, /Dr\. Example/);
       assert.doesNotMatch((await request(eventUrl)).body, /Dr\. Example/);
       await editorPage.goto(new URL(projectsAdmin, base).href);
+      assert.equal(await editorPage.getByLabel('Entry template', { exact: true }).inputValue(), templateId);
       const projectForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + projectId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
       await projectForm.getByLabel('Budget', { exact: true }).fill('1450.75');
       await projectForm.getByLabel('Due date', { exact: true }).fill('2028-03-01');
@@ -2059,6 +2100,7 @@ try {
   assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
   assert.match((await request(bookingUrl)).body, /Public Person/);
   assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
+  assert.match((await request(projectUrl)).body, /<strong>Budget<\/strong> <span class="copy">1250\.50<\/span>/);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

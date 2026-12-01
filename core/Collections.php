@@ -54,6 +54,10 @@ final class Collections
                 || !is_array($collection['entries'] ?? null) || count($collection['entries']) > 1000) {
                 throw new DomainException('Invalid collection document.');
             }
+            if (isset($collection['entryLayout']) && (!is_string($collection['entryLayout'])
+                || !preg_match('/\A[a-f0-9]{32}\z/', $collection['entryLayout']))) {
+                throw new DomainException('Invalid collection entry template.');
+            }
             $fields = $collection['fields'] ?? [];
             if (!is_array($fields) || count($fields) > 20) throw new DomainException('Invalid collection fields.');
             foreach ($fields as $key => $field) {

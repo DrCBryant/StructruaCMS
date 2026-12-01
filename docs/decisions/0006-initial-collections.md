@@ -30,3 +30,7 @@ An additive relationship field names one target collection and stores an optiona
 ## Collection images
 
 Image fields hold optional managed image URLs, selected from the media library. The save path checks that the asset exists and is an image; public output resolves its current alternative text. Image references in drafts, publications and revisions prevent deletion and must resolve to an image during backup validation. This field establishes media references for collection entries; featured-image selection, more media types and dynamic templates remain future work.
+
+## Initial entry templates
+
+A collection may reference one immutable saved reusable layout as its entry template. Assignment checks both collection and layout-library versions under the storage lock. The referenced layout cannot be deleted while assigned, and backups validate the reference. Entry Title, Post Content and Entry Field widgets receive only the entry snapshot selected by the route: published for public requests and draft for authorized preview. Field rendering reuses the collection type policy, including published-only relationship resolution and managed-image alternative text. Existing collections without an assignment retain their default template. Layout authoring currently uses the page builder and saved-layout library; richer editing, versioning, collection archives and dynamic query templates remain future work.

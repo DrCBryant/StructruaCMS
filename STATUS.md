@@ -1,5 +1,7 @@
 # Status
 
+Editors can assign a saved reusable layout as a collection entry template. Entry Title, Post Content and Entry Field widgets bind to the displayed published entry or saved draft preview; the default entry layout remains available. Assigned layouts cannot be deleted. Visual template authoring, template revisions and richer bindings remain pending.
+
 Progress Bar renders a labeled native progress element; Statistics renders configured values in a description list. Both use shared bounded integer fields with server-side validation and browser editor controls. Animation, formatting and design options remain pending.
 
 Audio Player renders native same-origin audio playback with loop, preload and a transcript link. File Download links to a same-origin file with the download attribute. The media library accepts PDF uploads, serves them as attachments and makes them selectable in File Download; referenced documents cannot be deleted. PDF checking verifies the file header and trailer, not its complete structure or safety. The library also accepts bounded PCM WAV audio, supports Audio Player selection and protects referenced recordings from deletion. Media bytes are backed up and restored. Other audio and document formats, file replacement and streaming support remain pending.

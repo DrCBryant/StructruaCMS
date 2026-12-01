@@ -1,8 +1,35 @@
 <?php
 declare(strict_types=1);
 
-function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null): void
+function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null): void
 {
+    $registry->register('core/entry-title', 'Entry Title', 'Collections', 1, [
+        'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 1, 'options' => [1, 2, 3, 4, 5, 6]],
+    ], static function (array $settings) use ($entryContext): string {
+        if ($entryContext === null) return '';
+        $tag = 'h' . $settings['level'];
+        return '<' . $tag . '>' . escape($entryContext['entry']['title']) . '</' . $tag . '>';
+    });
+    $registry->register('core/post-content', 'Post Content', 'Collections', 1, [],
+        static function (array $settings) use ($entryContext): string {
+            if ($entryContext === null || $entryContext['entry']['body'] === '') return '';
+            return '<div class="copy">' . escape($entryContext['entry']['body']) . '</div>';
+        });
+    $registry->register('core/entry-field', 'Entry Field', 'Collections', 1, [
+        'key' => ['type' => 'text', 'label' => 'Field key', 'default' => '', 'maxLength' => 64],
+        'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
+    ], static function (array $settings) use ($entryContext): string {
+        if ($entryContext === null) return '';
+        $definition = $entryContext['collection']['fields'][$settings['key']] ?? null;
+        $value = $entryContext['entry']['fields'][$settings['key']] ?? '';
+        if ($definition === null || $value === '') return '';
+        $content = collectionFieldHtml($definition['type'], $value, $definition, $entryContext['collections'], $entryContext['media']);
+        if ($content === '') return '';
+        return '<div class="widget-entry-field">'
+            . ($settings['showLabel'] === 'yes' ? '<strong>' . escape($definition['label']) . '</strong> ' : '')
+            . '<span class="copy">' . $content . '</span></div>';
+    });
+
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
         'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],

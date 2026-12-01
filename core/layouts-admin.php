@@ -27,6 +27,9 @@ if ($post) {
             } elseif ($action === 'delete') {
                 $id = field($_POST, 'id');
                 if (field($_POST, 'confirm') !== 'yes' || !isset($layouts[$id])) throw new DomainException('Confirm deletion of an existing layout.');
+                foreach ($store->collections($site) as $collection) {
+                    if (($collection['entryLayout'] ?? null) === $id) throw new DomainException('This layout is used as a collection entry template.');
+                }
                 unset($layouts[$id]);
             } else throw new DomainException('Choose a valid layout action.');
             ReusableLayouts::validate($layouts, $version + 1);

@@ -16,6 +16,11 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label><input type="checkbox" name="confirm" value="yes"> Confirm collection deletion</label>
 <button name="action" value="delete-collection">Delete empty collection</button></form>
+<h3>Entry template</h3>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
+<label>Entry template <select aria-label="Entry template" name="layoutId"><option value="">Default</option><?php foreach ($site['reusableLayouts'] ?? [] as $id => $item): ?><option value="<?= escape($id) ?>" <?= ($collection['entryLayout'] ?? '') === $id ? 'selected' : '' ?>><?= escape($item['title']) ?></option><?php endforeach; ?></select></label>
+<button name="action" value="set-entry-layout">Set entry template</button></form>
 <h3>Categories</h3>
 <ul><?php foreach ($collection['categories'] ?? [] as $key => $label): ?><li><?= escape($label) ?> (<?= escape($key) ?>)</li><?php endforeach; ?></ul>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">

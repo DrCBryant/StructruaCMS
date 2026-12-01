@@ -24,6 +24,17 @@ if ($post) {
                     $collections[$slug]['title'] = trim(field($_POST, 'title'));
                     ++$collections[$slug]['version'];
                 }
+            } elseif ($action === 'set-entry-layout' && isset($collections[$slug])) {
+                if ((string) $collections[$slug]['version'] !== field($_POST, 'version')
+                    || (string) ($site['layoutLibraryVersion'] ?? 0) !== field($_POST, 'libraryVersion')) {
+                    throw new DomainException('Collection or layout library changed. Reload and try again.');
+                }
+                ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
+                $layoutId = field($_POST, 'layoutId');
+                if ($layoutId !== '' && !isset($site['reusableLayouts'][$layoutId])) throw new DomainException('Choose an available layout.');
+                if ($layoutId === '') unset($collections[$slug]['entryLayout']);
+                else $collections[$slug]['entryLayout'] = $layoutId;
+                ++$collections[$slug]['version'];
             } elseif ($action === 'add-field' && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
