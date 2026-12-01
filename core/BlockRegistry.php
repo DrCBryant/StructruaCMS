@@ -124,7 +124,7 @@ final class BlockRegistry
         return true;
     }
 
-    private static function validUrl(string $value): bool
+    public static function validUrl(string $value): bool
     {
         if ($value === '') {
             return true;

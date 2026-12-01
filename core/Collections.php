@@ -3,6 +3,27 @@ declare(strict_types=1);
 
 final class Collections
 {
+    public static function validFieldValue(string $type, string $value): bool
+    {
+        if (preg_match('//u', $value) !== 1) return false;
+        if ($value === '') return true;
+        return match ($type) {
+            'text' => strlen($value) <= 1000,
+            'textarea' => strlen($value) <= 10000,
+            'number' => preg_match('/\A-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,6})?\z/', $value) === 1,
+            'date' => self::validDate($value),
+            'url' => BlockRegistry::validUrl($value),
+            default => false,
+        };
+    }
+
+    private static function validDate(string $value): bool
+    {
+        if (!preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $value) || str_starts_with($value, '0000')) return false;
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC'));
+        return $date !== false && $date->format('Y-m-d') === $value;
+    }
+
     public static function validate(mixed $collections): void
     {
         if (!is_array($collections) || count($collections) > 100) {
@@ -24,7 +45,7 @@ final class Collections
                     || !is_array($field) || !is_string($field['label'] ?? null)
                     || trim($field['label']) === '' || strlen($field['label']) > 200
                     || preg_match('//u', $field['label']) !== 1
-                    || !in_array($field['type'] ?? null, ['text', 'textarea'], true)) {
+                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url'], true)) {
                     throw new DomainException('Invalid collection field.');
                 }
             }
@@ -79,8 +100,7 @@ final class Collections
                     if (!is_array($values) || count($values) > count($fields)) throw new DomainException('Invalid collection field values.');
                     foreach ($values as $key => $value) {
                         if (!is_string($key) || !isset($fields[$key]) || !is_string($value)
-                            || strlen($value) > ($fields[$key]['type'] === 'text' ? 1000 : 10000)
-                            || preg_match('//u', $value) !== 1) {
+                            || !self::validFieldValue($fields[$key]['type'], $value)) {
                             throw new DomainException('Invalid collection field value.');
                         }
                     }

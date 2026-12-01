@@ -6,6 +6,16 @@ function escape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function collectionFieldHtml(string $type, string $value): string
+{
+    $escaped = escape($value);
+    return match ($type) {
+        'url' => '<a href="' . $escaped . '">' . $escaped . '</a>',
+        'date' => '<time datetime="' . $escaped . '">' . $escaped . '</time>',
+        default => $escaped,
+    };
+}
+
 function field(array $source, string $name, string $fallback = ''): string
 {
     return is_string($source[$name] ?? null) ? $source[$name] : $fallback;

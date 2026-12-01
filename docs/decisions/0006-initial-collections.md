@@ -14,7 +14,7 @@ This is a compatibility migration, not a scalable query engine: reads load all c
 
 ## Additive text fields
 
-Collections may add up to 20 optional short or long text fields using stable keys. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Existing fields cannot yet be renamed, changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
+Collections may add up to 20 optional short text, long text, number, date or link fields using stable keys. Values remain strings in snapshots for backward-compatible search and storage. Number values use bounded decimal notation, dates require valid ISO calendar dates, and links share the widget safe-URL policy. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Existing fields cannot yet be renamed, changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
 
 
 ## Initial categories

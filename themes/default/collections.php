@@ -27,7 +27,7 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>
 <label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
-<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option></select></label>
+<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option></select></label>
 <button name="action" value="add-field">Add field</button></form>
 <?php
 $renderFields = static function (array $fields, array $values): void {
@@ -38,7 +38,10 @@ $renderFields = static function (array $fields, array $values): void {
         if ($definition['type'] === 'textarea') {
             echo '<textarea name="' . escape($name) . '" maxlength="10000">' . escape($value) . '</textarea>';
         } else {
-            echo '<input name="' . escape($name) . '" maxlength="1000" value="' . escape($value) . '">';
+            $type = $definition['type'];
+            $inputType = in_array($type, ['date', 'number'], true) ? $type : 'text';
+            $options = $type === 'number' ? ' step="any"' : ($type === 'url' ? ' inputmode="url" maxlength="2048"' : ' maxlength="1000"');
+            echo '<input type="' . $inputType . '" name="' . escape($name) . '"' . $options . ' value="' . escape($value) . '">';
         }
         echo '</label>';
     }

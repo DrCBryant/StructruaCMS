@@ -320,6 +320,31 @@ try {
   assert.equal((await request(eventsAdmin, { action: 'restore-entry', id: eventId, version: '3', revision: '1' })).status, 303);
   assert.match((await request(eventPreview)).body, /&lt;Main Hall&gt;/);
   assert.doesNotMatch((await request(eventPreview)).body, /Private details/);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'projects', title: 'Projects' })).status, 303);
+  const projectsAdmin = collectionsAdmin + '&collection=projects';
+  assert.equal((await request(projectsAdmin, { action: 'add-field', version: '1', fieldKey: 'budget', fieldLabel: 'Budget', fieldType: 'number' })).status, 303);
+  assert.equal((await request(projectsAdmin, { action: 'add-field', version: '2', fieldKey: 'due', fieldLabel: 'Due date', fieldType: 'date' })).status, 303);
+  assert.equal((await request(projectsAdmin, { action: 'add-field', version: '3', fieldKey: 'website', fieldLabel: 'Website', fieldType: 'url' })).status, 303);
+  const projectId = 'ffffffffffffffffffffffffffffffff';
+  const projectUrl = 'index.php?collection=projects&entry=' + projectId;
+  const projectPreview = 'index.php?route=collection-preview&collection=projects&entry=' + projectId;
+  const project = { action: 'publish-entry', id: projectId, version: '0', fieldVersion: '3', title: 'Renovation', body: 'Project', 'fields[budget]': '1250.50', 'fields[due]': '2028-02-29', 'fields[website]': 'https://example.test/info?a=1&b=2' };
+  assert.equal((await request(projectsAdmin, project, true)).status, 403);
+  assert.equal((await request(projectsAdmin, { ...project, 'fields[budget]': '1e9' })).status, 422);
+  assert.equal((await request(projectsAdmin, { ...project, 'fields[budget]': '1234567890123' })).status, 422);
+  assert.equal((await request(projectsAdmin, { ...project, 'fields[due]': '2027-02-29' })).status, 422);
+  assert.equal((await request(projectsAdmin, { ...project, 'fields[website]': 'javascript:alert(1)' })).status, 422);
+  assert.equal((await request(projectsAdmin, project)).status, 303);
+  const projectPublic = (await request(projectUrl)).body;
+  assert.match(projectPublic, /<dt>Budget<\/dt><dd class="copy">1250\.50<\/dd>/);
+  assert.match(projectPublic, /<time datetime="2028-02-29">2028-02-29<\/time>/);
+  assert.match(projectPublic, /href="https:\/\/example\.test\/info\?a=1&amp;b=2"/);
+  assert.equal((await request(projectsAdmin, { ...project, action: 'save-entry', version: '1', 'fields[budget]': '2000', 'fields[due]': '', 'fields[website]': '/private-draft' })).status, 303);
+  assert.match((await request(projectPreview)).body, /2000/);
+  assert.doesNotMatch((await request(projectUrl)).body, /private-draft/);
+  assert.equal((await request(projectsAdmin, { action: 'restore-entry', id: projectId, version: '2', revision: '1' })).status, 303);
+  assert.match((await request(projectPreview)).body, /1250\.50/);
+
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'articles', title: 'Articles' })).status, 303);
   const articlesAdmin = collectionsAdmin + '&collection=articles';
   assert.equal((await request(articlesAdmin, { action: 'add-category', version: '1', categoryKey: 'community', categoryLabel: 'Community' }, true)).status, 403);
@@ -1436,6 +1461,14 @@ try {
       await eventForm.getByRole('button', { name: 'Save draft' }).click();
       assert.match((await request(eventPreview)).body, /Dr\. Example/);
       assert.doesNotMatch((await request(eventUrl)).body, /Dr\. Example/);
+      await editorPage.goto(new URL(projectsAdmin, base).href);
+      const projectForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + projectId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
+      await projectForm.getByLabel('Budget', { exact: true }).fill('1450.75');
+      await projectForm.getByLabel('Due date', { exact: true }).fill('2028-03-01');
+      await projectForm.getByLabel('Website', { exact: true }).fill('/project');
+      await projectForm.getByRole('button', { name: 'Save draft' }).click();
+      assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
+      assert.doesNotMatch((await request(projectUrl)).body, /1450\.75/);
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -1949,6 +1982,8 @@ try {
   const restoredAudio = await fetch(new URL('index.php?media=' + audioId, base));
   assert.equal(restoredAudio.headers.get('content-type'), 'audio/wav');
   assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);
+  assert.match((await request(projectUrl)).body, /<time datetime="2028-02-29">2028-02-29<\/time>/);
+  assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

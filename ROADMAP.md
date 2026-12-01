@@ -24,7 +24,7 @@ The initial Editor widget supports structured text blocks, emphasis and links. V
 Collections have initial category definitions, entry assignments and published category archives. A Taxonomy widget links to category archives and can display published-entry counts. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
 
 
-Collections support additive optional short and long text fields. Field editing, removal, additional types and relationships remain pending.
+Collections support additive optional short and long text, number, date and link fields. Field editing, removal, additional types and relationships remain pending.
 
 
 Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, additional schema types, relationships and scalable querying remain pending.

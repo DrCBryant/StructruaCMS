@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add validated number, date and link field types to collection entries.
+
 - Add managed PCM WAV uploads, playback, reference protection and backup support.
 
 - Add private PDF media storage, attachment serving, backup support and a document picker for File Download.
