@@ -68,7 +68,7 @@ Collection List, Blog and Post Carousel use shared published-entry queries with 
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.
 
-Native media widgets support site-hosted video with WebVTT captions, audio playback with an optional transcript link, and file downloads. The media library supports PDF downloads; audio uploads, document replacement and other file formats remain pending.
+Native media widgets support site-hosted video with WebVTT captions, audio playback with an optional transcript link, and file downloads. The media library supports PDF downloads and PCM WAV uploads; additional audio and document formats, replacement and byte-range streaming remain pending.
 
 Native video settings include muted autoplay and preload control.
 
