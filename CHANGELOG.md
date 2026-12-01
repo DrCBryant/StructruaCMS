@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add managed image fields to collection entries with reference-aware media protection and backup validation.
+
 - Add single-entry collection relationships with draft privacy and reference-aware deletion.
 
 - Add validated number, date and link field types to collection entries.

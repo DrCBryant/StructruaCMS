@@ -4,7 +4,7 @@
 <?php if ($preview ?? false): ?><p>Draft preview</p><?php endif; ?>
 <?php if ($entry !== null): ?>
 <h1><?= escape($entry['title']) ?></h1><div class="copy"><?= escape($entry['body']) ?></div>
-<?php if (($entry['fields'] ?? []) !== []): ?><dl><?php foreach ($collection['fields'] ?? [] as $key => $definition): $value = $entry['fields'][$key] ?? ''; if ($value === '') continue; $formatted = collectionFieldHtml($definition['type'], $value, $definition, $collections); if ($formatted === '') continue; ?>
+<?php if (($entry['fields'] ?? []) !== []): ?><dl><?php foreach ($collection['fields'] ?? [] as $key => $definition): $value = $entry['fields'][$key] ?? ''; if ($value === '') continue; $formatted = collectionFieldHtml($definition['type'], $value, $definition, $collections, $media ?? []); if ($formatted === '') continue; ?>
 <dt><?= escape($definition['label']) ?></dt><dd class="copy"><?= $formatted ?></dd><?php endforeach; ?></dl><?php endif; ?>
 <?php if (($entry['categories'] ?? []) !== []): ?><p>Categories: <?php foreach ($entry['categories'] as $key): ?><a href="<?= escape(url(['collection' => $slug, 'category' => $key])) ?>"><?= escape($collection['categories'][$key]) ?></a> <?php endforeach; ?></p><?php endif; ?>
 <?php else: ?>

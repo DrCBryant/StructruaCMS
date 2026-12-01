@@ -100,7 +100,7 @@ try {
             http_response_code(404);
             exit('Category not found.');
         }
-        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections'));
+        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections', 'store'));
         return;
     }
 

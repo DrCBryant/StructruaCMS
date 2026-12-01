@@ -13,6 +13,7 @@ final class Collections
             'number' => preg_match('/\A-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,6})?\z/', $value) === 1,
             'date' => self::validDate($value),
             'url' => BlockRegistry::validUrl($value),
+            'image' => preg_match('/\A\?media=[a-f0-9]{32}\z/', $value) === 1,
             default => false,
         };
     }
@@ -60,7 +61,7 @@ final class Collections
                     || !is_array($field) || !is_string($field['label'] ?? null)
                     || trim($field['label']) === '' || strlen($field['label']) > 200
                     || preg_match('//u', $field['label']) !== 1
-                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'relationship'], true)) {
+                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'image', 'relationship'], true)) {
                     throw new DomainException('Invalid collection field.');
                 }
                 if ($field['type'] === 'relationship' && (!is_string($field['target'] ?? null)

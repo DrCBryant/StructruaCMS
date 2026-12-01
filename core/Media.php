@@ -176,6 +176,24 @@ final class Media
         return $usage;
     }
 
+    public static function collectionUsage(array $collections): array
+    {
+        $usage = [];
+        foreach ($collections as $slug => $collection) {
+            foreach ($collection['entries'] as $entryId => $entry) {
+                foreach ([$entry['draft'], $entry['published'], ...array_values($entry['revisions'] ?? [])] as $snapshot) {
+                    foreach ($snapshot['fields'] ?? [] as $key => $value) {
+                        if (($collection['fields'][$key]['type'] ?? null) === 'image'
+                            && preg_match('/\A\?media=([a-f0-9]{32})\z/', $value, $match)) {
+                            $usage[$match[1]][(string) $slug . ':' . $entryId] = true;
+                        }
+                    }
+                }
+            }
+        }
+        return $usage;
+    }
+
     public static function delete(Store $store, string $id): void
     {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) {
@@ -186,6 +204,9 @@ final class Media
             ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
             if (isset(ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? [])[$id])) {
                 throw new DomainException('This media item is referenced by a reusable layout.');
+            }
+            if (isset(self::collectionUsage($store->collections($site))[$id])) {
+                throw new DomainException('This media item is referenced by a collection entry or its revision history.');
             }
             if (isset(self::usage($store->pages())[$id])) {
                 throw new DomainException('This media item is referenced by a page or its revision history.');

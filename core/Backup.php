@@ -22,7 +22,7 @@ final class Backup
     public static function validateDirectory(string $root, bool $strict = false): void
     {
         $site = self::readJson($root . '/site.json', 'site');
-        self::readCollections($root, $site, $strict);
+        $collections = self::readCollections($root, $site, $strict);
         ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
@@ -42,7 +42,12 @@ final class Backup
             $record = self::readJson($path, 'media');
             $expectedMedia[] = basename($path);
             array_push($expectedMedia, ...self::validateAssetFiles($record, $id, $root . '/media'));
-            $media[$id] = true;
+            $media[$id] = $record;
+        }
+        foreach (Media::collectionUsage($collections) as $id => $_) {
+            if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== 'image') {
+                throw new DomainException('A collection entry references a missing image.');
+            }
         }
         $publishedPaths = self::validateSiteAndPages($site, $pages);
         foreach ($pages as $page) {

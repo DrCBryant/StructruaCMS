@@ -29,14 +29,14 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-[$records, $usage, $layoutUsage] = $store->locked(function () use ($store): array {
+[$records, $usage, $layoutUsage, $collectionUsage] = $store->locked(function () use ($store): array {
     $current = $store->read('site');
     ReusableLayouts::validate($current['reusableLayouts'] ?? [], $current['layoutLibraryVersion'] ?? 0);
-    return [$store->media(), Media::usage($store->pages()), ReusableLayouts::mediaUsage($current['reusableLayouts'] ?? [])];
+    return [$store->media(), Media::usage($store->pages()), ReusableLayouts::mediaUsage($current['reusableLayouts'] ?? []), Media::collectionUsage($store->collections($current))];
 });
 $search = trim(field($_GET, 'q'));
 if ($search !== '') {
     $records = array_filter($records, static fn (array $asset): bool =>
         stripos(implode(' ', [$asset['title'], $asset['alt'], $asset['caption'] ?? '', $asset['description'] ?? '']), $search) !== false);
 }
-render('media', compact('site', 'records', 'usage', 'layoutUsage', 'problem', 'search'));
+render('media', compact('site', 'records', 'usage', 'layoutUsage', 'collectionUsage', 'problem', 'search'));

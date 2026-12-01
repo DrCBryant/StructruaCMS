@@ -6,8 +6,13 @@ function escape(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-function collectionFieldHtml(string $type, string $value, array $definition = [], array $collections = []): string
+function collectionFieldHtml(string $type, string $value, array $definition = [], array $collections = [], array $media = []): string
 {
+    if ($type === 'image') {
+        $id = substr($value, 7);
+        $asset = $media[$id] ?? null;
+        return $asset === null ? '' : '<img src="' . escape($value) . '" alt="' . escape($asset['alt']) . '" loading="lazy">';
+    }
     if ($type === 'relationship') {
         $target = $definition['target'];
         $related = $collections[$target]['entries'][$value]['published'] ?? null;
@@ -81,6 +86,18 @@ function render(string $template, array $data): void
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
             in_array('./assets/widget-map.js', $layout['scripts'], true));
+    }
+    if ($template === 'collection' && ($data['entry'] ?? null) !== null) {
+        $data['media'] = $data['store']->locked(function () use ($data): array {
+            $assets = [];
+            foreach ($data['entry']['fields'] ?? [] as $key => $value) {
+                if (($data['collection']['fields'][$key]['type'] ?? null) !== 'image' || $value === '') continue;
+                $id = substr($value, 7);
+                $asset = $data['store']->read('media/' . $id);
+                if ($asset !== null && ($asset['kind'] ?? 'image') === 'image') $assets[$id] = $asset;
+            }
+            return $assets;
+        });
     }
     $publicTheme = in_array($template, ['page', 'collection', 'search', 'contact-form'], true);
     extract($data, EXTR_SKIP);

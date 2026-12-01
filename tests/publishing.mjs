@@ -853,6 +853,33 @@ try {
   assert.equal((await request(admin, { ...audioPage, slug: 'managed-audio', layout: managedAudioLayout })).status, 303);
   assert.match((await request('index.php?page=managed-audio')).body, new RegExp('src="\\?media=' + audioId + '"'));
   assert.equal((await request(mediaRoute, { action: 'delete', id: audioId, confirm: 'yes' })).status, 422);
+  const beforeGalleryImages = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const galleryImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeGalleryImages.has(id));
+  assert.ok(galleryImageId);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'gallery-entries', title: 'Gallery entries' })).status, 303);
+  const galleryAdmin = collectionsAdmin + '&collection=gallery-entries';
+  assert.equal((await request(galleryAdmin, { action: 'add-field', version: '1', fieldKey: 'photo', fieldLabel: 'Photo', fieldType: 'image' })).status, 303);
+  const galleryEntryId = '99999999999999999999999999999999';
+  const galleryEntryUrl = 'index.php?collection=gallery-entries&entry=' + galleryEntryId;
+  const galleryPreview = 'index.php?route=collection-preview&collection=gallery-entries&entry=' + galleryEntryId;
+  const galleryEntry = { action: 'publish-entry', id: galleryEntryId, version: '0', fieldVersion: '1', title: 'Gallery item', body: '', 'fields[photo]': '?media=' + galleryImageId };
+  assert.equal((await request(galleryAdmin, galleryEntry, true)).status, 403);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, 'fields[photo]': '?media=' + pdfId })).status, 422);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, 'fields[photo]': '?media=00000000000000000000000000000000' })).status, 422);
+  assert.equal((await request(galleryAdmin, galleryEntry)).status, 303);
+  assert.match((await request(galleryEntryUrl)).body, new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel"'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: galleryImageId, confirm: 'yes' })).status, 422);
+  assert.match((await request(mediaRoute)).body, /In use by 1 collection entry or their saved revisions/);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, action: 'save-entry', version: '1', 'fields[photo]': '' })).status, 303);
+  assert.doesNotMatch((await request(galleryPreview)).body, new RegExp('\\?media=' + galleryImageId));
+  assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: galleryImageId, confirm: 'yes' })).status, 422);
+  assert.equal((await request(galleryAdmin, { action: 'unpublish-entry', id: galleryEntryId, version: '2' })).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: galleryImageId, confirm: 'yes' })).status, 422);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, version: '3' })).status, 303);
+
+
 
 
   const built = { rows: [{ id: 'row', columns: [
@@ -1510,6 +1537,11 @@ try {
       await bookingForm.getByRole('button', { name: 'Save draft' }).click();
       assert.doesNotMatch((await request(bookingPreview)).body, /Public Person/);
       assert.match((await request(bookingUrl)).body, /Public Person/);
+      await editorPage.goto(new URL(galleryAdmin, base).href);
+      const galleryEntryForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + galleryEntryId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
+      await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
+      await galleryEntryForm.getByRole('button', { name: 'Save draft' }).click();
+      assert.match((await request(galleryPreview)).body, new RegExp('\\?media=' + galleryImageId));
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -2026,6 +2058,7 @@ try {
   assert.match((await request(projectUrl)).body, /<time datetime="2028-02-29">2028-02-29<\/time>/);
   assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
   assert.match((await request(bookingUrl)).body, /Public Person/);
+  assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

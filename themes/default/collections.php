@@ -27,16 +27,24 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>
 <label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
-<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option><option value="relationship">Related entry</option></select></label>
+<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option><option value="image">Image</option><option value="relationship">Related entry</option></select></label>
 <label>Relationship collection <select name="fieldTarget"><option value="">Select collection</option><?php foreach ($collections as $targetSlug => $target): ?><option value="<?= escape((string) $targetSlug) ?>"><?= escape($target['title']) ?></option><?php endforeach; ?></select></label>
 <button name="action" value="add-field">Add field</button></form>
 <?php
-$renderFields = static function (array $fields, array $values) use ($collections): void {
+$renderFields = static function (array $fields, array $values) use ($collections, $media): void {
     foreach ($fields as $key => $definition) {
         $name = 'fields[' . $key . ']';
         $value = $values[$key] ?? '';
         echo '<label>' . escape($definition['label']) . ' ';
-        if ($definition['type'] === 'relationship') {
+        if ($definition['type'] === 'image') {
+            echo '<select aria-label="' . escape($definition['label']) . '" name="' . escape($name) . '"><option value="">None</option>';
+            foreach ($media as $asset) {
+                if (($asset['kind'] ?? 'image') !== 'image') continue;
+                $source = '?media=' . $asset['id'];
+                echo '<option value="' . escape($source) . '"' . ($value === $source ? ' selected' : '') . '>' . escape($asset['title']) . '</option>';
+            }
+            echo '</select>';
+        } elseif ($definition['type'] === 'relationship') {
             echo '<select aria-label="' . escape($definition['label']) . '" name="' . escape($name) . '"><option value="">None</option>';
             foreach ($collections[$definition['target']]['entries'] as $id => $target) {
                 echo '<option value="' . escape($id) . '"' . ($value === $id ? ' selected' : '') . '>'

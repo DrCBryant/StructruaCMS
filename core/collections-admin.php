@@ -64,6 +64,12 @@ if ($post) {
                 if (!is_array($values) || array_diff_key($values, $fields) !== [] || array_diff_key($fields, $values) !== []) {
                     throw new DomainException('Invalid collection fields.');
                 }
+                foreach ($fields as $key => $definition) {
+                    if ($definition['type'] !== 'image' || !is_string($values[$key]) || $values[$key] === '') continue;
+                    if (!preg_match('/\A\?media=([a-f0-9]{32})\z/', $values[$key], $match)) throw new DomainException('Choose an uploaded image.');
+                    $asset = $store->read('media/' . $match[1]);
+                    if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') throw new DomainException('Choose an uploaded image.');
+                }
                 $categories = $collections[$slug]['categories'] ?? [];
                 if ((string) count($categories) !== field($_POST, 'categoryVersion', '0')) {
                     throw new DomainException('Collection categories changed. Reload and try again.');
@@ -115,10 +121,10 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-[$site, $collections] = $store->locked(function () use ($store): array {
+[$site, $collections, $media] = $store->locked(function () use ($store): array {
     $site = $store->read('site');
-    return [$site, $store->collections($site)];
+    return [$site, $store->collections($site), $store->media()];
 });
 Collections::validate($collections);
 $collection = $collections[$slug] ?? null;
-render('collections', compact('site', 'collections', 'collection', 'slug', 'problem'));
+render('collections', compact('site', 'collections', 'collection', 'slug', 'problem', 'media'));
