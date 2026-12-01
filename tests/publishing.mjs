@@ -363,6 +363,24 @@ try {
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
   assert.equal((await request(articlesAdmin, { action: 'restore-entry', id: articleId, version: '2', revision: '1' })).status, 303);
   assert.match((await request(articlePreview)).body, /category=community/);
+  const secondArticleId = 'dddddddddddddddddddddddddddddddd';
+  assert.equal((await request(articlesAdmin, { action: 'publish-entry', id: secondArticleId, version: '0', categoryVersion: '2', title: 'A second story', body: 'Another published article', 'categories[]': 'private' })).status, 303);
+  const blogLayout = JSON.stringify({ rows: [{ id: 'blog-row', columns: [{ id: 'blog-col', width: 100, blocks: [
+    { id: 'blog', type: 'core/blog', version: 1, attributes: { collection: 'articles', category: 'community', heading: 'Community updates' } },
+    { id: 'sorted', type: 'core/collection-list', version: 1, attributes: { collection: 'articles', heading: 'All articles', order: 'title-asc' } },
+    { id: 'carousel', type: 'core/post-carousel', version: 1, attributes: { collection: 'articles', category: 'private', label: 'Private category carousel' } },
+  ] }] }] });
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Blog page', slug: 'blog-page', layout: blogLayout }, true)).status, 403);
+  const blogPage = await request(admin, { action: 'publish', version: '0', title: 'Blog page', slug: 'blog-page', layout: blogLayout });
+  assert.equal(blogPage.status, 303);
+  const blogPublic = (await request('index.php?page=blog-page')).body;
+  const blogSection = blogPublic.match(/<section class="widget-blog">[\s\S]*?<\/section>/)?.[0];
+  assert.match(blogSection, /Community updates[\s\S]*Community story[\s\S]*Published article/);
+  assert.doesNotMatch(blogSection, /A second story|Private update/);
+  const sortedSection = blogPublic.match(/<section class="widget-collection-list">[\s\S]*?<\/section>/)?.[0];
+  assert.match(sortedSection, /A second story[\s\S]*Community story/);
+  assert.match(blogPublic, /Private category carousel[\s\S]*A second story/);
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Invalid blog', slug: 'invalid-blog', layout: blogLayout.replace('"order":"title-asc"', '"order":"invalid"') })).status, 422);
   const newsAdmin = collectionsAdmin + '&collection=news';
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Stale' })).status, 422);

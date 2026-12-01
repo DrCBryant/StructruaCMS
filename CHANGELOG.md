@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a Blog widget and shared collection category filtering and title sorting.
+
 - Add a Taxonomy widget for collection category links and published-entry counts.
 
 - Allow users to change their passwords with current-password verification and session revocation.

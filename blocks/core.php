@@ -563,25 +563,36 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<a href="' . escape($fallbackSource) . '">' . escape($title) . '</a></video>';
     });
 
-    $publishedCollectionEntries = static function (string $slug, int $limit) use ($collections): array {
+    $publishedCollectionEntries = static function (array $settings) use ($collections): array {
+        $slug = $settings['collection'];
         if (!preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) || !isset($collections[$slug])) return [];
         $items = [];
         foreach ($collections[$slug]['entries'] as $id => $entry) {
-            if ($entry['published'] === null) continue;
-            $items[$id] = $entry['published'];
-            if (count($items) >= $limit) break;
+            $snapshot = $entry['published'];
+            if ($snapshot === null || ($settings['category'] !== ''
+                && !in_array($settings['category'], $snapshot['categories'] ?? [], true))) continue;
+            $items[$id] = $snapshot;
         }
-        return $items;
+        if ($settings['order'] !== 'default') {
+            uasort($items, static function (array $left, array $right) use ($settings): int {
+                $comparison = strcmp($left['title'], $right['title']);
+                return $settings['order'] === 'title-desc' ? -$comparison : $comparison;
+            });
+        }
+        return array_slice($items, 0, $settings['limit'], true);
     };
-
-    $registry->register('core/collection-list', 'Collection List', 'Collections', 1, [
+    $collectionQueryFields = [
         'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
-        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'category' => ['type' => 'text', 'label' => 'Category slug (optional)', 'default' => '', 'maxLength' => 64],
+        'order' => ['type' => 'select', 'label' => 'Order', 'default' => 'default', 'options' => ['default', 'title-asc', 'title-desc']],
         'limit' => ['type' => 'select', 'label' => 'Maximum entries', 'default' => 10, 'options' => [5, 10, 20, 50]],
+    ];
+    $registry->register('core/collection-list', 'Collection List', 'Collections', 1, $collectionQueryFields + [
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
     ], static function (array $settings) use ($publishedCollectionEntries): string {
         $slug = $settings['collection'];
         $items = '';
-        foreach ($publishedCollectionEntries($slug, $settings['limit']) as $id => $entry) {
+        foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             $items .= '<li><a href="' . escape(url(['collection' => $slug, 'entry' => $id])) . '">'
                 . escape($entry['title']) . '</a></li>';
         }
@@ -589,6 +600,21 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<section class="widget-collection-list">'
             . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
             . '<ul>' . $items . '</ul></section>';
+    });
+
+    $registry->register('core/blog', 'Blog', 'Collections', 1, $collectionQueryFields + [
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+    ], static function (array $settings) use ($publishedCollectionEntries): string {
+        $items = '';
+        foreach ($publishedCollectionEntries($settings) as $id => $entry) {
+            preg_match('/\A.{0,240}/us', $entry['body'], $match);
+            $items .= '<article><h3><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id]))
+                . '">' . escape($entry['title']) . '</a></h3>'
+                . (($match[0] ?? '') === '' ? '' : '<p class="copy">' . escape($match[0]) . '</p>') . '</article>';
+        }
+        if ($items === '') return '';
+        return '<section class="widget-blog">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>') . $items . '</section>';
     });
 
     $registry->register('core/taxonomy', 'Taxonomy', 'Collections', 1, [
@@ -618,13 +644,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<ul>' . $items . '</ul></section>';
     });
 
-    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, [
-        'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
+    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, $collectionQueryFields + [
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Published entries', 'maxLength' => 200],
-        'limit' => ['type' => 'select', 'label' => 'Maximum entries', 'default' => 10, 'options' => [5, 10, 20, 50]],
     ], static function (array $settings) use ($publishedCollectionEntries, $renderSlider): string {
         $slides = [];
-        foreach ($publishedCollectionEntries($settings['collection'], $settings['limit']) as $id => $entry) {
+        foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             preg_match('/\A.{0,240}/us', $entry['body'], $match);
             $excerpt = $match[0] ?? '';
             $slides[] = '<article class="widget-post-carousel"><h2><a href="'

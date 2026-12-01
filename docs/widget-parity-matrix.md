@@ -31,9 +31,9 @@ The middle columns describe the required functional scope and intended Structura
 | Social Media Buttons | Network and custom icons, profile URLs, accessible names, button size, shape, colors and spacing | Initial Social Links supports ten network names, secure URLs, accessible labels and three button styles; brand icon catalog and detailed design remain |
 | Google Maps | Initial OpenStreetMap embed provider uses a validated share URL and visitor-controlled loading. Google Maps, additional markers, directions, provider settings and styling remain pending | Map providers and consent |
 | Contact Form | Fixed name, email and message fields, validation, honeypot, session throttling and private administrator inbox implemented. Configurable fields, email delivery, additional spam controls, retention and export remain pending | Forms, mail transport and private storage |
-| Blog | Collection query, filtering, sorting, pagination, list and grid, media and configurable entry metadata | Collections and entry presentation |
+| Blog | Initial published-entry titles and excerpts, category filter, title sorting and entry limit implemented. Pagination, grid, media, dates and configurable metadata remain pending | Collections and entry presentation |
 | Recent Posts | Collection, counts, filtering and sort, images, excerpts, dates and responsive layouts | Collections and query builder |
-| Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Sorting, media, autoplay and responsive item counts remain pending | Collections and shared carousel |
+| Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Category filtering and title sorting implemented; media, autoplay and responsive item counts remain pending | Collections and shared carousel |
 | Author Box | Entry author binding, avatar, biography, role, website, profiles, alignment and design | Author profiles and collection context |
 | Taxonomy | Collection-local category links and optional published-entry counts and empty categories are implemented. Hierarchical terms, descriptions, display formats and styling remain pending | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |

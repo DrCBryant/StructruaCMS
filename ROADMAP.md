@@ -36,7 +36,7 @@ Initial contact forms collect name, email and message in a bounded private admin
 An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.
 
 
-Post Carousel displays published collection titles and excerpts through the shared slider. Sorting, media, autoplay and responsive item counts remain pending.
+Post Carousel displays published collection titles and excerpts through the shared slider, with category filtering and title sorting. Media, autoplay and responsive item counts remain pending.
 
 
 Hero Image supports image or text slides, plain-text content and a button per slide through the shared slider. Advanced backgrounds, rich text and design controls remain pending.
@@ -62,7 +62,7 @@ Collection entries have an authenticated saved-draft preview.
 
 Collection entries retain bounded revisions that can be restored as drafts.
 
-An initial Collection List widget displays published entries. Dynamic queries, sorting and filtering remain pending.
+Collection List, Blog and Post Carousel use shared published-entry queries with category filtering, title sorting and bounded limits. Date-based ordering, pagination, richer queries and entry templates remain pending.
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.
 
