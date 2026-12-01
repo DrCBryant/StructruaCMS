@@ -4,6 +4,7 @@
 <a href="<?= escape(url()) ?>">View site</a>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>
+<a href="<?= escape(url(['route' => 'design'])) ?>">Design</a>
 <a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
 <a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a>
 <a href="<?= escape(url(['route' => 'media'])) ?>">Media</a>

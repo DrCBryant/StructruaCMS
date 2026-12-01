@@ -1,6 +1,9 @@
 # Roadmap
 
-Installed theme discovery and activation are available with Default and Paper themes. Theme installation, full template contracts, design tokens and asset packaging remain pending.
+Initial site-wide color and font settings are available for the bundled themes. Additional design tokens, widget integration and contrast validation remain pending.
+
+
+Installed theme discovery and activation are available with Default and Paper themes. Theme installation, full template contracts, additional design tokens and asset packaging remain pending.
 
 
 The initial Editor widget supports structured text blocks, emphasis and links. Visual editing, HTML source, tables, colors, inline media and remaining parity work remain pending.

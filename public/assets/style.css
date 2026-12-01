@@ -4,12 +4,12 @@
 .widget-video-wide { aspect-ratio: 16 / 9; }
 .widget-video-standard { aspect-ratio: 4 / 3; }
 .widget-video-square { aspect-ratio: 1 / 1; }
-body { margin: 0; color: #182821; background: #f4f7f4; font: 1rem/1.6 system-ui, sans-serif; }
-a { color: #1a513e; }
+body { margin: 0; color: var(--site-text, #182821); background: var(--site-background, #f4f7f4); font: 1rem/1.6 var(--site-font, system-ui, sans-serif); }
+a { color: var(--site-link, #1a513e); }
 :focus-visible { outline: 3px solid #a34513; outline-offset: 3px; }
 .skip { position: absolute; left: .75rem; top: -6rem; background: white; padding: .5rem; }
 .skip:focus { top: .75rem; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: .8rem max(1rem, calc((100% - 70rem) / 2)); background: #153d30; color: white; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: .8rem max(1rem, calc((100% - 70rem) / 2)); background: var(--site-bar, #153d30); color: white; }
 .bar a { color: white; }
 .panel { padding: clamp(1rem, 3vw, 2rem); border: 1px solid #cdd8d1; border-radius: .5rem; background: white; min-width: 0; overflow-wrap: anywhere; }
 main.panel { max-width: 46rem; margin: 2rem auto; }

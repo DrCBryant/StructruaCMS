@@ -13,6 +13,7 @@
 <?php if (!empty($canonical)): ?><link rel="canonical" href="<?= escape($canonical) ?>"><?php endif; ?>
 <?php if (!empty($description)): ?><meta name="description" content="<?= escape($description) ?>"><?php endif; ?>
 <link rel="stylesheet" href="./assets/style.css">
+<?php if ($publicTheme ?? false): ?><link rel="stylesheet" href="<?= escape(url(['design-css' => '1'])) ?>"><?php endif; ?>
 <?php if (isset($styleNonce)): ?><style nonce="<?= escape($styleNonce) ?>"><?= $layout['css'] ?></style><?php endif; ?>
 </head>
 <body>

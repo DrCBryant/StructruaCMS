@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add global color and font settings for supported themes.
+
+
 - Add installed theme discovery and activation with a Paper theme and safe fallback.
 - Fix UTF-8 encoding of contact and submission page titles.
 

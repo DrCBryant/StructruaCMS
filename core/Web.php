@@ -67,6 +67,7 @@ function render(string $template, array $data): void
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
             in_array('./assets/widget-map.js', $layout['scripts'], true));
     }
+    $publicTheme = in_array($template, ['page', 'collection', 'search', 'contact-form'], true);
     extract($data, EXTR_SKIP);
     require Themes::template($data['site'] ?? [], $template);
 }

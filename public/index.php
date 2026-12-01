@@ -11,6 +11,7 @@ require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Collections.php';
 require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/Themes.php';
+require dirname(__DIR__) . '/core/Design.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
@@ -50,13 +51,21 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
     if ($route !== '' || $post) {
         http_response_code($post ? 405 : 404);
         exit('Route unavailable.');
+    }
+
+    if (array_key_exists('design-css', $_GET)) {
+        Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
+        header('Content-Type: text/css; charset=UTF-8');
+        header('Cache-Control: no-cache');
+        echo Design::css($site['design'] ?? null);
+        return;
     }
 
     if (array_key_exists('media', $_GET)) {
