@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add private PDF media storage, attachment serving, backup support and a document picker for File Download.
+
 - Add bounded integer widget fields and initial Progress Bar and Statistics widgets.
 
 - Add native Audio Player and File Download widgets for site-hosted files.

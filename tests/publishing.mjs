@@ -726,6 +726,47 @@ try {
   assert.equal((await request(mediaRoute, { action: 'delete', id: historicalMedia, confirm: 'yes' })).status, 422);
   assert.equal((await request(historyPage.location, { action: 'delete', version: '2', confirm: 'yes' })).status, 303);
   assert.equal((await request(mediaRoute, { action: 'delete', id: historicalMedia, confirm: 'yes' })).status, 303);
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>',
+  ];
+  let pdfText = '%PDF-1.4\n';
+  const offsets = [0];
+  for (const [index, object] of objects.entries()) {
+    offsets.push(Buffer.byteLength(pdfText));
+    pdfText += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  }
+  const xref = Buffer.byteLength(pdfText);
+  pdfText += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
+  for (const offset of offsets.slice(1)) pdfText += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  pdfText += `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const pdf = Buffer.from(pdfText);
+  const uploadPdf = (bytes, token = csrf) => {
+    const form = new FormData();
+    form.set('csrf', token); form.set('action', 'upload-document'); form.set('title', 'Meeting handout');
+    form.set('document', new Blob([bytes], { type: 'application/pdf' }), 'handout.pdf');
+    return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  };
+  assert.equal((await viewerClient(mediaRoute, { action: 'upload-document', title: 'Forbidden' })).status, 403);
+  assert.equal((await uploadPdf(pdf, 'bad')).status, 403);
+  assert.equal((await uploadPdf(Buffer.from('<script>alert(1)</script>'))).status, 422);
+  assert.equal((await uploadPdf(pdf)).status, 303);
+  const pdfMarkup = (await request(mediaRoute)).body;
+  const pdfId = pdfMarkup.match(/<h3>Meeting handout<\/h3>[\s\S]*?value="\?media=([a-f0-9]{32})"/)?.[1];
+  assert.ok(pdfId);
+  const pdfResponse = await fetch(new URL('index.php?media=' + pdfId, base));
+  assert.equal(pdfResponse.headers.get('content-type'), 'application/pdf');
+  assert.match(pdfResponse.headers.get('content-disposition'), /^attachment/);
+  assert.equal(pdfResponse.headers.get('x-content-type-options'), 'nosniff');
+  assert.deepEqual(Buffer.from(await pdfResponse.arrayBuffer()), pdf);
+  const managedLayout = JSON.stringify({ rows: [{ id: 'file-row', columns: [{ id: 'file-col', width: 100, blocks: [
+    { id: 'file', type: 'core/file-download', version: 1, attributes: { source: '?media=' + pdfId, label: 'Handout' } },
+  ] }] }] });
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Handout', slug: 'handout', layout: managedLayout })).status, 303);
+  assert.match((await request('index.php?page=handout')).body, new RegExp('href="\\?media=' + pdfId + '" download'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: pdfId, confirm: 'yes' })).status, 422);
+
   const built = { rows: [{ id: 'row', columns: [
     { id: 'left', width: 60, blocks: [{ ...storedHome.draft.layout.rows[0].columns[0].blocks[0],
       attributes: { text: 'Heading edited in the builder', level: 4 } }] },
@@ -1612,6 +1653,11 @@ try {
       const numberBlocks = numbersInEditor.rows.flatMap(row => row.columns.flatMap(column => column.blocks));
       assert.equal(numberBlocks.find(block => block.type === 'core/progress-bar').attributes.value, 67);
       assert.equal(numberBlocks.find(block => block.type === 'core/statistics').attributes.items[0].value, 125);
+      await editorPage.locator('.widget-inserter select').first().selectOption('core/file-download');
+      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      const downloadWidget = editorPage.getByRole('group', { name: 'File Download', exact: true });
+      await downloadWidget.getByLabel('Choose from Media').selectOption('?media=' + pdfId);
+      assert.equal(await downloadWidget.getByLabel('File path (starting with / or ./)').inputValue(), '?media=' + pdfId);
       await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
@@ -1750,7 +1796,7 @@ try {
   assert.equal((await request(mediaRoute, details)).status, 422);
   assert.match((await request(mediaRoute + '&q=photography')).body, /Studio image/);
   assert.match((await request(mediaRoute + '&q=photography')).body, /A &lt;sample&gt;/);
-  assert.match((await request(mediaRoute + '&q=nosuchimage')).body, /No matching images/);
+  assert.match((await request(mediaRoute + '&q=nosuchimage')).body, /No matching media/);
   const version = mediaVersion((await request(mediaRoute)).body);
   assert.ok(version);
   const replacement = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64');
@@ -1863,6 +1909,9 @@ try {
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);
   assert.match((await request('index.php?page=blog-page')).body, /widget-recent-posts[\s\S]*A second story[\s\S]*Community story/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
+  const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
+  assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
+  assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);

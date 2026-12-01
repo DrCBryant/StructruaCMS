@@ -544,7 +544,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     });
 
     $registry->register('core/file-download', 'File Download', 'Media', 1, [
-        'source' => ['type' => 'site-path', 'label' => 'File path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'source' => ['type' => 'media-file', 'label' => 'File path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'label' => ['type' => 'text', 'label' => 'Download label', 'default' => 'Download file', 'maxLength' => 200],
     ], static function (array $settings): string {
         if ($settings['source'] === '') return '';

@@ -67,11 +67,9 @@ final class BlockRegistry
                 'osm-embed' => is_string($value) && self::validMapEmbed($value),
                 'language-tag' => is_string($value) && ($value === '' || (strlen($value) <= 63
                     && preg_match('/\A[a-zA-Z]{2,8}(?:-[a-zA-Z0-9]{1,8})*\z/', $value) === 1)),
-                'site-path' => is_string($value) && self::validUrl(
-                    str_starts_with($value, './') ? substr($value, 1) : $value
-                ) && !preg_match('~(?:^|/)\.\.(?:/|$)~', str_replace(chr(92), '/', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0])))
-                    && ($value === '' || str_starts_with($value, './')
-                    || (str_starts_with($value, '/') && !str_starts_with($value, '//'))),
+                'site-path' => is_string($value) && self::validSitePath($value),
+                'media-file' => is_string($value) && (self::validSitePath($value)
+                    || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value) === 1),
                 'image-url' => is_string($value) && self::validUrl($value) && ($value === ''
                     || str_starts_with($value, '/') || preg_match('/\A\?media=[a-f0-9]{32}\z/', $value)
                     || strtolower((string) parse_url($value, PHP_URL_SCHEME)) === 'https'),
@@ -85,6 +83,13 @@ final class BlockRegistry
             $values[$key] = $value;
         }
         return $values;
+    }
+
+    private static function validSitePath(string $value): bool
+    {
+        return self::validUrl(str_starts_with($value, './') ? substr($value, 1) : $value)
+            && !preg_match('~(?:^|/)\.\.(?:/|$)~', str_replace(chr(92), '/', rawurldecode(explode('?', explode('#', $value, 2)[0], 2)[0])))
+            && ($value === '' || str_starts_with($value, './') || (str_starts_with($value, '/') && !str_starts_with($value, '//')));
     }
 
     private static function validMapEmbed(string $value): bool

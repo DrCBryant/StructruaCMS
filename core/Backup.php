@@ -307,6 +307,18 @@ final class Backup
             throw new DomainException('The backup contains invalid media metadata.');
         }
         $base = $mediaDirectory . '/' . $id . '.json.blob' . ($version === '' ? '' : '-' . $version);
+        if (($record['kind'] ?? 'image') === 'document') {
+            if (($record['mime'] ?? null) !== 'application/pdf' || $record['width'] !== 0 || $record['height'] !== 0
+                || $record['variants'] !== [] || $record['bytes'] < 1 || $record['bytes'] > Media::MAX_BYTES) {
+                throw new DomainException('The backup contains invalid document metadata.');
+            }
+            $bytes = @file_get_contents($base, false, null, 0, Media::MAX_BYTES + 1);
+            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !Media::validPdf($bytes)) {
+                throw new DomainException('The backup contains invalid PDF data.');
+            }
+            return [basename($base)];
+        }
+        if (($record['kind'] ?? 'image') !== 'image') throw new DomainException('The backup contains an unsupported media kind.');
         self::validateImageFile($base, $record, 0);
         $files = [basename($base)];
         $variants = [];

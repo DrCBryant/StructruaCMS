@@ -367,7 +367,7 @@
         });
       } else {
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
-        if (['url', 'image-url', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';
+        if (['url', 'image-url', 'media-file', 'site-path', 'osm-embed'].includes(field.type)) control.inputMode = 'url';
         control.maxLength = field.maxLength;
         control.value = attributes[key] ?? field.default;
         control.addEventListener('input', () => {
@@ -378,12 +378,13 @@
       }
       controls.set(key, control);
       card.append(labeled(field.label, control));
-      if (field.type === 'image-url' && mediaChoices.length > 0) {
-        const picker = select([['', 'Choose an uploaded image'], ...mediaChoices.map(asset =>
+      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : 'image'));
+      if (['image-url', 'media-file'].includes(field.type) && compatibleMedia.length > 0) {
+        const picker = select([['', 'Choose an uploaded file'], ...compatibleMedia.map(asset =>
           [asset.url, asset.title])]);
-        picker.value = mediaChoices.some(asset => asset.url === control.value) ? control.value : '';
+        picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';
         picker.addEventListener('change', () => {
-          const asset = mediaChoices.find(item => item.url === picker.value);
+          const asset = compatibleMedia.find(item => item.url === picker.value);
           if (!asset) return;
           control.value = attributes[key] = asset.url;
           const altControl = controls.get(field.altField);
@@ -394,7 +395,7 @@
           sync();
         });
         control.addEventListener('input', () => {
-          picker.value = mediaChoices.some(asset => asset.url === control.value) ? control.value : '';
+          picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';
         });
         card.append(labeled('Choose from Media', picker));
       }

@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 if ($post) {
     try {
-        if ($action === 'upload') {
+        if ($action === 'upload-document') {
+            Media::uploadDocument($store, $_FILES['document'] ?? [], field($_POST, 'title'));
+        } elseif ($action === 'upload') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'));
         } elseif ($action === 'replace') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'),

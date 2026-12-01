@@ -11,14 +11,31 @@
 <label>Alternative text <input name="alt" maxlength="500" value="<?= escape(field($_POST, 'alt')) ?>"></label>
 <button name="action" value="upload">Upload image</button>
 </form>
-<h2>Uploaded images</h2>
+<h2>Upload PDF</h2>
+<form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<label>PDF file <input type="file" name="document" required accept="application/pdf,.pdf"></label>
+<label>Title <input name="title" maxlength="200" required></label>
+<button name="action" value="upload-document">Upload PDF</button>
+</form>
+<h2>Uploaded media</h2>
 <form method="get" action="<?= escape(url()) ?>">
 <input type="hidden" name="route" value="media">
-<label>Search images <input type="search" name="q" value="<?= escape($search) ?>"></label>
+<label>Search media <input type="search" name="q" value="<?= escape($search) ?>"></label>
 <button>Search</button>
 </form>
-<?php if ($records === []): ?><p><?= $search === '' ? 'No images uploaded.' : 'No matching images.' ?></p><?php endif; ?>
+<?php if ($records === []): ?><p><?= $search === '' ? 'No media uploaded.' : 'No matching media.' ?></p><?php endif; ?>
 <?php foreach ($records as $asset): ?>
+<?php if (($asset['kind'] ?? 'image') === 'document'): ?>
+<section><h3><?= escape($asset['title']) ?></h3>
+<p><a href="<?= escape(url(['media' => $asset['id']])) ?>">Download PDF</a></p>
+<label>Widget file URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
+<?php if (isset($usage[$asset['id']]) || isset($layoutUsage[$asset['id']])): ?><p>Referenced by a page or saved layout.</p><?php else: ?>
+<form method="post" action="<?= escape(url(['route' => 'media'])) ?>"><?= token() ?>
+<input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label>
+<button name="action" value="delete">Delete PDF</button></form><?php endif; ?></section>
+<?php continue; endif; ?>
 <section>
 <h3><?= escape($asset['title']) ?></h3>
 <img class="media-thumbnail" src="<?= escape(url(['media' => $asset['id']])) ?>" alt="<?= escape($asset['alt']) ?>" loading="lazy">

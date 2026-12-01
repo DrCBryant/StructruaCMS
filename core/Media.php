@@ -12,6 +12,30 @@ final class Media
         IMAGETYPE_WEBP => 'image/webp',
     ];
 
+    public static function validPdf(string $bytes): bool
+    {
+        return strlen($bytes) <= self::MAX_BYTES && preg_match('/\A%PDF-(?:1\.[0-7]|2\.0)[\r\n]/', $bytes) === 1
+            && preg_match('/%%EOF[\x00\x09\x0a\x0c\x0d\x20]*\z/', $bytes) === 1;
+    }
+
+    public static function uploadDocument(Store $store, array $file, string $title): void
+    {
+        $temp = $file['tmp_name'] ?? '';
+        if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($temp) || !is_uploaded_file($temp)) {
+            throw new DomainException('Choose a PDF within the upload limit.');
+        }
+        $bytes = file_get_contents($temp, false, null, 0, self::MAX_BYTES + 1);
+        if ($bytes === false || !self::validPdf($bytes)) throw new DomainException('Upload a PDF with a recognized header and trailer, 5 MB or less.');
+        [$title, $alt] = self::labels($title, '');
+        $id = bin2hex(random_bytes(16));
+        $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
+            'kind' => 'document', 'mime' => 'application/pdf', 'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
+        $store->locked(function () use ($store, $id, $record, $bytes): void {
+            if ($store->read('media/' . $id) !== null) throw new RuntimeException('Media ID collision.');
+            $store->writeMedia($id, $record, $bytes);
+        }, true);
+    }
+
     public static function upload(Store $store, array $file, string $title, string $alt, ?string $id = null, string $version = ''): void
     {
         $temp = $file['tmp_name'] ?? '';
@@ -38,7 +62,7 @@ final class Media
         $variants = self::variants($bytes, $image);
         $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing, $variants): void {
             $current = $store->read('media/' . $id);
-            if ($replacing && ($current === null || self::editToken($current) !== $version)
+            if ($replacing && ($current === null || ($current['kind'] ?? 'image') !== 'image' || self::editToken($current) !== $version)
                 || !$replacing && $current !== null) {
                 throw new DomainException('This image changed. Reload the media library and try again.');
             }
@@ -125,10 +149,10 @@ final class Media
             $site = $store->read('site');
             ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
             if (isset(ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? [])[$id])) {
-                throw new DomainException('This image is referenced by a reusable layout.');
+                throw new DomainException('This media item is referenced by a reusable layout.');
             }
             if (isset(self::usage($store->pages())[$id])) {
-                throw new DomainException('This image is referenced by a page or its revision history.');
+                throw new DomainException('This media item is referenced by a page or its revision history.');
             }
             $store->deleteMedia($id);
         }, true);
@@ -179,6 +203,22 @@ final class Media
             return;
         }
         [$record, $bytes] = $image;
+        if (($record['kind'] ?? 'image') === 'document' && ($record['mime'] ?? '') === 'application/pdf') {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="document.pdf"');
+            header('Content-Length: ' . strlen($bytes));
+            header('Cache-Control: public, no-cache');
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
+            return;
+        }
+        if (($record['kind'] ?? 'image') === 'document' && ($record['mime'] ?? null) === 'application/pdf') {
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="download.pdf"');
+            header('Content-Length: ' . strlen($bytes));
+            header('Cache-Control: public, no-cache');
+            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
+            return;
+        }
         if (!in_array($record['mime'] ?? null, self::TYPES, true)) {
             throw new RuntimeException('Unsupported stored media type.');
         }

@@ -248,7 +248,7 @@ if ($actor['role'] === 'author') {
 }
 $mediaChoices = ($record['archived'] ?? false) || $actor['role'] === 'author' ? [] : $store->locked(fn () => array_map(
     static fn (array $asset): array => [
-        'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'],
+        'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'], 'kind' => $asset['kind'] ?? 'image',
     ],
     $store->media()
 ));
