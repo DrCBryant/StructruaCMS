@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add reusable saved-draft layouts with media protection and backup support.
+
+
 - Add ordered plugin actions and filters for publishing and widget rendering.
 
 

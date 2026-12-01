@@ -50,6 +50,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'layouts') {
+    require __DIR__ . '/layouts-admin.php';
+    return;
+}
+
 if ($route === 'plugins') {
     require __DIR__ . '/plugins-admin.php';
     return;

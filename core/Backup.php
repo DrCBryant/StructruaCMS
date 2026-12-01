@@ -26,6 +26,7 @@ final class Backup
         ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
+        ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {
@@ -53,6 +54,12 @@ final class Backup
                     }
                 }
             }
+        }
+        foreach (ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? []) as $id => $_) {
+            if (!isset($media[$id])) throw new DomainException('A reusable layout references an image missing from the backup.');
+        }
+        foreach (ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? []) as $id => $_) {
+            if (!isset($media[$id])) throw new DomainException('A reusable layout references a missing image.');
         }
         if (!isset($publishedPaths[Pages::homepageId($site)])) {
             throw new DomainException('The backup homepage is not published.');

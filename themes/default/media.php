@@ -51,8 +51,10 @@
 </form>
 </details>
 <?php $pageCount = count($usage[$asset['id']] ?? []); ?>
-<?php if ($pageCount > 0): ?>
-<p>In use by <?= $pageCount ?> page<?= $pageCount === 1 ? '' : 's' ?> or their saved revisions.</p>
+<?php $layoutCount = count($layoutUsage[$asset['id']] ?? []); ?>
+<?php if ($pageCount > 0 || $layoutCount > 0): ?>
+<?php if ($pageCount > 0): ?><p>In use by <?= $pageCount ?> page<?= $pageCount === 1 ? '' : 's' ?> or their saved revisions.</p><?php endif; ?>
+<?php if ($layoutCount > 0): ?><p>In use by <?= $layoutCount ?> reusable layout<?= $layoutCount === 1 ? '' : 's' ?>.</p><?php endif; ?>
 <?php else: ?>
 <form method="post" action="<?= escape(url(['route' => 'media'])) ?>">
 <?= token() ?>

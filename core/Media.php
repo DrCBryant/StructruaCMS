@@ -122,6 +122,11 @@ final class Media
             throw new DomainException('Choose an uploaded image.');
         }
         $store->locked(function () use ($store, $id): void {
+            $site = $store->read('site');
+            ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
+            if (isset(ReusableLayouts::mediaUsage($site['reusableLayouts'] ?? [])[$id])) {
+                throw new DomainException('This image is referenced by a reusable layout.');
+            }
             if (isset(self::usage($store->pages())[$id])) {
                 throw new DomainException('This image is referenced by a page or its revision history.');
             }

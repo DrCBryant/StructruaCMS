@@ -55,7 +55,7 @@
         throw new Error(result.error || 'The layout could not be saved.');
       }
       const oldVersion = versionField.value;
-      for (const field of document.querySelectorAll('input[name=version]')) {
+      for (const field of document.querySelectorAll('input[name=version], input[name=pageVersion]')) {
         if (field.value === oldVersion) field.value = result.version;
       }
       saved = snapshot;
@@ -173,6 +173,40 @@
     } finally {
       fileInput.disabled = false;
       importButton.disabled = fileInput.files.length === 0;
+    }
+  });
+
+  const reusableSelect = editor.querySelector('[data-reusable-layout]');
+  const reusableButton = editor.querySelector('[data-apply-reusable]');
+  const reusableStatus = editor.querySelector('[data-reusable-status]');
+  reusableButton?.addEventListener('click', async () => {
+    const before = JSON.stringify(layout);
+    reusableButton.disabled = true;
+    reusableStatus.textContent = '';
+    try {
+      const source = new URL('./index.php', location.href);
+      source.searchParams.set('route', 'layouts');
+      source.searchParams.set('load', reusableSelect.value);
+      const response = await fetch(source);
+      const savedLayout = await response.json();
+      if (!response.ok || !savedLayout.layout) throw new Error(savedLayout.error || 'The layout is unavailable.');
+      savedLayout.layout.rows = savedLayout.layout.rows.map(copyRow);
+      const validated = await fetch(editorUrl, {
+        method: 'POST',
+        body: new URLSearchParams({ action: 'validate-layout', csrf: form.elements.namedItem('csrf').value,
+          layout: JSON.stringify(savedLayout.layout) }),
+      });
+      const result = await validated.json();
+      if (!validated.ok || !result.layout) throw new Error(result.error || 'The layout could not be used.');
+      if (JSON.stringify(layout) !== before) throw new Error('The layout changed. Retry to replace it.');
+      layout = result.layout;
+      remember();
+      refresh();
+      reusableStatus.textContent = 'Layout replaced. Save the draft to keep it.';
+    } catch (error) {
+      reusableStatus.textContent = error instanceof SyntaxError ? 'The server could not load the layout.' : error.message;
+    } finally {
+      reusableButton.disabled = false;
     }
   });
 

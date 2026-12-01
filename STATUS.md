@@ -1,5 +1,8 @@
 # Status
 
+Administrators can save a page draft layout to a named library, replace another editor layout with a fresh-ID copy, undo the replacement, and delete saved layouts. Media referenced by the library cannot be deleted. Library editing, categories and import/export remain pending.
+
+
 Plugins can register ordered callbacks for `page.beforePublish`, `block.beforeRender`, `block.rendered` and `block.afterRender`. Other lifecycle events and extension points remain pending.
 
 

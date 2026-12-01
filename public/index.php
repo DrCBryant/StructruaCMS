@@ -14,6 +14,7 @@ require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/Themes.php';
 require dirname(__DIR__) . '/core/Design.php';
 require dirname(__DIR__) . '/core/Plugins.php';
+require dirname(__DIR__) . '/core/ReusableLayouts.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
@@ -53,7 +54,7 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }

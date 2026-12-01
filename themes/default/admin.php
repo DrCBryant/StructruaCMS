@@ -5,6 +5,7 @@
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>
 <a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
+<a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a>
 <a href="<?= escape(url(['route' => 'design'])) ?>">Design</a>
 <a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
 <a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a>
@@ -128,6 +129,8 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <button type="button" data-import-layout disabled>Replace layout from file</button>
 <span data-transfer-status role="status"></span>
 </div>
+<?php ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0); ?>
+<?php if (($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><span data-reusable-status role="status"></span></div><?php endif; ?>
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
@@ -139,6 +142,9 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 </form>
 <?php endif; ?>
 <?php if ($record !== null): ?>
+<form method="post" action="<?= escape(url(['route' => 'layouts'])) ?>"><?= token() ?>
+<input type="hidden" name="page" value="<?= escape($id) ?>"><input type="hidden" name="pageVersion" value="<?= escape((string) $record['version']) ?>"><input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
+<label>Reusable layout name <input name="title" maxlength="200" required></label><button name="action" value="save">Save draft layout to library</button></form>
 <form method="post">
 <?= token() ?>
 <input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">

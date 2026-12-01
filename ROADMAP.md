@@ -1,5 +1,8 @@
 # Roadmap
 
+Initial reusable layouts can be saved from page drafts, applied in the builder, deleted and backed up. Library editing, categories and import/export remain pending.
+
+
 Initial ordered plugin actions and filters cover pre-publication and widget rendering. Remaining lifecycle hooks and extension points are pending.
 
 
