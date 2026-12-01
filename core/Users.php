@@ -20,7 +20,7 @@ final class Users
         foreach ($users as $name => $user) {
             if (!self::validName($name) || !is_array($user) || !is_string($user['id'] ?? null)
                 || !preg_match('/\A[a-f0-9]{32}\z/', $user['id']) || isset($ids[$user['id']])
-                || !in_array($user['role'] ?? null, ['editor', 'viewer'], true)
+                || !in_array($user['role'] ?? null, ['editor', 'author', 'viewer'], true)
                 || !is_int($user['authVersion'] ?? null) || $user['authVersion'] < 1
                 || !is_string($user['passwordHash'] ?? null) || password_get_info($user['passwordHash'])['algo'] === null) {
                 throw new DomainException('Invalid user account.');
@@ -58,7 +58,7 @@ final class Users
         $account = $site['users'][$name] ?? null;
         if (!is_array($account) || ($identity['id'] ?? null) !== $account['id']
             || ($identity['version'] ?? null) !== $account['authVersion']) return null;
-        return ['role' => $account['role'], 'name' => $name];
+        return ['role' => $account['role'], 'name' => $name, 'id' => $account['id']];
     }
 
     public static function permitted(array $actor, string $route, bool $post, string $action): bool
@@ -66,6 +66,10 @@ final class Users
         if ($actor['role'] === 'administrator') return true;
         if ($route === 'admin' && $post && $action === 'logout') return true;
         if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);
+        if ($actor['role'] === 'author') {
+            return in_array($route, ['admin', 'preview'], true)
+                && (!$post || ($route === 'admin' && in_array($action, ['save', 'save-layout', 'validate-layout', 'logout'], true)));
+        }
         if ($actor['role'] !== 'editor' || !in_array($route, ['admin', 'preview', 'media', 'layouts', 'collections', 'collection-preview'], true)) return false;
         return !($route === 'admin' && $post && in_array($action, ['set-homepage', 'set-404', 'clear-404'], true));
     }

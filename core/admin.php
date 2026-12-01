@@ -38,9 +38,15 @@ if (!Users::permitted($actor, $route, $post, $action)) {
     http_response_code(403);
     exit('Access denied.');
 }
-$store->authorizeWith(static function (?array $current) use ($route, $post, $action): void {
+$store->authorizeWith(static function (?array $current) use ($store, $route, $post, $action): void {
     $currentActor = $current === null ? null : Users::actor($current, $_SESSION['identity'] ?? null);
     if ($currentActor === null || !Users::permitted($currentActor, $route, $post, $action)) throw new AccessDeniedException('Access revoked.');
+    $pageId = field($_GET, 'id');
+    if ($currentActor['role'] === 'author' && $pageId !== '' && in_array($route, ['admin', 'preview'], true)) {
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $pageId)) throw new AccessDeniedException('Page access denied.');
+        $page = $store->read('pages/' . $pageId);
+        if ($page === null || ($page['authorId'] ?? null) !== $currentActor['id']) throw new AccessDeniedException('Page access denied.');
+    }
 });
 if ($post && $action === 'logout' && $route === 'admin') {
     $_SESSION = [];
@@ -160,6 +166,7 @@ if ($post && $route === 'admin' && !$treeAction) {
         'parentId' => field($_POST, 'parent') ?: null,
         'confirm' => field($_POST, 'confirm') === 'yes',
         'revision' => field($_POST, 'revision'),
+        'authorId' => field($_POST, 'authorId'),
         'layout' => array_key_exists('layout', $_POST) ? field($_POST, 'layout') : null,
         'position' => field($_POST, 'position', '0'),
         'navigationVisible' => field($_POST, 'navigationVisible') === 'yes',
@@ -175,7 +182,7 @@ if ($post && $route === 'admin' && !$treeAction) {
         header('Content-Type: application/json; charset=UTF-8');
     }
     try {
-        $key = (new Pages($store))->change($id, $version === false ? -1 : $version, $action, $input);
+        $key = (new Pages($store, $actor))->change($id, $version === false ? -1 : $version, $action, $input);
         if ($autosave) {
             echo json_encode(['version' => $version + 1], JSON_THROW_ON_ERROR);
             return;
@@ -232,10 +239,19 @@ if ($problem !== '' && in_array($action, ['save', 'publish'], true)) {
 }
 $formVersion = $problem === '' || $treeAction ? (string) ($record['version'] ?? 0) : field($_POST, 'version');
 $children = Pages::children($records, $paths, 'draft');
-$mediaChoices = ($record['archived'] ?? false) ? [] : $store->locked(fn () => array_map(
+$parentPaths = $paths;
+if ($actor['role'] === 'author') {
+    $parentPaths = Pages::paths($records, 'published');
+    foreach ($records as $key => $item) {
+        if (($item['authorId'] ?? null) === $actor['id']) $parentPaths[$key] = $item['draft']['title'];
+    }
+    $currentParent = $record['draft']['parentId'] ?? null;
+    if ($currentParent !== null && !isset($parentPaths[$currentParent])) $parentPaths[$currentParent] = 'Current parent';
+}
+$mediaChoices = ($record['archived'] ?? false) || $actor['role'] === 'author' ? [] : $store->locked(fn () => array_map(
     static fn (array $asset): array => [
         'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'],
     ],
     $store->media()
 ));
-render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices', 'actor'));
+render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices', 'actor', 'parentPaths'));

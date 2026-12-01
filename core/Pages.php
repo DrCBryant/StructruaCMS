@@ -5,7 +5,7 @@ final class Pages
 {
     public const INITIAL_HOME_ID = '00000000000000000000000000000001';
 
-    public function __construct(private Store $store) {}
+    public function __construct(private Store $store, private array $actor) {}
 
     public static function snapshot(string $title, string $slug, ?string $parentId, string $body,
         bool $navigationVisible = true, string $seoTitle = '', string $seoDescription = ''): array
@@ -31,6 +31,13 @@ final class Pages
                 ? ['schemaVersion' => 1, 'id' => $key, 'version' => 0, 'draft' => null,
                     'published' => null, 'revisions' => []]
                 : ($pages[$key] ?? throw new DomainException('Page not found.'));
+            if ($this->actor['role'] === 'author') {
+                if (!in_array($action, ['save', 'save-layout'], true)
+                    || ($id !== null && ($page['authorId'] ?? null) !== $this->actor['id'])) {
+                    throw new AccessDeniedException('Page access denied.');
+                }
+                if ($id === null) $page['authorId'] = $this->actor['id'];
+            }
             if ($page['version'] !== $version) {
                 throw new DomainException('This page changed. Reload it before editing again.');
             }
@@ -38,6 +45,20 @@ final class Pages
                 throw new DomainException('Save the page first.');
             }
             $site = $this->store->read('site') ?? throw new RuntimeException('Site configuration is missing.');
+            if ($action === 'assign-author') {
+                $authorId = $input['authorId'] ?? '';
+                if ($authorId !== '') {
+                    $found = false;
+                    foreach ($site['users'] ?? [] as $user) {
+                        if ($user['id'] === $authorId && $user['role'] === 'author') { $found = true; break; }
+                    }
+                    if (!$found) throw new DomainException('Choose an available author.');
+                    $page['authorId'] = $authorId;
+                } else unset($page['authorId']);
+                ++$page['version'];
+                $this->store->write('pages/' . $key, $page);
+                return $key;
+            }
             if ($action === 'set-homepage') {
                 if ($page['published'] === null) {
                     throw new DomainException('Publish this page before making it the homepage.');
@@ -92,6 +113,13 @@ final class Pages
             switch ($action) {
                 case 'save':
                 case 'publish':
+                    if ($this->actor['role'] === 'author' && ($input['parentId'] ?? null) !== null) {
+                        $parent = $pages[$input['parentId']] ?? null;
+                        if ($parent === null || ($parent['published'] === null && ($parent['authorId'] ?? null) !== $this->actor['id']
+                            && ($previous['parentId'] ?? null) !== $input['parentId'])) {
+                            throw new AccessDeniedException('Parent page access denied.');
+                        }
+                    }
                     $page['draft'] = self::snapshot(
                         $input['title'], $input['slug'], $input['parentId'], $input['body'],
                         $input['navigationVisible'], $input['seoTitle'], $input['seoDescription']

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add author accounts with owned page drafts and editor-managed ownership assignment.
+
 - Add separate editor and viewer accounts with server-side access checks and session revocation.
 
 

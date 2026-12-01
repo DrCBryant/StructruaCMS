@@ -8,11 +8,11 @@
 <a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
 <a href="<?= escape(url(['route' => 'users'])) ?>">Users</a>
 <?php endif; ?>
-<a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a>
+<?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'design'])) ?>">Design</a><?php endif; ?>
-<a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
+<?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a><?php endif; ?>
-<a href="<?= escape(url(['route' => 'media'])) ?>">Media</a>
+<?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'media'])) ?>">Media</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a><?php endif; ?>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
@@ -20,6 +20,11 @@
 </form>
 </header>
 <main id="main" class="workspace">
+<?php if ($actor['role'] === 'author'): ?>
+<aside class="panel"><h2>My pages</h2><p><a href="<?= escape(url(['route' => 'admin'])) ?>">New page</a></p><ul>
+<?php foreach ($records as $key => $item): if (($item['authorId'] ?? null) !== $actor['id']) continue; ?>
+<li><a href="<?= escape(url(['route' => 'admin', 'id' => $key])) ?>"><?= escape($item['draft']['title']) ?></a></li><?php endforeach; ?></ul></aside>
+<?php else: ?>
 <aside class="panel" id="page-tree" data-page-tree data-admin-url="<?= escape(url(['route' => 'admin'] + ($id === null ? [] : ['id' => $id]))) ?>" data-csrf="<?= escape($_SESSION['csrf']) ?>">
 <h2>Pages</h2>
 <p><a href="<?= escape(url(['route' => 'admin'])) ?>">New page</a></p>
@@ -63,6 +68,7 @@ $showTree();
 </aside>
 <script src="./assets/vendor/sortable-1.15.6.min.js" defer></script>
 <script src="./assets/page-tree.js" defer></script>
+<?php endif; ?>
 <section class="panel">
 <h1><?= $record === null ? 'New page' : 'Edit page' ?></h1>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
@@ -78,7 +84,7 @@ $showTree();
 <label>Parent page
 <select name="parent">
 <option value="">Top level</option>
-<?php foreach ($paths as $key => $path): ?>
+<?php foreach ($parentPaths as $key => $path): ?>
 <?php if ($key !== $id): ?>
 <option value="<?= escape($key) ?>" <?= $editing['parentId'] === $key ? 'selected' : '' ?>><?= escape($path) ?></option>
 <?php endif; ?>
@@ -133,18 +139,24 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <span data-transfer-status role="status"></span>
 </div>
 <?php ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0); ?>
-<?php if (($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><span data-reusable-status role="status"></span></div><?php endif; ?>
+<?php if ($actor['role'] !== 'author' && ($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><span data-reusable-status role="status"></span></div><?php endif; ?>
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
 <script src="./assets/layout-editor.js" defer></script>
 <div class="actions">
 <button name="action" value="save">Save draft</button>
-<button name="action" value="publish">Publish</button>
+<?php if ($actor['role'] !== 'author'): ?><button name="action" value="publish">Publish</button><?php endif; ?>
 </div>
 </form>
 <?php endif; ?>
-<?php if ($record !== null): ?>
+<?php if ($record !== null && $actor['role'] !== 'author'): ?>
+<form method="post"><input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>"><?= token() ?>
+<label>Page author <select name="authorId"><option value="">Unassigned</option>
+<?php foreach ($site['users'] ?? [] as $username => $account): if ($account['role'] !== 'author') continue; ?>
+<option value="<?= escape($account['id']) ?>" <?= ($record['authorId'] ?? '') === $account['id'] ? 'selected' : '' ?>><?= escape($username) ?></option><?php endforeach; ?>
+<?php if (isset($record['authorId']) && !array_filter($site['users'] ?? [], static fn (array $account): bool => $account['role'] === 'author' && $account['id'] === $record['authorId'])): ?><option value="" selected>Unavailable author</option><?php endif; ?>
+</select></label><button name="action" value="assign-author">Assign author</button></form>
 <form method="post" action="<?= escape(url(['route' => 'layouts'])) ?>"><?= token() ?>
 <input type="hidden" name="page" value="<?= escape($id) ?>"><input type="hidden" name="pageVersion" value="<?= escape((string) $record['version']) ?>"><input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
 <label>Reusable layout name <input name="title" maxlength="200" required></label><button name="action" value="save">Save draft layout to library</button></form>

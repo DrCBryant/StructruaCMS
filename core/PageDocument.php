@@ -19,6 +19,8 @@ final class PageDocument
         if (($record['schemaVersion'] ?? null) !== 1 || ($record['id'] ?? null) !== $id
             || !is_int($record['version'] ?? null) || $record['version'] < 1
             || !self::isSnapshot($record['draft'] ?? null)
+            || (array_key_exists('authorId', $record) && (!is_string($record['authorId'])
+                || !preg_match('/\A[a-f0-9]{32}\z/', $record['authorId'])))
             || !is_bool($record['archived'] ?? false)
             || (($record['archived'] ?? false) && ($record['published'] ?? null) !== null)
             || !array_key_exists('published', $record)
