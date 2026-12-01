@@ -369,6 +369,7 @@ try {
     { id: 'blog', type: 'core/blog', version: 1, attributes: { collection: 'articles', category: 'community', heading: 'Community updates' } },
     { id: 'sorted', type: 'core/collection-list', version: 1, attributes: { collection: 'articles', heading: 'All articles', order: 'title-asc' } },
     { id: 'carousel', type: 'core/post-carousel', version: 1, attributes: { collection: 'articles', category: 'private', label: 'Private category carousel' } },
+    { id: 'recent', type: 'core/recent-posts', version: 1, attributes: { collection: 'articles', heading: 'Recent articles' } },
   ] }] }] });
   assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Blog page', slug: 'blog-page', layout: blogLayout }, true)).status, 403);
   const blogPage = await request(admin, { action: 'publish', version: '0', title: 'Blog page', slug: 'blog-page', layout: blogLayout });
@@ -380,6 +381,10 @@ try {
   const sortedSection = blogPublic.match(/<section class="widget-collection-list">[\s\S]*?<\/section>/)?.[0];
   assert.match(sortedSection, /A second story[\s\S]*Community story/);
   assert.match(blogPublic, /Private category carousel[\s\S]*A second story/);
+  const recentSection = blogPublic.match(/<section class="widget-recent-posts">[\s\S]*?<\/section>/)?.[0];
+  assert.match(recentSection, /Recent articles[\s\S]*A second story[\s\S]*Community story/);
+  assert.match(recentSection, /<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z">\d{4}-\d{2}-\d{2}<\/time>/);
+
   assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Invalid blog', slug: 'invalid-blog', layout: blogLayout.replace('"order":"title-asc"', '"order":"invalid"') })).status, 422);
   const newsAdmin = collectionsAdmin + '&collection=news';
   assert.equal((await request(newsAdmin, { action: 'rename-collection', version: '1', title: 'Newsroom' })).status, 303);
@@ -1793,6 +1798,7 @@ try {
   assert.match((await request(eventUrl)).body, /&lt;Main Hall&gt;/);
   assert.match((await request(eventsAdmin)).body, /name="fields\[details\]"/);
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);
+  assert.match((await request('index.php?page=blog-page')).body, /widget-recent-posts[\s\S]*A second story[\s\S]*Community story/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');

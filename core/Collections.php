@@ -44,6 +44,13 @@ final class Collections
                     || !is_array($entry['revisions'] ?? []) || count($entry['revisions'] ?? []) > 30) {
                     throw new DomainException('Invalid collection entry.');
                 }
+                if (array_key_exists('publishedAt', $entry)) {
+                    $timestamp = $entry['publishedAt'];
+                    $date = is_string($timestamp) ? DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:s.u\Z', $timestamp, new DateTimeZone('UTC')) : false;
+                    if ($date === false || $date->format('Y-m-d\TH:i:s.u\Z') !== $timestamp) {
+                        throw new DomainException('Invalid collection publication date.');
+                    }
+                }
                 foreach ($entry['revisions'] ?? [] as $revision => $snapshot) {
                     if (!is_int($revision) || $revision < 1 || $revision >= $entry['version'] || !is_array($snapshot)) {
                         throw new DomainException('Invalid collection revision.');

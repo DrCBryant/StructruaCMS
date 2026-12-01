@@ -62,7 +62,7 @@ Collection entries have an authenticated saved-draft preview.
 
 Collection entries retain bounded revisions that can be restored as drafts.
 
-Collection List, Blog and Post Carousel use shared published-entry queries with category filtering, title sorting and bounded limits. Date-based ordering, pagination, richer queries and entry templates remain pending.
+Collection List, Blog and Post Carousel use shared published-entry queries with category filtering, title sorting and bounded limits. Publication-date ordering and an initial Recent Posts widget are available. Pagination, richer queries and entry templates remain pending.
 
 Page Search is available as an insertable widget using the public search workflow. Search covers published pages, rendered widget text and published collection entries, with paginated results.
 

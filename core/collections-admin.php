@@ -68,7 +68,10 @@ if ($post) {
                 $assigned = $_POST['categories'] ?? [];
                 $entry['draft'] = ['title' => trim(field($_POST, 'title')), 'body' => field($_POST, 'body'),
                     'fields' => $values, 'categories' => $assigned];
-                if ($action === 'publish-entry') $entry['published'] = $entry['draft'];
+                if ($action === 'publish-entry') {
+                    $entry['published'] = $entry['draft'];
+                    $entry['publishedAt'] ??= (new DateTimeImmutable('now', new DateTimeZone('UTC')))->format('Y-m-d\TH:i:s.u\Z');
+                }
                 ++$entry['version'];
                 $collections[$slug]['entries'][$id] = $entry;
                 ++$collections[$slug]['version'];

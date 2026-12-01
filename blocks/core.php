@@ -571,20 +571,22 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $snapshot = $entry['published'];
             if ($snapshot === null || ($settings['category'] !== ''
                 && !in_array($settings['category'], $snapshot['categories'] ?? [], true))) continue;
-            $items[$id] = $snapshot;
+            $items[$id] = ['snapshot' => $snapshot, 'publishedAt' => $entry['publishedAt'] ?? ''];
         }
         if ($settings['order'] !== 'default') {
             uasort($items, static function (array $left, array $right) use ($settings): int {
-                $comparison = strcmp($left['title'], $right['title']);
+                if ($settings['order'] === 'recent') return strcmp($right['publishedAt'], $left['publishedAt']);
+                $comparison = strcmp($left['snapshot']['title'], $right['snapshot']['title']);
                 return $settings['order'] === 'title-desc' ? -$comparison : $comparison;
             });
         }
-        return array_slice($items, 0, $settings['limit'], true);
+        return array_map(static fn (array $item): array => array_merge($item['snapshot'], ['_publishedAt' => $item['publishedAt']]),
+            array_slice($items, 0, $settings['limit'], true));
     };
     $collectionQueryFields = [
         'collection' => ['type' => 'text', 'label' => 'Collection slug', 'default' => '', 'maxLength' => 80],
         'category' => ['type' => 'text', 'label' => 'Category slug (optional)', 'default' => '', 'maxLength' => 64],
-        'order' => ['type' => 'select', 'label' => 'Order', 'default' => 'default', 'options' => ['default', 'title-asc', 'title-desc']],
+        'order' => ['type' => 'select', 'label' => 'Order', 'default' => 'default', 'options' => ['default', 'title-asc', 'title-desc', 'recent']],
         'limit' => ['type' => 'select', 'label' => 'Maximum entries', 'default' => 10, 'options' => [5, 10, 20, 50]],
     ];
     $registry->register('core/collection-list', 'Collection List', 'Collections', 1, $collectionQueryFields + [
@@ -615,6 +617,26 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         if ($items === '') return '';
         return '<section class="widget-blog">'
             . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>') . $items . '</section>';
+    });
+
+    $recentFields = $collectionQueryFields;
+    $recentFields['order']['default'] = 'recent';
+    $registry->register('core/recent-posts', 'Recent Posts', 'Collections', 1, $recentFields + [
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'showDate' => ['type' => 'select', 'label' => 'Show publication date', 'default' => 'yes', 'options' => ['yes', 'no']],
+    ], static function (array $settings) use ($publishedCollectionEntries): string {
+        $items = '';
+        foreach ($publishedCollectionEntries($settings) as $id => $entry) {
+            $date = $entry['_publishedAt'];
+            $items .= '<li><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id])) . '">'
+                . escape($entry['title']) . '</a>'
+                . ($settings['showDate'] === 'yes' && $date !== ''
+                    ? ' <time datetime="' . escape($date) . '">' . escape(substr($date, 0, 10)) . '</time>' : '') . '</li>';
+        }
+        if ($items === '') return '';
+        return '<section class="widget-recent-posts">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
+            . '<ul>' . $items . '</ul></section>';
     });
 
     $registry->register('core/taxonomy', 'Taxonomy', 'Collections', 1, [

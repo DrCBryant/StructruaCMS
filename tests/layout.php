@@ -5,6 +5,7 @@ require __DIR__ . '/../core/Web.php';
 require __DIR__ . '/../core/Hooks.php';
 require __DIR__ . '/../core/BlockRegistry.php';
 require __DIR__ . '/../core/Layout.php';
+require __DIR__ . '/../core/Collections.php';
 require __DIR__ . '/../blocks/core.php';
 
 function check(bool $condition): void
@@ -341,4 +342,22 @@ try {
     throw new RuntimeException('Accepted an icon outside the built-in catalog.');
 } catch (DomainException) {
 }
+$legacyEntry = ['version' => 1, 'draft' => ['title' => 'Old entry', 'body' => 'Old'],
+    'published' => ['title' => 'Old entry', 'body' => 'Old']];
+$datedEntry = ['version' => 1, 'draft' => ['title' => 'New entry', 'body' => 'New'],
+    'published' => ['title' => 'New entry', 'body' => 'New'], 'publishedAt' => '2026-01-02T03:04:05.123456Z'];
+$collectionData = ['articles' => ['title' => 'Articles', 'version' => 1, 'entries' => [
+    str_repeat('a', 32) => $legacyEntry, str_repeat('b', 32) => $datedEntry,
+]]];
+Collections::validate($collectionData);
+$recentRegistry = new BlockRegistry();
+registerCoreBlocks($recentRegistry, null, $collectionData);
+$recent = $recentRegistry->render(['type' => 'core/recent-posts', 'version' => 1, 'attributes' => ['collection' => 'articles']]);
+check(strpos($recent, 'New entry') < strpos($recent, 'Old entry'));
+check(substr_count($recent, '<time ') === 1);
+$collectionData['articles']['entries'][str_repeat('b', 32)]['publishedAt'] = '2026-02-30T03:04:05.123456Z';
+try {
+    Collections::validate($collectionData);
+    throw new RuntimeException('Accepted an invalid publication date.');
+} catch (DomainException) {}
 echo "Layout checks passed.\n";

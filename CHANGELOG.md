@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Record collection publication dates and add a Recent Posts widget with date ordering.
+
 - Add a Blog widget and shared collection category filtering and title sorting.
 
 - Add a Taxonomy widget for collection category links and published-entry counts.
