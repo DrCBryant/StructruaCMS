@@ -1,5 +1,8 @@
 # Roadmap
 
+Initial editor and viewer accounts supplement the original administrator. Author ownership, custom permissions, additional administrators and account self-service remain pending.
+
+
 Initial reusable layouts can be saved from page drafts, applied in the builder, deleted and backed up. Library editing, categories and import/export remain pending.
 
 

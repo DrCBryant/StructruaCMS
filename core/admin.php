@@ -3,46 +3,54 @@ declare(strict_types=1);
 
 $action = field($_POST, 'action');
 $problem = '';
-if (empty($_SESSION['administrator'])) {
+$actor = Users::actor($site, $_SESSION['identity'] ?? null);
+if ($actor === null) {
+    unset($_SESSION['identity']);
     if (in_array($route, ['preview', 'collection-preview'], true)) {
         http_response_code(403);
         exit('Sign in to preview a draft.');
     }
-    if ($post && $action === 'login') {
+    if ($post && $action === 'login' && $route === 'admin') {
+        $name = strtolower(trim(field($_POST, 'username')));
         $password = field($_POST, 'password');
-        $authenticated = $store->locked(function () use ($store, $site, $password) {
+        $identity = $store->locked(function () use ($store, $name, $password) {
             $now = time();
             $attempt = $store->read('login');
-            if (($attempt['until'] ?? 0) <= $now) {
-                $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
-            }
-            if ($attempt['count'] >= 10) {
-                return false;
-            }
-            if (strlen($password) <= 72 && !str_contains($password, "\0")
-                && password_verify($password, $site['passwordHash'])) {
-                $attempt['count'] = 0;
-                $store->write('login', $attempt);
-                return true;
-            }
-            ++$attempt['count'];
+            if (($attempt['until'] ?? 0) <= $now) $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
+            if ($attempt['count'] >= 10) return null;
+            $current = $store->read('site');
+            $identity = Users::authenticate($current, $name, $password);
+            $attempt['count'] = $identity === null ? $attempt['count'] + 1 : 0;
             $store->write('login', $attempt);
-            return false;
+            return $identity;
         }, true);
-        if ($authenticated) {
+        if ($identity !== null) {
             session_regenerate_id(true);
-            $_SESSION = ['administrator' => true, 'csrf' => bin2hex(random_bytes(32))];
+            $_SESSION = ['identity' => $identity, 'csrf' => bin2hex(random_bytes(32))];
             go(['route' => 'admin']);
         }
-        $problem = 'Sign-in failed. Check your password or try again in a minute.';
+        $problem = 'Sign-in failed. Check your credentials or try again in a minute.';
     }
     render('login', compact('problem'));
     return;
 }
+if (!Users::permitted($actor, $route, $post, $action)) {
+    http_response_code(403);
+    exit('Access denied.');
+}
+$store->authorizeWith(static function (?array $current) use ($route, $post, $action): void {
+    $currentActor = $current === null ? null : Users::actor($current, $_SESSION['identity'] ?? null);
+    if ($currentActor === null || !Users::permitted($currentActor, $route, $post, $action)) throw new AccessDeniedException('Access revoked.');
+});
 if ($post && $action === 'logout' && $route === 'admin') {
     $_SESSION = [];
     session_destroy();
     go(['route' => 'admin']);
+}
+
+if ($route === 'users') {
+    require __DIR__ . '/users-admin.php';
+    return;
 }
 
 if ($route === 'media') {
@@ -183,6 +191,11 @@ if ($post && $route === 'admin' && !$treeAction) {
     }
 }
 [$site, $records] = $store->locked(fn () => [$store->read('site'), $store->pages()]);
+if ($actor['role'] === 'viewer' && $route === 'admin') {
+    $paths = Pages::paths($records, 'draft');
+    render('viewer', compact('site', 'records', 'paths'));
+    return;
+}
 $record = $id === null ? null : ($records[$id] ?? null);
 if ($id !== null && $record === null || $route === 'preview' && $record === null) {
     http_response_code(404);
@@ -198,7 +211,7 @@ if ($route === 'preview') {
             exit('Preview viewport unavailable.');
         }
         securityPolicy(allowFrame: true);
-        render('preview', compact('site', 'record', 'id', 'devices', 'device'));
+        render('preview', compact('site', 'record', 'id', 'devices', 'device', 'actor'));
         return;
     }
     $page = $record['draft'];
@@ -225,4 +238,4 @@ $mediaChoices = ($record['archived'] ?? false) ? [] : $store->locked(fn () => ar
     ],
     $store->media()
 ));
-render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices'));
+render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices', 'actor'));

@@ -33,7 +33,8 @@ if ($post) {
             || !is_uploaded_file($file['tmp_name'])) {
             throw new DomainException('Choose a backup archive that fits the PHP upload and post limits.');
         }
-        Backup::restore($store, $file['tmp_name']);
+        $epoch = Backup::restore($store, $file['tmp_name']);
+        if (($_SESSION['identity']['kind'] ?? null) === 'owner') $_SESSION['identity']['epoch'] = $epoch;
         go(['route' => 'backups', 'restored' => 'yes']);
     } catch (DomainException $error) {
         http_response_code(422);

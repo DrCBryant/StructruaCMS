@@ -4,7 +4,8 @@
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
 <?= token() ?>
-<label>Administrator password <input type="password" name="password" required maxlength="72" autocomplete="current-password"></label>
+<label>Username (leave blank for administrator) <input name="username" maxlength="32" autocomplete="username"></label>
+<label>Password <input type="password" name="password" required maxlength="72" autocomplete="current-password"></label>
 <button name="action" value="login">Sign in</button>
 </form>
 </main>

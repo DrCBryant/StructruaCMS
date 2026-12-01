@@ -4,6 +4,7 @@ declare(strict_types=1);
 final class Store
 {
     private string $root;
+    private ?Closure $authorization = null;
 
     public function __construct(string $path, string $documentRoot)
     {
@@ -37,6 +38,11 @@ final class Store
         return DIRECTORY_SEPARATOR === '\\' ? strtolower($path) : $path;
     }
 
+    public function authorizeWith(Closure $authorization): void
+    {
+        $this->authorization = $authorization;
+    }
+
     public function locked(callable $operation, bool $write = false): mixed
     {
         $lock = fopen($this->root . '/.lock', 'c+b');
@@ -47,6 +53,7 @@ final class Store
             if (!flock($lock, $write ? LOCK_EX : LOCK_SH)) {
                 throw new RuntimeException('Unable to acquire storage lock.');
             }
+            if ($this->authorization !== null) ($this->authorization)($this->read('site'));
             return $operation();
         } finally {
             fclose($lock);
@@ -201,9 +208,9 @@ final class Store
         });
     }
 
-    public function restoreBackupArchive(string $archivePath): void
+    public function restoreBackupArchive(string $archivePath): string
     {
-        $this->locked(function () use ($archivePath): void {
+        return $this->locked(function () use ($archivePath): string {
             $transaction = bin2hex(random_bytes(16));
             $stageName = 'restore-stage-' . $transaction;
             $stage = $this->root . '/' . $stageName;
@@ -215,11 +222,16 @@ final class Store
             try {
                 Backup::extractArchive($archivePath, $stage);
                 Backup::validateDirectory($stage, true);
+                $stagedSite = json_decode((string) file_get_contents($stage . '/site.json'), true, 512, JSON_THROW_ON_ERROR);
+                $epoch = bin2hex(random_bytes(16));
+                $stagedSite['authEpoch'] = $epoch;
+                $this->writeJson($stage . '/site.json', $stagedSite);
             } catch (Throwable $error) {
                 $this->removeTree($stage);
                 throw $error;
             }
             $this->installRestoreStage($transaction, $stage);
+            return $epoch;
         }, true);
     }
 

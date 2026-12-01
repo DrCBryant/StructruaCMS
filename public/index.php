@@ -14,6 +14,7 @@ require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/Themes.php';
 require dirname(__DIR__) . '/core/Design.php';
 require dirname(__DIR__) . '/core/Plugins.php';
+require dirname(__DIR__) . '/core/Users.php';
 require dirname(__DIR__) . '/core/ReusableLayouts.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
@@ -54,7 +55,7 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts', 'users'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
@@ -181,6 +182,9 @@ try {
         header('X-Robots-Tag: noindex');
     }
     render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing', 'collections') + ['preview' => false, 'pageId' => $missing ? null : $id]);
+} catch (AccessDeniedException $failure) {
+    http_response_code(403);
+    echo 'Access denied.';
 } catch (Throwable $failure) {
     error_log((string) $failure);
     http_response_code(500);

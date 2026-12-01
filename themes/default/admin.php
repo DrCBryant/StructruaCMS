@@ -2,16 +2,19 @@
 <header class="bar">
 <strong><?= escape($site['title']) ?></strong>
 <a href="<?= escape(url()) ?>">View site</a>
+<?php if ($actor['role'] === 'administrator'): ?>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>
 <a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
+<a href="<?= escape(url(['route' => 'users'])) ?>">Users</a>
+<?php endif; ?>
 <a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a>
-<a href="<?= escape(url(['route' => 'design'])) ?>">Design</a>
+<?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'design'])) ?>">Design</a><?php endif; ?>
 <a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
-<a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a>
+<?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a><?php endif; ?>
 <a href="<?= escape(url(['route' => 'media'])) ?>">Media</a>
-<a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a>
-<a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a>
+<?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a><?php endif; ?>
+<?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a><?php endif; ?>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
 <?= token() ?><button name="action" value="logout">Sign out</button>
 </form>
@@ -165,6 +168,7 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <button name="action" value="restore">Restore as draft</button>
 </form>
 <?php endif; ?>
+<?php if ($actor['role'] === 'administrator'): ?>
 <?php if ($record['published'] !== null): ?>
 <form method="post">
 <?= token() ?><input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">
@@ -183,6 +187,7 @@ $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAP
 <input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">
 <button name="action" value="set-homepage">Make homepage</button>
 </form>
+<?php endif; ?>
 <?php endif; ?>
 <?php if ($id !== Pages::homepageId($site)): ?>
 <h2>Page availability</h2>

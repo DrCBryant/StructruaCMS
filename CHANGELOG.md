@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add separate editor and viewer accounts with server-side access checks and session revocation.
+
+
 - Add reusable saved-draft layouts with media protection and backup support.
 
 

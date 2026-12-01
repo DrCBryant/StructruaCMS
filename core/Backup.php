@@ -14,9 +14,9 @@ final class Backup
         return $store->createBackupArchive();
     }
 
-    public static function restore(Store $store, string $archivePath): void
+    public static function restore(Store $store, string $archivePath): string
     {
-        $store->restoreBackupArchive($archivePath);
+        return $store->restoreBackupArchive($archivePath);
     }
 
     public static function validateDirectory(string $root, bool $strict = false): void
@@ -27,6 +27,7 @@ final class Backup
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
+        Users::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {

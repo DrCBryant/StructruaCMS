@@ -1,5 +1,5 @@
 <?php $heading = 'Preview · ' . $record['draft']['title']; require __DIR__ . '/header.php'; ?>
-<header class="bar"><a href="<?= escape(url(['route' => 'admin', 'id' => $id])) ?>">Back to editor</a></header>
+<header class="bar"><a href="<?= escape(url(['route' => 'admin', 'id' => $id])) ?>"><?= ($actor['role'] ?? '') === 'viewer' ? 'Back to pages' : 'Back to editor' ?></a></header>
 <main id="main">
 <section class="preview-controls" aria-labelledby="preview-title">
 <h1 id="preview-title"><?= escape($heading) ?></h1>

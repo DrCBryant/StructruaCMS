@@ -1,5 +1,8 @@
 # Status
 
+The original administrator can manage separate editor and viewer accounts. Editors manage and publish content; viewers can list and preview drafts but cannot mutate content. Account updates, deletion and backup restoration revoke existing non-owner sessions. Author ownership, custom permissions, additional administrators and self-service password management remain pending. Existing administrator sessions must sign in again after this update.
+
+
 Administrators can save a page draft layout to a named library, replace another editor layout with a fresh-ID copy, undo the replacement, and delete saved layouts. Media referenced by the library cannot be deleted. Library editing, categories and import/export remain pending.
 
 

@@ -1,0 +1,72 @@
+<?php
+declare(strict_types=1);
+
+final class AccessDeniedException extends RuntimeException {}
+
+final class Users
+{
+    public static function validName(mixed $name): bool
+    {
+        return is_string($name) && preg_match('/\A[a-z][a-z0-9_-]{2,31}\z/', $name) === 1 && $name !== 'admin';
+    }
+
+    public static function validate(mixed $users, mixed $version, mixed $epoch): void
+    {
+        if (!is_array($users) || count($users) > 100 || !is_int($version) || $version < 0
+            || !is_string($epoch) || ($epoch !== '' && !preg_match('/\A[a-f0-9]{32}\z/', $epoch))) {
+            throw new DomainException('Invalid account configuration.');
+        }
+        $ids = [];
+        foreach ($users as $name => $user) {
+            if (!self::validName($name) || !is_array($user) || !is_string($user['id'] ?? null)
+                || !preg_match('/\A[a-f0-9]{32}\z/', $user['id']) || isset($ids[$user['id']])
+                || !in_array($user['role'] ?? null, ['editor', 'viewer'], true)
+                || !is_int($user['authVersion'] ?? null) || $user['authVersion'] < 1
+                || !is_string($user['passwordHash'] ?? null) || password_get_info($user['passwordHash'])['algo'] === null) {
+                throw new DomainException('Invalid user account.');
+            }
+            $ids[$user['id']] = true;
+        }
+    }
+
+    public static function authenticate(array $site, string $name, string $password): ?array
+    {
+        self::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
+        if (strlen($password) > 72 || str_contains($password, "\0")) return null;
+        $owner = $name === '' || $name === 'admin';
+        $account = $site['users'][$name] ?? null;
+        $hash = $owner ? $site['passwordHash'] : ($account['passwordHash'] ?? $site['passwordHash']);
+        if (!password_verify($password, $hash)) return null;
+        $epoch = $site['authEpoch'] ?? '';
+        if ($owner) return ['kind' => 'owner', 'fingerprint' => hash('sha256', $hash), 'epoch' => $epoch];
+        if (!is_array($account)) return null;
+        return ['kind' => 'user', 'name' => $name, 'id' => $account['id'], 'version' => $account['authVersion'], 'epoch' => $epoch];
+    }
+
+    public static function actor(array $site, mixed $identity): ?array
+    {
+        self::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
+        if (!is_array($identity) || !is_string($identity['epoch'] ?? null)
+            || !hash_equals($site['authEpoch'] ?? '', $identity['epoch'])) return null;
+        if (($identity['kind'] ?? null) === 'owner') {
+            $fingerprint = $identity['fingerprint'] ?? null;
+            return is_string($fingerprint) && hash_equals(hash('sha256', $site['passwordHash']), $fingerprint)
+                ? ['role' => 'administrator', 'name' => 'admin'] : null;
+        }
+        $name = $identity['name'] ?? null;
+        if (($identity['kind'] ?? null) !== 'user' || !self::validName($name)) return null;
+        $account = $site['users'][$name] ?? null;
+        if (!is_array($account) || ($identity['id'] ?? null) !== $account['id']
+            || ($identity['version'] ?? null) !== $account['authVersion']) return null;
+        return ['role' => $account['role'], 'name' => $name];
+    }
+
+    public static function permitted(array $actor, string $route, bool $post, string $action): bool
+    {
+        if ($actor['role'] === 'administrator') return true;
+        if ($route === 'admin' && $post && $action === 'logout') return true;
+        if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);
+        if ($actor['role'] !== 'editor' || !in_array($route, ['admin', 'preview', 'media', 'layouts', 'collections', 'collection-preview'], true)) return false;
+        return !($route === 'admin' && $post && in_array($action, ['set-homepage', 'set-404', 'clear-404'], true));
+    }
+}

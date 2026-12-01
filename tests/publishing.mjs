@@ -102,6 +102,72 @@ try {
   const precedingCookie = cookie;
   assert.equal((await request(admin, { action: 'login', password })).status, 303);
   assert.notEqual(cookie, precedingCookie);
+  await request(admin);
+  const usersRoute = 'index.php?route=users';
+  const accountPassword = 'editor-password-long-enough';
+  const viewerPassword = 'viewer-password-long-enough';
+  assert.doesNotMatch((await request(usersRoute, undefined, true)).body, /Create account/);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'editor', password: accountPassword, csrf: 'bad' })).status, 403);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'admin', role: 'editor', password: accountPassword })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'administrator', password: accountPassword })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'editor', password: accountPassword })).status, 303);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'viewer1', role: 'viewer', password: viewerPassword })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'create', version: '1', username: 'viewer1', role: 'viewer', password: viewerPassword })).status, 303);
+  assert.doesNotMatch((await request(usersRoute)).body, /editor-password-long-enough|viewer-password-long-enough|\$2[aby]\$/);
+  function separateClient() {
+    let clientCookie = '', clientCsrf = '';
+    return async (path, form) => {
+      const response = await fetch(new URL(path, base), { redirect: 'manual', headers: clientCookie ? { cookie: clientCookie } : {},
+        method: form ? 'POST' : 'GET', body: form ? new URLSearchParams({ csrf: clientCsrf, ...form }) : undefined });
+      const body = await response.text();
+      clientCookie = response.headers.get('set-cookie')?.split(';')[0] ?? clientCookie;
+      clientCsrf = body.match(/name="csrf" value="([^"]+)"/)?.[1] ?? clientCsrf;
+      return { status: response.status, body, location: response.headers.get('location') };
+    };
+  }
+  const editorClient = separateClient();
+  const viewerClient = separateClient();
+  const unknownClient = separateClient();
+  await unknownClient(admin);
+  assert.equal((await unknownClient(admin, { action: 'login', username: 'nonexistent', password })).status, 200);
+  assert.match((await unknownClient(admin)).body, /Sign in/);
+  await editorClient(admin);
+  assert.equal((await editorClient(admin, { action: 'login', username: 'editor1', password: accountPassword })).status, 303);
+  const editorDashboard = await editorClient(admin);
+  assert.match(editorDashboard.body, /New page/);
+  assert.doesNotMatch(editorDashboard.body, /route=users|route=plugins|route=backups|route=design/);
+  for (const route of ['users', 'plugins', 'themes', 'design', 'widgets', 'backups', 'backup-download', 'submissions', 'redirects']) {
+    assert.equal((await editorClient('index.php?route=' + route)).status, 403, route);
+  }
+  assert.equal((await editorClient(admin, { action: 'set-homepage', version: '1' })).status, 403);
+  const editorPage = await editorClient(admin, { action: 'publish', version: '0', title: 'Editor page', slug: 'editor-page' });
+  assert.equal(editorPage.status, 303);
+  assert.match((await request('index.php?page=editor-page')).body, /Editor page/);
+  await viewerClient(admin);
+  assert.equal((await viewerClient(admin, { action: 'login', username: 'viewer1', password: viewerPassword })).status, 303);
+  const viewerDashboard = await viewerClient(admin);
+  assert.match(viewerDashboard.body, /Preview Editor page/);
+  assert.doesNotMatch(viewerDashboard.body, /New page|Save draft|Publish/);
+  assert.equal((await viewerClient('index.php?route=preview&id=00000000000000000000000000000001')).status, 200);
+  assert.equal((await viewerClient(admin, { action: 'publish', version: '0', title: 'Forbidden', slug: 'forbidden' })).status, 403);
+  assert.equal((await viewerClient('index.php?route=media')).status, 403);
+  assert.equal((await viewerClient(usersRoute)).status, 403);
+  assert.equal((await viewerClient('index.php?route=backup-download')).status, 403);
+  assert.equal((await request(usersRoute, { action: 'update', version: '2', username: 'editor1', role: 'viewer' })).status, 303);
+  assert.match((await editorClient(admin)).body, /Sign in/);
+  assert.equal((await editorClient(admin, { action: 'login', username: 'editor1', password: accountPassword })).status, 303);
+  assert.doesNotMatch((await editorClient(admin)).body, /New page/);
+  assert.equal((await request(usersRoute, { action: 'update', version: '3', username: 'editor1', role: 'editor', password: 'replacement-password-long' })).status, 303);
+  assert.match((await editorClient(admin)).body, /Sign in/);
+  assert.equal((await editorClient(admin, { action: 'login', username: 'editor1', password: accountPassword })).status, 200);
+  assert.equal((await editorClient(admin, { action: 'login', username: 'editor1', password: 'replacement-password-long' })).status, 303);
+  assert.match((await editorClient(admin)).body, /New page/);
+  assert.equal((await request(usersRoute, { action: 'delete', version: '4', username: 'viewer1' })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'delete', version: '4', username: 'viewer1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(usersRoute, { action: 'create', version: '5', username: 'viewer1', role: 'viewer', password: viewerPassword })).status, 303);
+  assert.match((await viewerClient(admin)).body, /Sign in/);
+  assert.equal((await viewerClient(admin, { action: 'login', username: 'viewer1', password: viewerPassword })).status, 303);
+  assert.equal((await request(editorPage.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
   const editor = await request(admin);
   const themesRoute = 'index.php?route=themes';
   assert.doesNotMatch((await request(themesRoute, undefined, true)).body, /Activate Paper/);
@@ -1096,6 +1162,15 @@ try {
       await editorPage.locator('input[name=slug]').fill('reused-page');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.match((await request('index.php?page=reused-page')).body, /Right column/);
+      await editorPage.goto(new URL(usersRoute, base).href);
+      const createUser = editorPage.locator('form').filter({ has: editorPage.getByRole('button', { name: 'Create account' }) });
+      await createUser.getByLabel('Username').fill('browseruser');
+      await createUser.getByLabel('Role').selectOption('viewer');
+      await createUser.getByLabel('Password', { exact: true }).fill('browser-user-password-long');
+      await createUser.getByRole('button', { name: 'Create account' }).click();
+      assert.equal(await editorPage.getByRole('heading', { name: 'browseruser', exact: true }).isVisible(), true);
+      const accountVersion = (await request(usersRoute)).body.match(/name="version" value="(\d+)"/)[1];
+      assert.equal((await request(usersRoute, { action: 'delete', version: accountVersion, username: 'browseruser', confirm: 'yes' })).status, 303);
       await editorPage.goto(new URL(pluginPage.location, base).href);
       const pluginWidget = editorPage.getByRole('group', { name: 'Notice', exact: true });
       await pluginWidget.getByLabel('Notice message').fill('Private plugin draft');
@@ -1591,6 +1666,7 @@ try {
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.match((await viewerClient(admin)).body, /Sign in/);
   assert.match((await request(layoutsRoute)).body, /Library layout/);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
   assert.match((await request(pluginsRoute)).body, /Deactivate Notice/);
