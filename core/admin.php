@@ -50,6 +50,11 @@ if ($route === 'media') {
     return;
 }
 
+if ($route === 'plugins') {
+    require __DIR__ . '/plugins-admin.php';
+    return;
+}
+
 if ($route === 'design') {
     require __DIR__ . '/design-admin.php';
     return;
@@ -123,7 +128,7 @@ if ($post && $route === 'admin' && $action === 'validate-layout') {
     header('Content-Type: application/json; charset=UTF-8');
     try {
         $current = $store->locked(fn () => $store->read('site'));
-        $layout = Layout::fromEditor(field($_POST, 'layout'), blockRegistry(), $current['disabledWidgets'] ?? []);
+        $layout = Layout::fromEditor(field($_POST, 'layout'), blockRegistry($current), $current['disabledWidgets'] ?? []);
         echo json_encode(['layout' => $layout], JSON_THROW_ON_ERROR);
     } catch (DomainException $error) {
         http_response_code(422);
@@ -201,7 +206,7 @@ if ($problem !== '' && in_array($action, ['save', 'publish'], true)) {
     $editing = $input;
     if (isset($input['layout'])) {
         try {
-            $editing['layout'] = Layout::fromEditor($input['layout'], blockRegistry());
+            $editing['layout'] = Layout::fromEditor($input['layout'], blockRegistry($site));
         } catch (DomainException) {
             $editing['layout'] = $record['draft']['layout'] ?? ['rows' => []];
         }

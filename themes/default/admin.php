@@ -4,6 +4,7 @@
 <a href="<?= escape(url()) ?>">View site</a>
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>
+<a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
 <a href="<?= escape(url(['route' => 'design'])) ?>">Design</a>
 <a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a>
 <a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a>
@@ -98,7 +99,7 @@ $showTree();
 <label>Search description <textarea name="seoDescription" maxlength="400" rows="3"><?= escape($editing['seoDescription'] ?? '') ?></textarea></label>
 <?php
 $layoutJson = json_encode($editing['layout'] ?? ['rows' => []], JSON_THROW_ON_ERROR);
-$widgetDefinitions = blockRegistry()->settings();
+$widgetDefinitions = blockRegistry($site)->settings();
 foreach ($site['disabledWidgets'] ?? [] as $type) {
     if (isset($widgetDefinitions[$type])) {
         $widgetDefinitions[$type]['disabled'] = true;

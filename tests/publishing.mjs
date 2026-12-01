@@ -724,6 +724,46 @@ try {
   const submissionId = inbox.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId })).status, 422);
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes', csrf: 'bad' })).status, 403);
+  const pluginsRoute = 'index.php?route=plugins';
+  const pluginVersion = async () => (await request(pluginsRoute)).body.match(/name="version" value="(\d+)"/)[1];
+  assert.doesNotMatch((await request(pluginsRoute, undefined, true)).body, /Activate Notice/);
+  assert.match((await request(pluginsRoute)).body, /Activate Notice/);
+  assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: 'notice', csrf: 'bad' })).status, 403);
+  assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: '../notice' })).status, 422);
+  assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: 'missing' })).status, 422);
+  const brokenPluginId = 'test-' + randomUUID().replaceAll('-', '');
+  const brokenPluginDir = join('plugins', brokenPluginId);
+  await mkdir(brokenPluginDir);
+  try {
+    const manifestPath = join(brokenPluginDir, 'plugin.json');
+    const entryPath = join(brokenPluginDir, 'plugin.php');
+    await writeFile(entryPath, '<?php return static function ($registry): void { throw new RuntimeException("intentional test failure"); };');
+    await writeFile(manifestPath, JSON.stringify({ id: brokenPluginId, name: 'Test plugin', version: '1.0.0', minPhp: '99.0.0' }));
+    assert.match((await request(pluginsRoute)).body, /Incompatible with this PHP version/);
+    assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: brokenPluginId })).status, 422);
+    await writeFile(manifestPath, JSON.stringify({ id: brokenPluginId, name: 'Test plugin', version: '1.0.0', minPhp: '8.2.0' }));
+    assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: brokenPluginId })).status, 422);
+    assert.equal(await pluginVersion(), '0');
+  } finally {
+    await rm(join(brokenPluginDir, 'plugin.php'), { force: true });
+    await rm(join(brokenPluginDir, 'plugin.json'), { force: true });
+    await rmdir(brokenPluginDir);
+  }
+  assert.equal((await request(pluginsRoute, { action: 'activate', version: '0', plugin: 'notice' })).status, 303);
+  assert.equal((await request(pluginsRoute, { action: 'deactivate', version: '0', plugin: 'notice' })).status, 422);
+  assert.match((await request('index.php?route=widgets&q=notice')).body, /Notice/);
+  const pluginLayout = JSON.stringify({ rows: [{ id: 'plugin-row', columns: [{ id: 'plugin-column', width: 100, blocks: [
+    { id: 'plugin-widget', type: 'notice/notice', version: 1, attributes: { title: 'Library notice', message: '<Open today>', tone: 'success' } },
+  ] }] }] });
+  const pluginPage = await request(admin, { title: 'Plugin page', slug: 'plugin-page', version: '0', layout: pluginLayout, action: 'publish' });
+  assert.equal(pluginPage.status, 303);
+  assert.match((await request('index.php?page=plugin-page')).body, /widget-notice-success[\s\S]*&lt;Open today&gt;/);
+  assert.match((await request('index.php?search=Open%20today')).body, /plugin-page/);
+  assert.equal((await request(pluginsRoute, { action: 'deactivate', version: '1', plugin: 'notice' })).status, 303);
+  assert.doesNotMatch((await request('index.php?page=plugin-page')).body, /Open today/);
+  assert.match((await request(pluginPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: notice\/notice/);
+  assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
+  assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
   const richLayout = { rows: [{ id: 'rich-row', columns: [{ id: 'rich-column', width: 100, blocks: [
     { id: 'rich', type: 'core/editor', version: 1, attributes: { blocks: [
       { type: 'heading2', segments: [{ text: 'Our <mission>', format: 'bold' }] },
@@ -981,6 +1021,17 @@ try {
         await rm(join(fixtureDir, 'spanish.vtt'), { force: true });
         await rmdir(fixtureDir);
       }
+      await editorPage.goto(new URL(pluginsRoute, base).href);
+      await editorPage.getByRole('button', { name: 'Deactivate Notice' }).click();
+      assert.doesNotMatch((await request('index.php?page=plugin-page')).body, /Open today/);
+      await editorPage.getByRole('button', { name: 'Activate Notice' }).click();
+      assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+      await editorPage.goto(new URL(pluginPage.location, base).href);
+      const pluginWidget = editorPage.getByRole('group', { name: 'Notice', exact: true });
+      await pluginWidget.getByLabel('Notice message').fill('Private plugin draft');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.match((await request(pluginPage.location.replace('route=admin', 'route=preview'))).body, /Private plugin draft/);
+      assert.doesNotMatch((await request('index.php?page=plugin-page')).body, /Private plugin draft/);
       await editorPage.goto(new URL(designRoute, base).href);
       await editorPage.getByLabel('Background color').fill(designValues.background);
       await editorPage.getByLabel('Text color').fill(designValues.text);
@@ -1436,6 +1487,8 @@ try {
   assert.match(download.headers.get('content-type'), /application\/gzip/);
   assert.match(download.headers.get('content-disposition'), /structura-backup-\d{8}-\d{6}\.tar\.gz/);
   const backupBytes = Buffer.from(await download.arrayBuffer());
+  assert.equal((await request(pluginsRoute, { action: 'deactivate', version: await pluginVersion(), plugin: 'notice' })).status, 303);
+  assert.doesNotMatch((await request('index.php?page=plugin-page')).body, /Open today/);
   assert.equal((await request(designRoute, { action: 'reset', version: await designVersion() })).status, 303);
   assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes' })).status, 303);
@@ -1463,6 +1516,15 @@ try {
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
   assert.match((await request(restored.location)).body, /Backup restored/);
+  assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+  assert.match((await request(pluginsRoute)).body, /Deactivate Notice/);
+  const unavailablePluginSite = JSON.parse(await readFile(siteFile, 'utf8'));
+  unavailablePluginSite.activePlugins.push('missing-plugin');
+  await writeFile(siteFile, JSON.stringify(unavailablePluginSite));
+  assert.match((await request(pluginsRoute)).body, /missing-plugin[\s\S]*Unavailable/);
+  assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+  assert.equal((await request(pluginsRoute, { action: 'deactivate', version: await pluginVersion(), plugin: 'missing-plugin' })).status, 303);
+
   assert.match((await request(designCss)).body, /--site-background:#f1f2f3/);
   assert.match((await request('index.php?page=rich-page')).body, /theme-paper\.css/);
   assert.match((await request('index.php?collection=articles')).body, /theme-paper\.css/);

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-$definitions = blockRegistry()->settings();
+$definitions = blockRegistry($site)->settings();
 if ($post) {
     $type = field($_POST, 'widget');
     if (!isset($definitions[$type]) || !in_array($action, ['enable', 'disable', 'favorite', 'unfavorite'], true)) {

@@ -1,5 +1,8 @@
 # Status
 
+The Plugins dashboard discovers trusted local plugin manifests and activates or deactivates widget registration with PHP-version checks and stale-write protection. Existing widget data survives deactivation. Installation, updates, dependency resolution, hooks and other plugin capabilities remain pending.
+
+
 Site Design supports site background, text, link and header colors and a font choice, with versioned saves and reset to theme defaults. Additional design tokens, widget-wide integration and contrast validation remain pending.
 
 

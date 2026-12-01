@@ -12,6 +12,7 @@ require dirname(__DIR__) . '/core/Collections.php';
 require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/Themes.php';
 require dirname(__DIR__) . '/core/Design.php';
+require dirname(__DIR__) . '/core/Plugins.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
@@ -51,7 +52,7 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }
@@ -122,6 +123,7 @@ try {
         if ($query !== '') {
             $registry = new BlockRegistry();
             registerCoreBlocks($registry, null, $collections);
+            Plugins::register($registry, $site);
             foreach ($paths as $key => $path) {
                 $published = $records[$key]['published'];
                 if (($published['indexing'] ?? 'allow') === 'exclude') continue;

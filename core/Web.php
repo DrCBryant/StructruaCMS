@@ -62,6 +62,7 @@ function render(string $template, array $data): void
         Collections::validate($collections);
         registerCoreBlocks($registry, static fn (string $id): ?array =>
             $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null);
+        Plugins::register($registry, $data['site']);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
@@ -72,13 +73,11 @@ function render(string $template, array $data): void
     require Themes::template($data['site'] ?? [], $template);
 }
 
-function blockRegistry(): BlockRegistry
+function blockRegistry(array $site = []): BlockRegistry
 {
-    static $registry;
-    if ($registry === null) {
-        $registry = new BlockRegistry();
-        registerCoreBlocks($registry);
-    }
+    $registry = new BlockRegistry();
+    registerCoreBlocks($registry);
+    Plugins::register($registry, $site);
     return $registry;
 }
 

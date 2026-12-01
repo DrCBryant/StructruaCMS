@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add installed plugin activation and a bundled Notice widget extension.
+
+
 - Add global color and font settings for supported themes.
 
 

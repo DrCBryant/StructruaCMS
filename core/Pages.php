@@ -117,7 +117,7 @@ final class Pages
                     }
                     $page['draft']['sharingImage'] = $sharingImage;
                     $page['draft']['layout'] = isset($input['layout'])
-                        ? Layout::fromEditor($input['layout'], blockRegistry(), $site['disabledWidgets'] ?? [], $storedLayout)
+                        ? Layout::fromEditor($input['layout'], blockRegistry($site), $site['disabledWidgets'] ?? [], $storedLayout)
                         : $storedLayout;
                     $position = filter_var($input['position'], FILTER_VALIDATE_INT, [
                         'options' => ['min_range' => 0, 'max_range' => 999999],
@@ -131,7 +131,7 @@ final class Pages
                     }
                     break;
                 case 'save-layout':
-                    $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', blockRegistry(),
+                    $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', blockRegistry($site),
                         $site['disabledWidgets'] ?? [], $previous['layout']);
                     break;
                 case 'unpublish':

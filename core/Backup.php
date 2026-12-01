@@ -25,6 +25,7 @@ final class Backup
         self::readCollections($root, $site, $strict);
         ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
+        Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         $pages = [];
         $expectedPages = [];
         foreach (glob($root . '/pages/*.json') ?: [] as $path) {

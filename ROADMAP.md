@@ -1,5 +1,8 @@
 # Roadmap
 
+Initial trusted local plugin discovery, widget registration, activation and deactivation are available. Installation, updates, dependency resolution, hooks and additional extension capabilities remain pending.
+
+
 Initial site-wide color and font settings are available for the bundled themes. Additional design tokens, widget integration and contrast validation remain pending.
 
 
@@ -119,7 +122,7 @@ Phase 1 includes per-page search indexing preferences and automatic exclusion di
 | 2B.6 | Field-by-field parity, accessibility, security and asset checks | Pending |
 | 3 | Theme and design controls, media, reusable layouts and live editing | Image uploads, library previews, and image widget URLs implemented. Widget picker implemented. Usage-aware deletion implemented. Stable-URL replacement, editable media metadata, and media search implemented. Responsive JPEG and PNG variants available with GD. Remaining Phase 3 work pending |
 | 4 | Collections, relationships, taxonomy, dynamic templates and search | Pending |
-| 5 | Extension lifecycle, hooks, custom fields, granular roles and interchange | Pending |
+| 5 | Extension lifecycle, hooks, custom fields, granular roles and interchange | Local plugin discovery, widget registration, activation and deactivation implemented; remaining lifecycle and extension work pending |
 | 6 | Backup and restoration, secure updates, accessibility and performance validation, deployment and ZIP | Full authenticated gzip TAR backup export and staged, recoverable restore implemented. Security hardening, accessibility/performance validation, hosting verification, and release ZIP pending |
 
 The MVP requires the structural builder, media editing, revision restoration, full content backup and restoration, and a tested uploadable package. Backup/restore is implemented; the package and broader production gates remain open.
