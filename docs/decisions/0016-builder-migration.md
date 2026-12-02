@@ -3,3 +3,5 @@
 Migrate the existing Page Builder incrementally to Vue 3 and TypeScript, preserving the current JSON layout contract and server-side validation. The first slice moves undo/redo state and controls to a Vue component, while the existing editor continues to own layout editing, drag and drop, autosave and persistence. The history retains the previous grouping, branching and 41-snapshot limit. The compiled ES module and Vue license are checked in; Node.js and build dependencies are needed only for development, not production.
 
 Vite builds the administrative asset with its public-directory copying disabled. TypeScript and Vitest cover the history state, and the existing integration suite exercises the actual builder and PHP endpoints. Subsequent slices must migrate the remaining editor and integrate Tiptap without introducing a second persisted layout format or losing existing content.
+
+The Tiptap visual editor is lazy-loaded for the existing Editor widget and writes the same structured blocks through the existing history and save path. Its first scope is bounded by the current server schema; the rest of the builder remains on the existing implementation.

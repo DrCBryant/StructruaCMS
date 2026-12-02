@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an opt-in Tiptap visual editor for the existing structured Editor widget.
+
 - Begin the Vue/TypeScript Page Builder migration with the existing undo/redo workflow.
 
 - Allow version-checked reusable-layout updates from saved page drafts.

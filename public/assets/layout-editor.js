@@ -469,6 +469,7 @@ import { createBuilderHistory } from './builder-history.js';
   }
 
   const sortables = [];
+  const richEditors = [];
 
   function grip(className) {
     const handle = document.createElement('span');
@@ -484,6 +485,7 @@ import { createBuilderHistory } from './builder-history.js';
   }
 
   function refresh(focusId) {
+    for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
     sync();
     rows.replaceChildren();
@@ -564,7 +566,44 @@ import { createBuilderHistory } from './builder-history.js';
           card.append(caption);
           if (definition?.version === block.version) {
             if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
-            insertFields(card, block.attributes, definition.fields, block.id);
+            if (block.type === 'core/editor') {
+              const structured = document.createElement('div');
+              insertFields(structured, block.attributes, definition.fields, block.id);
+              const visual = document.createElement('div');
+              const visualStatus = document.createElement('p');
+              visualStatus.setAttribute('role', 'status');
+              const toggle = document.createElement('button');
+              toggle.type = 'button';
+              toggle.textContent = 'Edit visually';
+              toggle.addEventListener('click', async () => {
+                if (structured.hidden) { refresh(block.id); return; }
+                const content = block.attributes.blocks ?? [];
+                const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
+                  && Object.keys(object).every(key => keys.includes(key));
+                if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments'])
+                  || !Array.isArray(item.segments ?? []) || (item.segments ?? []).some(segment => !known(segment, ['text', 'format', 'link'])))) {
+                  visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
+                  return;
+                }
+                toggle.disabled = true;
+                try {
+                  const { mountRichEditor } = await import('./tiptap-editor.js');
+                  if (!card.isConnected) return;
+                  const mounted = mountRichEditor(visual, content, value => {
+                    block.attributes.blocks = value;
+                    remember(visual);
+                    sync();
+                  });
+                  richEditors.push(mounted);
+                  structured.hidden = true;
+                  visualStatus.textContent = '';
+                  toggle.textContent = 'Use structured controls';
+                } catch (error) {
+                  visualStatus.textContent = error instanceof Error ? error.message : 'The visual editor is unavailable.';
+                } finally { toggle.disabled = false; }
+              });
+              card.append(toggle, visualStatus, visual, structured);
+            } else insertFields(card, block.attributes, definition.fields, block.id);
           }
           const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
           destination.value = column.id;
