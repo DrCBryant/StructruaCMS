@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createEmbeddedFields, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -189,73 +189,30 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     refresh(focusId);
   });
 
+  const embeddedFields = createEmbeddedFields(() => JSON.stringify(layout), focusId => {
+    remember();
+    refresh(focusId);
+  });
+  const reusableOptions = Array.from(reusableSelect?.options ?? [], option => ({
+    value: option.value, label: option.label,
+  }));
+
   function insertFields(card, attributes, fields, focusId, ownerType) {
     const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
       if (field.when && (attributes[field.when.field] ?? fields[field.when.field].default) !== field.when.equals) continue;
       if (field.type === 'layout') {
-        const container = document.createElement('fieldset');
-        const legend = document.createElement('legend');
-        legend.textContent = field.label;
-        container.append(legend);
-        const status = document.createElement('span');
-        status.setAttribute('role', 'status');
-        const current = attributes[key] ?? structuredClone(field.default);
-        const count = document.createElement('p');
-        count.textContent = current.rows.length + ' embedded rows';
-        container.append(count);
-        if (reusableSelect && navigation.depth === 0) {
-          const picker = reusableSelect.cloneNode(true);
-          picker.removeAttribute('data-reusable-layout');
-          const insert = document.createElement('button');
-          insert.type = 'button';
-          insert.textContent = 'Copy reusable layout';
-          insert.addEventListener('click', async () => {
-            const before = JSON.stringify(layout);
-            insert.disabled = true;
-            try {
-              const source = new URL('./index.php', location.href);
-              source.searchParams.set('route', 'layouts');
-              source.searchParams.set('load', picker.value);
-              const response = await fetch(source);
-              const result = await response.json();
-              if (!response.ok || !result.layout) throw new Error(result.error || 'The layout is unavailable.');
-              if (!insert.isConnected) return;
-              if (JSON.stringify(layout) !== before) throw new Error('The layout changed. Try again.');
-              attributes[key] = result.layout;
-              remember();
-              refresh(focusId);
-            } catch (error) {
-              status.textContent = error instanceof SyntaxError ? 'The layout is unavailable.' : error.message;
-              insert.disabled = false;
-            }
-          });
-          container.append(labeled('Reusable layout to embed', picker), insert);
-        }
-        if (navigation.depth < maxEmbeddedDepth && (ownerType === 'core/layout-builder' || (navigation.depth === 0 && nestedHosts.has(ownerType)))) {
-          const edit = document.createElement('button');
-          edit.type = 'button';
-          edit.textContent = 'Edit embedded layout';
-          edit.addEventListener('click', () => {
-            if (attributes[key] === undefined) {
-              attributes[key] = current;
-              remember();
-            }
-            navigation.enter(layout, current);
-          });
-          container.append(edit);
-        }
-        const clear = document.createElement('button');
-        clear.type = 'button';
-        clear.textContent = 'Clear embedded layout';
-        clear.disabled = current.rows.length === 0;
-        clear.addEventListener('click', () => {
-          attributes[key] = { rows: [] };
-          remember();
-          refresh(focusId);
-        });
-        container.append(clear, status);
-        card.append(container);
+        const depth = navigation.depth;
+        const editable = depth < maxEmbeddedDepth
+          && (ownerType === 'core/layout-builder' || (depth === 0 && nestedHosts.has(ownerType)));
+        const open = editable ? current => {
+          if (attributes[key] === undefined) {
+            attributes[key] = current;
+            remember();
+          }
+          navigation.enter(layout, current);
+        } : undefined;
+        card.append(embeddedFields.mount(attributes, key, field, focusId, depth === 0 ? reusableOptions : [], open));
         continue;
       }
       if (field.type === 'repeater') {
@@ -299,6 +256,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     structure.clear();
     inserters.clear();
     widgetFields.clear();
+    embeddedFields.clear();
     repeaters.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();

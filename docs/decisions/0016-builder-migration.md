@@ -31,3 +31,5 @@ The TypeScript Sortable adapter owns row and widget drag initialization, bounds 
 Scalar fields and media pickers use Vue controls while preserving the server field schema and per-input undo grouping. Repeater and embedded layout field containers still use the existing canvas.
 
 Vue repeater controls preserve schema-driven child fields and route item mutations through the existing history path. Nested controls unmount before their containers.
+
+Embedded layout fields use Vue controls and share the existing navigation and history. Copy requests verify their destination is still mounted and the layout has not changed before applying the result.

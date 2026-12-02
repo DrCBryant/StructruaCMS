@@ -1,5 +1,7 @@
 # Status
 
+Embedded layout fields now use Vue and TypeScript for copying, opening and clearing snapshots.
+
 Widget repeater controls now run in Vue and TypeScript, including adding, moving and removing items.
 
 Widget text, number, selection and media picker controls now render through Vue and TypeScript.

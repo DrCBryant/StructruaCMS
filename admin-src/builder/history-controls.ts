@@ -47,3 +47,4 @@ export { createWidgetInserters } from './widget-inserter';
 export { createCanvasDrag } from './canvas-drag';
 export { createWidgetFields } from './widget-fields';
 export { createWidgetRepeaters } from './widget-repeaters';
+export { createEmbeddedFields } from './embedded-fields';

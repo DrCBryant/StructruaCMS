@@ -1,5 +1,7 @@
 # Roadmap
 
+Widget field rendering is in Vue and TypeScript. Continue with the canvas and remaining editor orchestration.
+
 Widget repeaters are in Vue and TypeScript. Continue migrating embedded layout fields and canvas rendering.
 
 Scalar widget fields and media pickers are in Vue and TypeScript. Continue migrating repeaters, embedded layout fields and canvas rendering.

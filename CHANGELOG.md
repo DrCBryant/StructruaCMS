@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated embedded layout field controls to Vue and TypeScript.
+
 Migrated widget repeater controls to Vue and TypeScript.
 
 Migrated scalar widget fields and media pickers to Vue and TypeScript.
