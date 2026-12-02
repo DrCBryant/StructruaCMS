@@ -6,7 +6,7 @@ export function isTextColor(value: unknown): value is TextColor {
   return textColors.some(color => color === value);
 }
 
-export type Segment = { text: string; format?: string; color?: TextColor | 'default'; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
+export type Segment = { text: string; format?: string; color?: TextColor | 'default'; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; audio?: string; alt?: string };
 export type Alignment = 'start' | 'center' | 'end';
 type CellParagraph = { align?: Alignment; segments?: Segment[] };
 export type TableCell = CellParagraph & { paragraphs?: CellParagraph[]; align?: Alignment; header?: string; colspan?: number; rowspan?: number; segments?: Segment[] };
@@ -30,9 +30,17 @@ export function validImageSource(value: string): boolean {
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
 
+export function validAudioSource(value: unknown): value is string {
+  return typeof value === 'string' && /^\?media=[a-f0-9]{32}$/.test(value);
+}
+
 function toInline(segments: Segment[]): JSONContent[] {
   const inline: JSONContent[] = [];
   for (const segment of segments) {
+    if (segment.audio) {
+      inline.push({ type: 'inlineAudio', attrs: { src: segment.audio } });
+      continue;
+    }
     if (segment.image) {
       const image: JSONContent = { type: 'image', attrs: { src: segment.image, alt: segment.alt ?? '' } };
       if (segment.link) image.marks = [{ type: 'link', attrs: { href: segment.link } }];
@@ -83,6 +91,11 @@ export function toTiptap(blocks: TextBlock[]): JSONContent {
 function readSegments(node: JSONContent): Segment[] | null {
   const segments: Segment[] = [];
   for (const item of node.content ?? []) {
+    if (item.type === 'inlineAudio') {
+      if (!validAudioSource(item.attrs?.src) || item.marks?.length) return null;
+      segments.push({ text: '', format: 'normal', link: '', audio: item.attrs.src });
+      continue;
+    }
     if (item.type === 'image') {
       const source = item.attrs?.src;
       const alt = item.attrs?.alt ?? '';

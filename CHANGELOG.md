@@ -1,5 +1,7 @@
 # Changelog
 
+Added managed inline audio to the Editor widget.
+
 Preserved separate paragraphs when merging populated table cells.
 
 Added bounded table cell spans and visual merge and split controls.

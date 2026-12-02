@@ -2052,6 +2052,9 @@ try {
     { segments: [{ image: '?media=' + pdfId, alt: 'Document' }] },
   ];
   assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidParagraphImage) })).status, 422);
+  const invalidInlineAudio = structuredClone(tableLayout);
+  invalidInlineAudio.rows[0].columns[0].blocks[0].attributes.blocks[0].rows[1].cells[1].segments = [{ audio: '?media=' + pdfId }];
+  assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidInlineAudio) })).status, 422);
   const tablePage = await request(admin, tableForm);
   assert.equal(tablePage.status, 303);
   const tablePublic = (await request('index.php?page=table-editor-page')).body;
@@ -2570,6 +2573,9 @@ try {
       await visualWidget.getByLabel('Visual image alternative text', { exact: true }).fill('Visual <image>');
       await visualWidget.getByRole('button', { name: 'Insert image' }).click();
       assert.equal(await visualText.locator('img[src]').count(), 1);
+      await visualWidget.getByLabel('Choose inline audio from Media').selectOption('?media=' + audioId);
+      await visualWidget.getByRole('button', { name: 'Insert audio', exact: true }).click();
+      assert.equal(await visualText.locator('audio').getAttribute('src'), '?media=' + audioId);
       await visualWidget.getByRole('button', { name: 'Use structured controls' }).click();
       const visualSavedLayout = await editorPage.locator('input[name="layout"]').inputValue();
       assert.match(visualSavedLayout, /visual /);
@@ -2582,6 +2588,7 @@ try {
       const visualPreview = visualPage.location.replace('route=admin', 'route=preview');
       const visualDraft = (await request(visualPreview)).body;
       assert.match(visualDraft, /class="copy rich-align-center">visual <a href="\/contact"><span class="rich-color-navy"><s><u><strong>addition<\/strong><\/u><\/s><\/span><\/a>/);
+      assert.ok(visualDraft.includes('aria-label="Audio clip" src="?media=' + audioId + '"'));
       assert.match(visualDraft, /<strong>Our &lt;mission&gt;<\/strong>/);
       assert.match(visualDraft, /<a href="\/story"><em>our story<\/em><\/a>/);
       assert.match(visualDraft, new RegExp('<img src="\\?media=' + inlineImageId + '" alt="Visual &lt;image&gt;"'));

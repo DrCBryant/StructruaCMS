@@ -29,8 +29,18 @@ function i(e) {
 	}
 }
 function a(e) {
+	return typeof e == "string" && /^\?media=[a-f0-9]{32}$/.test(e);
+}
+function o(e) {
 	let n = [];
 	for (let r of e) {
+		if (r.audio) {
+			n.push({
+				type: "inlineAudio",
+				attrs: { src: r.audio }
+			});
+			continue;
+		}
 		if (r.image) {
 			let e = {
 				type: "image",
@@ -61,18 +71,18 @@ function a(e) {
 	}
 	return n;
 }
-function o(e, t) {
-	let n = a(e);
+function s(e, t) {
+	let n = o(e);
 	return {
 		type: "paragraph",
 		...t && t !== "start" ? { attrs: { align: t } } : {},
 		...n.length ? { content: n } : {}
 	};
 }
-function s(e) {
+function c(e) {
 	let t = [];
 	for (let n of e) {
-		let e = n.type ?? "paragraph", r = o(n.segments ?? [], n.align);
+		let e = n.type ?? "paragraph", r = s(n.segments ?? [], n.align);
 		if (e === "table") t.push({
 			type: "table",
 			...r.attrs ? { attrs: r.attrs } : {},
@@ -84,7 +94,7 @@ function s(e) {
 						colspan: e.colspan ?? 1,
 						rowspan: e.rowspan ?? 1
 					},
-					content: [o(e.segments ?? [], e.align), ...(e.paragraphs ?? []).map((e) => o(e.segments ?? [], e.align))]
+					content: [s(e.segments ?? [], e.align), ...(e.paragraphs ?? []).map((e) => s(e.segments ?? [], e.align))]
 				}))
 			}))
 		});
@@ -114,67 +124,77 @@ function s(e) {
 		content: t.length ? t : [{ type: "paragraph" }]
 	};
 }
-function c(e) {
-	let a = [];
-	for (let o of e.content ?? []) {
-		if (o.type === "image") {
-			let e = o.attrs?.src, t = o.attrs?.alt ?? "";
-			if (typeof e != "string" || !i(e) || typeof t != "string" || n(t) > 500 || o.attrs?.title != null || o.attrs?.width != null || o.attrs?.height != null) return null;
-			let s = "";
-			for (let e of o.marks ?? []) {
-				if (e.type !== "link" || s || typeof e.attrs?.href != "string" || !r(e.attrs.href)) return null;
-				s = e.attrs.href;
-			}
-			a.push({
+function l(e) {
+	let o = [];
+	for (let s of e.content ?? []) {
+		if (s.type === "inlineAudio") {
+			if (!a(s.attrs?.src) || s.marks?.length) return null;
+			o.push({
 				text: "",
 				format: "normal",
-				link: s,
+				link: "",
+				audio: s.attrs.src
+			});
+			continue;
+		}
+		if (s.type === "image") {
+			let e = s.attrs?.src, t = s.attrs?.alt ?? "";
+			if (typeof e != "string" || !i(e) || typeof t != "string" || n(t) > 500 || s.attrs?.title != null || s.attrs?.width != null || s.attrs?.height != null) return null;
+			let a = "";
+			for (let e of s.marks ?? []) {
+				if (e.type !== "link" || a || typeof e.attrs?.href != "string" || !r(e.attrs.href)) return null;
+				a = e.attrs.href;
+			}
+			o.push({
+				text: "",
+				format: "normal",
+				link: a,
 				image: e,
 				alt: t
 			});
 			continue;
 		}
-		if (o.type !== "text" || typeof o.text != "string") return null;
-		let e, s = !1, c = !1, l = !1, u = !1, d = "";
-		for (let n of o.marks ?? []) if (n.type === "bold" && !s) s = !0;
-		else if (n.type === "italic" && !c) c = !0;
-		else if (n.type === "underline" && !l) l = !0;
-		else if (n.type === "strike" && !u) u = !0;
+		if (s.type !== "text" || typeof s.text != "string") return null;
+		let e, c = !1, l = !1, u = !1, d = !1, f = "";
+		for (let n of s.marks ?? []) if (n.type === "bold" && !c) c = !0;
+		else if (n.type === "italic" && !l) l = !0;
+		else if (n.type === "underline" && !u) u = !0;
+		else if (n.type === "strike" && !d) d = !0;
 		else if (n.type === "textColor" && !e && t(n.attrs?.color)) e = n.attrs.color;
-		else if (n.type === "link" && !d && typeof n.attrs?.href == "string" && r(n.attrs.href)) d = n.attrs.href;
+		else if (n.type === "link" && !f && typeof n.attrs?.href == "string" && r(n.attrs.href)) f = n.attrs.href;
 		else return null;
-		let f = s ? c ? "bold-italic" : "bold" : c ? "italic" : "normal", p = {
+		let p = c ? l ? "bold-italic" : "bold" : l ? "italic" : "normal", m = {
 			...e ? { color: e } : {},
-			...l ? { underline: "yes" } : {},
-			...u ? { strike: "yes" } : {}
-		}, m = "", h = 0;
-		for (let e of o.text) {
+			...u ? { underline: "yes" } : {},
+			...d ? { strike: "yes" } : {}
+		}, h = "", g = 0;
+		for (let e of s.text) {
 			let t = e.codePointAt(0);
 			if (t >= 55296 && t <= 57343) return null;
 			let n = t <= 127 ? 1 : t <= 2047 ? 2 : t <= 65535 ? 3 : 4;
-			h + n > 4e3 && (a.push({
-				text: m,
-				format: f,
-				link: d,
-				...p
-			}), m = "", h = 0), m += e, h += n;
+			g + n > 4e3 && (o.push({
+				text: h,
+				format: p,
+				link: f,
+				...m
+			}), h = "", g = 0), h += e, g += n;
 		}
-		m && a.push({
-			text: m,
-			format: f,
-			link: d,
-			...p
+		h && o.push({
+			text: h,
+			format: p,
+			link: f,
+			...m
 		});
 	}
-	return a.length <= 20 ? a : null;
+	return o.length <= 20 ? o : null;
 }
-function l(e) {
+function u(e) {
 	let t = e.attrs?.align ?? "start";
 	return t === "start" || t === "center" || t === "end" ? t : null;
 }
-function u(e) {
+function d(e) {
 	let t = [], n = (e, n) => {
-		let r = c(n), i = l(n);
+		let r = l(n), i = u(n);
 		return r === null || i === null || t.length >= 40 ? !1 : (t.push({
 			type: e,
 			segments: r,
@@ -201,16 +221,16 @@ function u(e) {
 				let i = e.attrs?.colspan ?? 1, o = e.attrs?.rowspan ?? 1;
 				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || !Number.isInteger(i) || i < 1 || !Number.isInteger(o) || o < 1 || e.attrs?.colwidth != null || !e.content?.length || e.content.length > 10 || e.content.some((e) => e.type !== "paragraph")) return null;
 				for (; n[t].has(r);) r++;
-				let s = r + i, u = t + o;
-				if (s > 10 || u > n.length) return null;
-				for (let e = t; e < u; e++) for (let t = r; t < s; t++) {
+				let s = r + i, c = t + o;
+				if (s > 10 || c > n.length) return null;
+				for (let e = t; e < c; e++) for (let t = r; t < s; t++) {
 					if (n[e].has(t)) return null;
 					n[e].add(t);
 				}
 				r = s;
 				let d = [];
 				for (let t of e.content) {
-					let e = c(t), n = l(t);
+					let e = l(t), n = u(t);
 					if (e === null || n === null) return null;
 					d.push({
 						segments: e,
@@ -230,7 +250,7 @@ function u(e) {
 		}
 		let i = n[0].size;
 		if (i === 0 || n.some((e) => e.size !== i || Math.max(...e) !== i - 1)) return null;
-		let a = l(r);
+		let a = u(r);
 		if (a === null) return null;
 		t.push({
 			type: "table",
@@ -241,4 +261,4 @@ function u(e) {
 	} else return null;
 	return t;
 }
-export { i as a, s as i, t as n, r as o, e as r, u as t };
+export { a, c as i, t as n, i as o, e as r, r as s, d as t };

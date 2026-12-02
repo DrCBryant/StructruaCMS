@@ -1,5 +1,7 @@
 # Status
 
+The Editor supports inline playback of uploaded audio in structured and visual content.
+
 Table cells can retain up to ten paragraphs, so visual merges can preserve text from populated cells.
 
 Editor tables support bounded row and column spans. Visual merge and split are available for selections that fit the single-paragraph cell model.

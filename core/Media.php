@@ -194,7 +194,7 @@ final class Media
         }, true);
     }
 
-    public static function inlineImageReferences(array $layout): array
+    public static function inlineMediaReferences(array $layout): array
     {
         $ids = [];
         foreach (Layout::allBlocks($layout) as $block) {
@@ -214,12 +214,16 @@ final class Media
                     }
                 }
                 foreach ($groups as $segments) foreach ($segments as $segment) {
-                    $image = $segment['image'] ?? '';
-                    if (is_string($image) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $image, $match)) $ids[$match[1]] = true;
+                    foreach (['image', 'audio'] as $kind) {
+                        $source = $segment[$kind] ?? '';
+                        if (is_string($source) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $source, $match)) {
+                            $ids[$kind][$match[1]] = true;
+                        }
+                    }
                 }
             }
         }
-        return array_keys($ids);
+        return array_map('array_keys', $ids);
     }
 
     public static function videoReferences(array $layout): array

@@ -1,13 +1,13 @@
-import { Editor, Extension, Mark } from '@tiptap/core';
+import { Editor, Extension, Mark, Node } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
-import { fromTiptap, toTiptap, isTextColor, textColors, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
+import { fromTiptap, toTiptap, isTextColor, textColors, validAudioSource, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
 
 type ImageChoice = { url: string; title: string; alt: string };
 
-export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void, images: ImageChoice[]) {
+export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void, images: ImageChoice[], audioChoices: Pick<ImageChoice, 'url' | 'title'>[] = []) {
   const toolbar = document.createElement('div');
   toolbar.className = 'rich-editor-toolbar';
   const area = document.createElement('div');
@@ -61,6 +61,17 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       return ['span', isTextColor(mark.attrs.color) ? { class: 'rich-color-' + mark.attrs.color } : {}, 0];
     },
   });
+  const inlineAudio = Node.create({
+    name: 'inlineAudio', group: 'inline', inline: true, atom: true,
+    addAttributes() { return { src: { default: '' } }; },
+    parseHTML() {
+      return [{ tag: 'audio[src]', getAttrs: element => validAudioSource(element.getAttribute('src')) ? null : false }];
+    },
+    renderHTML({ node }) {
+      const source = node.attrs.src;
+      return ['audio', { src: validAudioSource(source) ? source : null, controls: '', preload: 'none', 'aria-label': 'Audio clip' }];
+    },
+  });
   const editor = new Editor({
     element: area,
     injectCSS: false,
@@ -69,7 +80,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), alignment, textColor, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
+    }), alignment, textColor, inlineAudio, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -171,6 +182,16 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       editor.chain().focus().setImage({ src: imageSource.value, alt: imageAlt.value }).run();
     }),
   );
+  if (audioChoices.length > 0) {
+    const audioPicker = document.createElement('select');
+    audioPicker.setAttribute('aria-label', 'Choose inline audio from Media');
+    audioPicker.add(new Option('Choose audio', ''));
+    for (const audio of audioChoices) audioPicker.add(new Option(audio.title, audio.url));
+    toolbar.append(audioPicker, action('Insert audio', () => {
+      if (!validAudioSource(audioPicker.value)) { status.textContent = 'Choose an uploaded audio file.'; return; }
+      editor.chain().focus().insertContent({ type: 'inlineAudio', attrs: { src: audioPicker.value } }).run();
+    }));
+  }
   const updateControls = () => {
     for (const [type, button] of toggles) button.setAttribute('aria-pressed', String(editor.isActive(type)));
     for (const item of tableActions) item.button.disabled = !item.canRun();

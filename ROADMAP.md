@@ -1,5 +1,7 @@
 # Roadmap
 
+Managed inline audio is available. Additional inline media and rich Editor parity remain pending.
+
 Multi-paragraph table cells are supported. Additional inline media remains pending.
 
 Editor tables support merged cells. Multiple paragraphs within a cell and other inline media remain pending.

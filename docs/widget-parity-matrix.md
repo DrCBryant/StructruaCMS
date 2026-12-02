@@ -8,7 +8,7 @@ The middle columns describe the required functional scope and intended Structura
 
 | Reference widget | Configuration, design and behavior to verify | Structura integration |
 |---|---|---|
-| Editor | Structured paragraphs, headings, lists, quotes, inline emphasis, underline, strikethrough and safe links support an opt-in Tiptap visual editor. Inline images and bounded tables are supported. Text alignment and a bounded color palette are supported. Merged cells preserve up to ten paragraphs. HTML source and other inline media remain pending | Structured text, visual editor and media |
+| Editor | Structured paragraphs, headings, lists, quotes, inline emphasis, underline, strikethrough and safe links support an opt-in Tiptap visual editor. Inline images, managed audio and bounded tables are supported. Text alignment and a bounded color palette are supported. Merged cells preserve up to ten paragraphs. HTML source and other inline media remain pending | Structured text, visual editor and media |
 | Headline | Independent headings and levels, typography, responsive alignment and spacing, configurable divider | Typography and responsive settings |
 | Button | Label, destination, icon position, visual presets, borders, size, padding, hover, relationship and download options | Link, icon and design fields |
 | Button Grid | Repeating buttons, per-item and shared style, columns, spacing, equal sizing and mobile stacking | Button component, repeater and grid |

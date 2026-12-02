@@ -245,11 +245,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'options' => ['default', 'navy', 'plum', 'rust'],
             'optionLabels' => ['default' => 'Default', 'navy' => 'Navy', 'plum' => 'Plum', 'rust' => 'Rust']],
         'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+        'audio' => ['type' => 'audio-url', 'label' => 'Inline audio', 'default' => '', 'maxLength' => 39],
         'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
     ];
     $validateRichSegments = static function (array $segments): void {
         foreach ($segments as $segment) {
+            if ($segment['audio'] !== '' && (!preg_match('/\A\?media=[a-f0-9]{32}\z/', $segment['audio'])
+                || $segment['image'] !== '' || $segment['link'] !== '' || $segment['text'] !== ''
+                || $segment['format'] !== 'normal' || $segment['underline'] !== 'no'
+                || $segment['strike'] !== 'no' || $segment['color'] !== 'default')) {
+                throw new DomainException('Inline audio must be an uploaded audio file in its own segment.');
+            }
             if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal'
                 || $segment['underline'] === 'yes' || $segment['strike'] === 'yes' || $segment['color'] !== 'default')) {
                 throw new DomainException('An image segment cannot also contain text or emphasis.');
@@ -295,6 +302,12 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $renderRichSegments = static function (array $segments): string {
         $content = '';
         foreach ($segments as $segment) {
+            if ($segment['audio'] !== '') {
+                $source = escape($segment['audio']);
+                $content .= '<audio controls preload="none" aria-label="Audio clip" src="' . $source
+                    . '"><a href="' . $source . '">Audio clip</a></audio>';
+                continue;
+            }
             if ($segment['image'] !== '') {
                 $text = '<img src="' . escape($segment['image']) . '" alt="' . escape($segment['alt'])
                     . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';

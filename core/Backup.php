@@ -72,9 +72,11 @@ final class Backup
             if (!isset($site['globalBlocks'][$id])) throw new DomainException('A global block reference is missing.');
         }
         $validateManagedReferences = static function (array $layout) use ($media): void {
-            foreach (Media::inlineImageReferences($layout) as $id) {
-                if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== 'image') {
-                    throw new DomainException('An editor widget references an unavailable image.');
+            foreach (Media::inlineMediaReferences($layout) as $kind => $ids) {
+                foreach ($ids as $id) {
+                    if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== $kind) {
+                        throw new DomainException('An editor widget references an unavailable ' . $kind . '.');
+                    }
                 }
             }
             foreach (Media::videoReferences($layout) as $id) {

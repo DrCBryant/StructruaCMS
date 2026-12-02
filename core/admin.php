@@ -175,9 +175,11 @@ if ($post && $route === 'admin' && $action === 'preview-layout') {
             $previous = $id === null ? ['rows' => []] : ($records[$id]['draft']['layout'] ?? ['rows' => []]);
             $layout = Layout::fromEditor(field($_POST, 'layout'), blockRegistry($site), $site['disabledWidgets'] ?? [], $previous);
             if ($actor['role'] === 'author') GlobalBlocks::restrictAuthor($previous, $layout);
-            foreach (Media::inlineImageReferences($layout) as $mediaId) {
-                $asset = $store->read('media/' . $mediaId);
-                if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') throw new DomainException('Choose an uploaded image.');
+            foreach (Media::inlineMediaReferences($layout) as $kind => $ids) {
+                foreach ($ids as $mediaId) {
+                    $asset = $store->read('media/' . $mediaId);
+                    if ($asset === null || ($asset['kind'] ?? 'image') !== $kind) throw new DomainException('Choose an uploaded ' . $kind . '.');
+                }
             }
             foreach (Media::videoReferences($layout) as $mediaId) {
                 $asset = $store->read('media/' . $mediaId);
