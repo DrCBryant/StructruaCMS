@@ -1,5 +1,7 @@
 # Status
 
+Deleting a collection category is also blocked when a core collection-query widget references it in page drafts, publications, revisions, nested layouts, reusable layouts, global blocks or presets. External links and plugin-specific filters are not tracked.
+
 Managed media responses stream from an opened file and support single byte ranges, including suffix requests, for browser seeking and downloads. Invalid or multi-range requests fall back to full responses; unsatisfiable ranges return 416. Conditional ranges without a matching validator receive the full file.
 
 Collection categories can be renamed without changing their stable slugs, or deleted after confirmation when no draft, published entry or retained revision references them. A monotonic category version rejects entry forms made stale by additions, renames or removals. Category hierarchy, tags and multiple taxonomies remain pending.

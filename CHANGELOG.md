@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Protect category filters in saved widgets and nested layouts from category deletion.
+
 - Stream managed media responses and support single HTTP byte-range requests.
 
 - Add versioned category renaming and protected deletion for collection terms.

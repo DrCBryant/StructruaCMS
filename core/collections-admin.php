@@ -83,6 +83,12 @@ if ($post) {
                             }
                         }
                     }
+                    ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
+                    GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);
+                    SavedWidgets::validate($site['blockPresets'] ?? [], $site['blockPresetsVersion'] ?? 0);
+                    if (Collections::categoryUsedByWidgets($store->pages(), $site, $slug, $key)) {
+                        throw new DomainException('Category is used by a saved widget filter.');
+                    }
                     unset($collections[$slug]['categories'][$key]);
                 }
                 $collections[$slug]['categoryVersion'] = $categoryVersion + 1;

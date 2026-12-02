@@ -16,6 +16,20 @@ function check(bool $condition): void
     }
 }
 
+$filterLayout = static fn (array $blocks): array => ['rows' => [['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => $blocks]]]]];
+foreach (['core/collection-list', 'core/blog', 'core/recent-posts', 'core/post-carousel', 'core/post-loop'] as $type) {
+    $query = ['id' => 'query', 'type' => $type, 'version' => 1, 'attributes' => ['collection' => 'news', 'category' => 'events']];
+    $nested = ['id' => 'nested', 'type' => 'core/layout-builder', 'version' => 1, 'attributes' => ['layout' => $filterLayout([$query])]];
+    $layout = $filterLayout([$nested]);
+    $page = ['draft' => ['layout' => $filterLayout([])], 'published' => null, 'revisions' => [1 => ['layout' => $layout]]];
+    check(Collections::categoryUsedByWidgets([$page], [], 'news', 'events'));
+    check(!Collections::categoryUsedByWidgets([$page], [], 'other', 'events'));
+    check(!Collections::categoryUsedByWidgets([$page], [], 'news', 'other'));
+    check(Collections::categoryUsedByWidgets([], ['reusableLayouts' => [['layout' => $layout]]], 'news', 'events'));
+    check(Collections::categoryUsedByWidgets([], ['globalBlocks' => [['block' => $nested]]], 'news', 'events'));
+    check(Collections::categoryUsedByWidgets([], ['blockPresets' => [['block' => $nested]]], 'news', 'events'));
+}
+
 $hooks = new Hooks();
 $order = [];
 $hooks->on('sample.action', static function () use (&$order): void { $order[] = 'late'; }, 20);

@@ -379,6 +379,26 @@ try {
   assert.match((await request(bookingPreview)).body, /Public Person/);
 
 
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'filter-protection', title: 'Filter protection' })).status, 303);
+  const filterAdmin = collectionsAdmin + '&collection=filter-protection';
+  assert.equal((await request(filterAdmin, { action: 'add-category', version: '1', categoryKey: 'topic', categoryLabel: 'Topic' })).status, 303);
+  const innerFilterLayout = { rows: [{ id: 'inner-row', columns: [{ id: 'inner-col', width: 100, blocks: [
+    { id: 'filtered', type: 'core/blog', version: 1, attributes: { collection: 'filter-protection', category: 'topic' } },
+  ] }] }] };
+  const filterLayout = { rows: [{ id: 'outer-row', columns: [{ id: 'outer-col', width: 100, blocks: [
+    { id: 'embedded', type: 'core/layout-builder', version: 1, attributes: { layout: innerFilterLayout } },
+  ] }] }] };
+  const filterPageForm = { action: 'save', version: '0', title: 'Filtered content', slug: 'filter-protection-page', layout: JSON.stringify(filterLayout) };
+  const filterPage = await request(admin, filterPageForm);
+  assert.equal(filterPage.status, 303);
+  const deleteFiltered = { action: 'delete-category', version: '2', categoryKey: 'topic', confirm: 'yes' };
+  const blockedFilter = await request(filterAdmin, deleteFiltered);
+  assert.equal(blockedFilter.status, 422);
+  assert.match(blockedFilter.body, /Category is used by a saved widget filter/);
+  assert.equal((await request(filterPage.location, { ...filterPageForm, version: '1', layout: JSON.stringify({ rows: [] }) })).status, 303);
+  assert.equal((await request(filterAdmin, deleteFiltered)).status, 422);
+  assert.equal((await request(filterPage.location, { action: 'delete', version: '2', confirm: 'yes' })).status, 303);
+  assert.equal((await request(filterAdmin, deleteFiltered)).status, 303);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'category-management', title: 'Category management' })).status, 303);
   const categoryAdmin = collectionsAdmin + '&collection=category-management';
   assert.equal((await viewerClient(categoryAdmin, { action: 'add-category', version: '1', categoryKey: 'alpha', categoryLabel: 'Alpha' })).status, 403);

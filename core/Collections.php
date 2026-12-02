@@ -40,6 +40,35 @@ final class Collections
         foreach (array_keys($collections) as $slug) $visit((string) $slug);
     }
 
+    public static function categoryUsedByWidgets(array $pages, array $site, string $collection, string $category): bool
+    {
+        $usesCategory = static function (array $layout) use ($collection, $category): bool {
+            foreach (Layout::allBlocks($layout) as $block) {
+                if (in_array($block['type'], ['core/collection-list', 'core/blog', 'core/recent-posts', 'core/post-carousel', 'core/post-loop'], true)
+                    && ($block['attributes']['collection'] ?? '') === $collection
+                    && ($block['attributes']['category'] ?? '') === $category) return true;
+            }
+            return false;
+        };
+        foreach ($pages as $page) {
+            foreach ([$page['draft'], $page['published'], ...array_values($page['revisions'] ?? [])] as $snapshot) {
+                if ($snapshot !== null && $usesCategory($snapshot['layout'])) return true;
+            }
+        }
+        foreach ($site['reusableLayouts'] ?? [] as $item) {
+            if ($usesCategory($item['layout'])) return true;
+        }
+        foreach (['globalBlocks', 'blockPresets'] as $library) {
+            foreach ($site[$library] ?? [] as $item) {
+                $block = $item['block'];
+                $block['id'] = 'widget';
+                $layout = ['rows' => [['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => [$block]]]]]];
+                if ($usesCategory($layout)) return true;
+            }
+        }
+        return false;
+    }
+
     public static function archivePage(array $collection, string $category, int $page): array
     {
         $published = [];

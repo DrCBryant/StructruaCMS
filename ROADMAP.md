@@ -1,5 +1,7 @@
 # Roadmap
 
+Category deletion protects core collection-query filters across page history and widget libraries. External links and plugin-specific references remain outside this dependency check.
+
 Managed media now streams with single byte-range support for images, WAV audio and PDF downloads. Additional audio and video formats and upload capabilities remain pending.
 
 Collection categories support versioned rename and confirmed deletion of unreferenced terms. Hierarchy, tags, multiple taxonomies and richer category lifecycle controls remain pending.
