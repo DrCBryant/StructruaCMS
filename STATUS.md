@@ -1,5 +1,7 @@
 # Status
 
+Widget text, number, selection and media picker controls now render through Vue and TypeScript.
+
 The TypeScript builder bundle now owns the Sortable lifecycle for dragging rows and widgets.
 
 The widget inserter now runs in Vue and TypeScript, including search, favorites and saved presets.

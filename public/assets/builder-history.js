@@ -2935,8 +2935,76 @@ function Oa(e, t, n) {
 		}
 	};
 }
+// admin-src/builder/widget-fields.ts
+var ka = {
+	"image-url": "image",
+	"media-file": "document",
+	"audio-url": "audio",
+	"video-url": "video"
+}, Aa = /* @__PURE__ */ new Set([
+	...Object.keys(ka),
+	"url",
+	"site-path",
+	"osm-embed",
+	"google-map-embed"
+]);
+function ja(e, t, n) {
+	let r = [];
+	function i(e, t, n) {
+		let i = document.createElement("div");
+		return ha($("label", [t, n]), i), r.push(i), e.append(i), i.querySelector("input, select, textarea");
+	}
+	return {
+		append(r, a, o, s, c, l) {
+			let u = a[o] ?? s.default, d = s.options ?? [], f = s.type === "number", p = s.type === "select" ? $("select", {
+				value: u,
+				"aria-label": s.optionLabels ? s.label : void 0,
+				onChange: (e) => {
+					a[o] = d[e.currentTarget.selectedIndex], t(), l();
+				}
+			}, d.map((e) => $("option", { value: e }, s.optionLabels?.[e] ?? String(e)))) : $(s.type === "textarea" ? "textarea" : "input", {
+				value: u,
+				onInput: (e) => {
+					let r = e.currentTarget;
+					a[o] = f && r.value !== "" ? Number(r.value) : r.value, t(r), n();
+				},
+				...f ? {
+					type: "number",
+					min: s.min,
+					max: s.max,
+					step: 1,
+					required: !0
+				} : {
+					maxlength: s.maxLength,
+					inputmode: Aa.has(s.type) ? "url" : void 0
+				}
+			}), m = i(r, s.label, p);
+			c.set(o, m);
+			let h = Object.hasOwn(ka, s.type) ? ka[s.type] : void 0, g = h ? e.filter((e) => e.kind === h) : [];
+			if (g.length === 0) return;
+			let _ = i(r, "Choose from Media", $("select", {
+				value: g.some((e) => e.url === m.value) ? m.value : "",
+				onChange: (e) => {
+					let r = g.find((t) => t.url === e.currentTarget.value);
+					if (!r) return;
+					m.value = r.url, a[o] = r.url;
+					let i = s.type === "video-url" ? c.get("mime") : void 0;
+					i && (i.value = a.mime = "video/webm");
+					let l = s.altField ? c.get(s.altField) : void 0;
+					l && s.altField && l.value.trim() === "" && (l.value = a[s.altField] = r.alt), t(), n();
+				}
+			}, [$("option", { value: "" }, "Choose an uploaded file"), ...g.map((e) => $("option", { value: e.url }, e.title))]));
+			m.addEventListener("input", () => {
+				_.value = g.some((e) => e.url === m.value) ? m.value : "";
+			});
+		},
+		clear() {
+			for (let e of r.splice(0)) ha(null, e);
+		}
+	};
+}
 // admin-src/builder/history-controls.ts
-function ka(e, t, n) {
+function Ma(e, t, n) {
 	let r = new ya(t), i = /* @__PURE__ */ Ht(0);
 	function a(t) {
 		let a = r.step(t);
@@ -2966,4 +3034,4 @@ function ka(e, t, n) {
 		}
 	};
 }
-export { ba as createBuilderAutosave, ka as createBuilderHistory, Oa as createCanvasDrag, Sa as createCanvasNavigation, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, Da as createWidgetInserters };
+export { ba as createBuilderAutosave, Ma as createBuilderHistory, Oa as createCanvasDrag, Sa as createCanvasNavigation, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, ja as createWidgetFields, Da as createWidgetInserters };

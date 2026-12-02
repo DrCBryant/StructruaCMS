@@ -27,3 +27,5 @@ Widget structure controls share the Vue row and column controls lifecycle and co
 The Vue widget inserter owns search, selection and asynchronous preset loading. It receives the allowed definitions for the active canvas and discards pending insertions if their column controls have unmounted.
 
 The TypeScript Sortable adapter owns row and widget drag initialization, bounds checks and teardown. Successful moves use the existing undo and save path.
+
+Scalar fields and media pickers use Vue controls while preserving the server field schema and per-input undo grouping. Repeater and embedded layout field containers still use the existing canvas.

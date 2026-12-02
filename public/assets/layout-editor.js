@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetInserters } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -195,6 +195,8 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     return inserters.mount(column.blocks, available, depth === 0 ? blockPresets : []);
   }
 
+  const widgetFields = createWidgetFields(mediaChoices, remember, sync);
+
   function insertFields(card, attributes, fields, focusId, ownerType) {
     const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
@@ -303,68 +305,10 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
         card.append(list);
         continue;
       }
-      let control;
-      if (field.type === 'select') {
-        control = select(field.options.map(value => [value, field.optionLabels?.[value] ?? value]));
-        if (field.optionLabels) control.setAttribute('aria-label', field.label);
-        control.value = attributes[key] ?? field.default;
-        control.addEventListener('change', () => {
-          attributes[key] = field.options[control.selectedIndex];
-          remember();
-          if (Object.values(fields).some(candidate => candidate.when?.field === key)) refresh(focusId);
-          else sync();
-        });
-      } else if (field.type === 'number') {
-        control = document.createElement('input');
-        control.type = 'number';
-        control.min = field.min;
-        control.max = field.max;
-        control.step = '1';
-        control.required = true;
-        control.value = attributes[key] ?? field.default;
-        control.addEventListener('input', () => {
-          attributes[key] = control.value === '' ? '' : Number(control.value);
-          remember(control);
-          sync();
-        });
-      } else {
-        control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
-        if (['url', 'image-url', 'media-file', 'audio-url', 'video-url', 'site-path', 'osm-embed', 'google-map-embed'].includes(field.type)) control.inputMode = 'url';
-        control.maxLength = field.maxLength;
-        control.value = attributes[key] ?? field.default;
-        control.addEventListener('input', () => {
-          attributes[key] = control.value;
-          remember(control);
-          sync();
-        });
-      }
-      controls.set(key, control);
-      card.append(labeled(field.label, control));
-      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : field.type === 'audio-url' ? 'audio' : field.type === 'video-url' ? 'video' : 'image'));
-      if (['image-url', 'media-file', 'audio-url', 'video-url'].includes(field.type) && compatibleMedia.length > 0) {
-        const picker = select([['', 'Choose an uploaded file'], ...compatibleMedia.map(asset =>
-          [asset.url, asset.title])]);
-        picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';
-        picker.addEventListener('change', () => {
-          const asset = compatibleMedia.find(item => item.url === picker.value);
-          if (!asset) return;
-          control.value = attributes[key] = asset.url;
-          if (field.type === 'video-url' && controls.has('mime')) {
-            attributes.mime = 'video/webm';
-            controls.get('mime').value = 'video/webm';
-          }
-          const altControl = controls.get(field.altField);
-          if (altControl && altControl.value.trim() === '') {
-            altControl.value = attributes[field.altField] = asset.alt;
-          }
-          remember();
-          sync();
-        });
-        control.addEventListener('input', () => {
-          picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';
-        });
-        card.append(labeled('Choose from Media', picker));
-      }
+      widgetFields.append(card, attributes, key, field, controls, () => {
+        if (Object.values(fields).some(candidate => candidate.when?.field === key)) refresh(focusId);
+        else sync();
+      });
     }
   }
 
@@ -395,6 +339,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
   function refresh(focusId) {
     structure.clear();
     inserters.clear();
+    widgetFields.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     drag.clear();
