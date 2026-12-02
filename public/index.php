@@ -188,7 +188,7 @@ try {
             exit('Search results page not found.');
         }
         $results = array_slice($results, ($pageNumber - 1) * $perPage, $perPage);
-        render('search', compact('site', 'query', 'results', 'pageNumber', 'pageCount', 'total'));
+        render('search', compact('site', 'query', 'results', 'pageNumber', 'pageCount', 'total', 'store'));
         return;
     }
     $requestedPath = field($_GET, 'page');

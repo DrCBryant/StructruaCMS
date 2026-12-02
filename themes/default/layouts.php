@@ -3,6 +3,18 @@
 <main id="main" class="panel"><h1>Reusable layouts</h1>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <?php if ($layouts === []): ?><p>No reusable layouts.</p><?php endif; ?>
+<?php if ($actor['role'] === 'administrator' && $layouts !== []): ?>
+<section><h2>Theme regions</h2>
+<form method="post"><?= token() ?><input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
+<?php foreach (['header' => 'Header layout', 'footer' => 'Footer layout'] as $region => $label): ?>
+<label><?= escape($label) ?> <select name="<?= escape($region) ?>" aria-label="<?= escape($label) ?>">
+<option value="">Theme default</option>
+<?php foreach ($layouts as $id => $item): ?><option value="<?= escape($id) ?>" <?= ($site['themeRegions'][$region] ?? '') === $id ? 'selected' : '' ?>><?= escape($item['title']) ?></option><?php endforeach; ?>
+</select></label>
+<?php endforeach; ?>
+<button name="action" value="set-regions">Save theme regions</button>
+</form></section>
+<?php endif; ?>
 <?php foreach ($layouts as $id => $item): ?><section><h2><?= escape($item['title']) ?></h2>
 <form method="post"><?= token() ?><input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>"><input type="hidden" name="id" value="<?= escape($id) ?>">
 <label>Layout name <input name="title" maxlength="200" required value="<?= escape($item['title']) ?>"></label>

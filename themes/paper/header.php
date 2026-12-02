@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="./assets/style.css">
 <link rel="stylesheet" href="./assets/theme-paper.css">
 <?php if ($publicTheme ?? false): ?><link rel="stylesheet" href="<?= escape(url(['design-css' => '1'])) ?>"><?php endif; ?>
-<?php if (isset($styleNonce)): ?><style nonce="<?= escape($styleNonce) ?>"><?= $layout['css'] ?></style><?php endif; ?>
+<?php if (isset($styleNonce)): ?><style nonce="<?= escape($styleNonce) ?>"><?= $styleCss ?? $layout['css'] ?></style><?php endif; ?>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<?php if (!empty($regionMarkup['header'])): ?><div class="theme-region theme-region-header"><?= $regionMarkup['header'] ?></div><?php endif; ?>

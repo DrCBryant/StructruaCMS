@@ -22,6 +22,21 @@ final class ReusableLayouts
         }
     }
 
+    public static function validateRegions(mixed $regions, array $layouts): void
+    {
+        if (!is_array($regions) || array_diff(array_keys($regions), ['header', 'footer']) !== []) {
+            throw new DomainException('Invalid theme regions.');
+        }
+        foreach ($regions as $id) {
+            if (!is_string($id) || !isset($layouts[$id])) throw new DomainException('Choose a saved layout for each region.');
+            foreach (Layout::allBlocks($layouts[$id]['layout']) as $block) {
+                if (in_array($block['type'], ['core/contact-form', 'core/global-block'], true)) {
+                    throw new DomainException('Theme regions cannot contain contact forms or global blocks.');
+                }
+            }
+        }
+    }
+
     public static function mediaUsage(array $layouts): array
     {
         $usage = [];

@@ -86,11 +86,7 @@ function render(string $template, array $data): void
         $registry = blockRegistry($data['site'], static fn (string $id): ?array =>
             $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null, null, $author);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview'], '', ($data['contextualPreview'] ?? false) ? [] : null);
-        $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
-        securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
-            in_array('./assets/widget-map.js', $layout['scripts'], true),
-            in_array('./assets/widget-external-video.js', $layout['scripts'], true),
-            in_array('./assets/widget-google-map.js', $layout['scripts'], true));
+
     }
     if ($template === 'collection' && ($data['entry'] ?? null) !== null) {
         $data['media'] = $data['store']->locked(function () use ($data): array {
@@ -116,12 +112,37 @@ function render(string $template, array $data): void
         $registry = blockRegistry($data['site'], static fn (string $mediaId): ?array =>
             $store->locked(fn () => $store->read('media/' . $mediaId)), $data['collections'], null, $context);
         $layout = Layout::render($saved['layout'], $registry, $data['preview'] ?? false);
-        $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
-        securityPolicy($styleNonce, false, false, in_array('./assets/widget-map.js', $layout['scripts'], true),
-            in_array('./assets/widget-external-video.js', $layout['scripts'], true),
-            in_array('./assets/widget-google-map.js', $layout['scripts'], true));
+
     }
     $publicTheme = in_array($template, ['page', 'collection', 'search', 'contact-form'], true);
+    $regionMarkup = [];
+    $regionScripts = [];
+    $regionCss = '';
+    if ($publicTheme && ($data['site']['themeRegions'] ?? []) !== []) {
+        $site = $data['site'];
+        $saved = $site['reusableLayouts'] ?? [];
+        ReusableLayouts::validateRegions($site['themeRegions'], $saved);
+        $store = $data['store'];
+        $regionCollections = $data['collections'] ?? $collections ?? $store->locked(fn () => $store->collections($site));
+        $regionRegistry = blockRegistry($site, static fn (string $id): ?array =>
+            $store->locked(fn () => $store->read('media/' . $id)), $regionCollections);
+        foreach ($site['themeRegions'] as $region => $id) {
+            $result = Layout::render($saved[$id]['layout'], $regionRegistry, false, 'theme-' . $region);
+            $regionMarkup[$region] = $result['body'];
+            $regionCss .= $result['css'];
+            $regionScripts = [...$regionScripts, ...$result['scripts']];
+        }
+        $regionScripts = array_diff(array_unique($regionScripts), $layout['scripts'] ?? []);
+    }
+    if (isset($layout) || $regionMarkup !== []) {
+        $scripts = [...($layout['scripts'] ?? []), ...$regionScripts];
+        $styleCss = ($layout['css'] ?? '') . $regionCss;
+        $styleNonce = $styleCss === '' ? null : base64_encode(random_bytes(24));
+        securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
+            in_array('./assets/widget-map.js', $scripts, true),
+            in_array('./assets/widget-external-video.js', $scripts, true),
+            in_array('./assets/widget-google-map.js', $scripts, true));
+    }
     extract($data, EXTR_SKIP);
     require Themes::template($data['site'] ?? [], $template);
 }

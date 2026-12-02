@@ -49,4 +49,4 @@ if ($post) {
 } else {
     $_SESSION['contactNonce'] = bin2hex(random_bytes(32));
 }
-render('contact-form', compact('site', 'settings', 'problem', 'sent', 'pageId', 'widgetId'));
+render('contact-form', compact('site', 'settings', 'problem', 'sent', 'pageId', 'widgetId', 'store'));

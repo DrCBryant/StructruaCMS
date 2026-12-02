@@ -1,5 +1,7 @@
 # Status
 
+Administrators can assign reusable layouts to public header and footer regions in the bundled themes.
+
 Rows, columns and widgets can use panel and outline surfaces that follow global design settings.
 
 Site design now supports bounded text size, layout gap, phone gap, panel corner and shadow controls.

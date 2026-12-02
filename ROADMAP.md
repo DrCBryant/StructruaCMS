@@ -1,5 +1,7 @@
 # Roadmap
 
+Reusable header and footer regions are available in the bundled themes. Continue with region design, theme configuration and package lifecycle.
+
 Shared panel and outline treatments are available on rows, columns and widgets. Continue with theme regions, lifecycle and further design controls.
 
 Global typography, spacing, corner and shadow tokens are integrated. Continue with shared widget design controls, template regions and the theme lifecycle.

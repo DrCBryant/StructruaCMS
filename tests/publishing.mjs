@@ -1224,6 +1224,19 @@ try {
   const savedLibrary = await request(layoutsRoute);
   const libraryId = savedLibrary.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.deepEqual(JSON.parse((await request(layoutsRoute + '&load=' + libraryId)).body).layout, built);
+  const assignRegions = { action: 'set-regions', libraryVersion: await libraryVersion(), header: libraryId, footer: libraryId };
+  assert.equal((await editorClient(layoutsRoute, assignRegions)).status, 403);
+  assert.equal((await request(layoutsRoute, { ...assignRegions, footer: 'missing' })).status, 422);
+  assert.equal((await request(layoutsRoute, assignRegions)).status, 303);
+  const withRegions = (await request()).body;
+  assert.match(withRegions, /theme-region-header[\s\S]*Right column/);
+  assert.match(withRegions, /theme-region-footer[\s\S]*Right column/);
+  assert.match((await request('index.php?search=welcome')).body, /theme-region-footer/);
+  assert.doesNotMatch((await request(admin)).body, /theme-region-footer/);
+  assert.equal((await request(layoutsRoute, { action: 'delete', id: libraryId, libraryVersion: await libraryVersion(), confirm: 'yes' })).status, 422);
+  assert.equal((await request(layoutsRoute, { action: 'set-regions', libraryVersion: await libraryVersion() })).status, 303);
+  assert.doesNotMatch((await request()).body, /theme-region-footer/);
+
 
   const beforeNestedMedia = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
   assert.equal((await upload(png)).status, 303);

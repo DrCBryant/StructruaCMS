@@ -1,5 +1,7 @@
 # Changelog
 
+Added reusable header and footer layouts for public views.
+
 Added shared design surfaces to Page Builder rows, columns and widgets.
 
 Added shared typography, responsive spacing, corner and shadow tokens to Site Design.

@@ -3,13 +3,21 @@ declare(strict_types=1);
 
 if ($post) {
     try {
-        $store->locked(function () use ($store, $action): void {
+        $store->locked(function () use ($store, $action, $actor): void {
             $site = $store->read('site');
             $layouts = $site['reusableLayouts'] ?? [];
             $version = $site['layoutLibraryVersion'] ?? 0;
             ReusableLayouts::validate($layouts, $version);
             if ((string) $version !== field($_POST, 'libraryVersion')) throw new DomainException('The layout library changed. Reload and try again.');
-            if (in_array($action, ['save', 'update'], true)) {
+            $regions = $site['themeRegions'] ?? [];
+            if ($action === 'set-regions') {
+                if ($actor['role'] !== 'administrator') throw new AccessDeniedException('Access denied.');
+                $regions = [];
+                foreach (['header', 'footer'] as $region) {
+                    $selection = field($_POST, $region);
+                    if ($selection !== '') $regions[$region] = $selection;
+                }
+            } elseif (in_array($action, ['save', 'update'], true)) {
                 $id = '';
                 if ($action === 'update') {
                     $id = field($_POST, 'id');
@@ -50,6 +58,9 @@ if ($post) {
                 unset($layouts[$id]);
             } else throw new DomainException('Choose a valid layout action.');
             ReusableLayouts::validate($layouts, $version + 1);
+            ReusableLayouts::validateRegions($regions, $layouts);
+            if ($regions === []) unset($site['themeRegions']);
+            else $site['themeRegions'] = $regions;
             $site['reusableLayouts'] = $layouts;
             $site['layoutLibraryVersion'] = $version + 1;
             $store->write('site', $site);
@@ -70,4 +81,4 @@ if (array_key_exists('load', $_GET)) {
     echo json_encode(['layout' => $layouts[$id]['layout']], JSON_THROW_ON_ERROR | JSON_HEX_TAG);
     return;
 }
-render('layouts', compact('site', 'layouts', 'pages', 'problem'));
+render('layouts', compact('site', 'layouts', 'pages', 'problem', 'actor'));
