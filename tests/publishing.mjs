@@ -281,8 +281,17 @@ try {
     assert.doesNotMatch((await request()).body, /Package template rendered/);
     assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 303);
     assert.match((await request()).body, /Package template rendered/);
+    assert.equal((await request(themesRoute, { action: 'remove', current: 'installed-test', theme: 'installed-test' })).status, 422);
     assert.equal((await request('theme-packages/installed-test/parts/message.php')).status, 404);
     assert.equal((await request(themesRoute, { action: 'activate', current: 'installed-test', theme: 'default' })).status, 303);
+    assert.match((await request(themesRoute)).body, /Remove Installed test theme/);
+    assert.equal((await request(themesRoute, { action: 'remove', current: 'default', theme: 'paper' })).status, 422);
+    assert.equal((await request(themesRoute, { action: 'remove', current: 'installed-test', theme: 'installed-test' })).status, 422);
+    assert.equal((await request(themesRoute, { action: 'remove', current: 'default', theme: 'installed-test', csrf: 'bad' })).status, 403);
+    assert.equal((await request(themesRoute, { action: 'remove', current: 'default', theme: 'installed-test' })).status, 303);
+    assert.deepEqual(await readdir(join(storage, 'theme-packages')), []);
+    assert.doesNotMatch((await request(themesRoute)).body, /Installed test theme/);
+    assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 422);
     await rm(packageFile);
   } else {
     assert.match((await request(themesRoute)).body, /Enable the PHP ZIP extension/);

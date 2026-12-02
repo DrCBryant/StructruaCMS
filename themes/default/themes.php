@@ -11,5 +11,7 @@
 <?php $active = $site['theme'] ?? 'default'; ?>
 <?php if (!isset($themes[$active])): ?><p role="status">The selected theme is unavailable. The default theme is in use.</p><?php endif; ?>
 <?php foreach ($themes as $id => $theme): ?><section><h2><?= escape($theme['name']) ?></h2><p>Version <?= escape($theme['version']) ?><?= $id === $active ? ' - Active' : '' ?></p>
-<?php if ($id !== $active): ?><form method="post"><?= token() ?><input type="hidden" name="current" value="<?= escape($active) ?>"><input type="hidden" name="theme" value="<?= escape($id) ?>"><button name="action" value="activate">Activate <?= escape($theme['name']) ?></button></form><?php endif; ?></section><?php endforeach; ?>
+<?php if ($id !== $active): ?><form method="post"><?= token() ?><input type="hidden" name="current" value="<?= escape($active) ?>"><input type="hidden" name="theme" value="<?= escape($id) ?>"><button name="action" value="activate">Activate <?= escape($theme['name']) ?></button></form>
+<?php if (Themes::isManaged($theme)): ?><form method="post"><?= token() ?><input type="hidden" name="current" value="<?= escape($active) ?>"><input type="hidden" name="theme" value="<?= escape($id) ?>"><button name="action" value="remove">Remove <?= escape($theme['name']) ?></button></form><?php endif; ?>
+<?php endif; ?></section><?php endforeach; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

@@ -1,6 +1,6 @@
 # Status
 
-Administrators can install trusted theme ZIPs in private storage and activate them from the Themes screen. The installer retains existing themes and validates package paths, sizes and manifests. Package removal remains pending.
+Administrators can install trusted theme ZIPs in private storage and activate them from the Themes screen. The installer retains existing themes and validates package paths, sizes and manifests. Administrators can remove inactive dashboard-installed theme packages. Theme design settings are retained by ID.
 
 Administrators can save and reset design overrides for the active theme. Switching themes preserves each saved override.
 

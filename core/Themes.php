@@ -8,11 +8,38 @@ final class Themes
         return is_string($id) && strlen($id) <= 64 && preg_match('/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/', $id) === 1;
     }
 
+    private const PUBLIC_TEMPLATES = ['page', 'collection', 'search', 'contact-form'];
     private static ?string $packageRoot = null;
 
     public static function setPackageRoot(string $root): void
     {
         self::$packageRoot = $root;
+    }
+
+    /** @return resource */
+    public static function packageLock(bool $exclusive = false)
+    {
+        if (self::$packageRoot === null) throw new LogicException('Theme package storage is not configured.');
+        $path = self::$packageRoot . '.lock';
+        $lock = !is_link($path) ? @fopen($path, 'c+b') : false;
+        if ($lock === false) throw new RuntimeException('The theme package lock is unavailable.');
+        if (!flock($lock, $exclusive ? LOCK_EX : LOCK_SH)) {
+            fclose($lock);
+            throw new RuntimeException('The theme package lock could not be acquired.');
+        }
+        return $lock;
+    }
+
+    public static function isManaged(array $theme): bool
+    {
+        return self::$packageRoot !== null && dirname($theme['directory']) === self::$packageRoot;
+    }
+
+    public static function needsPackageLock(array $site, string $template): bool
+    {
+        if (!in_array($template, self::PUBLIC_TEMPLATES, true)) return false;
+        $id = $site['theme'] ?? 'default';
+        return self::$packageRoot !== null && $id !== 'default' && self::validId($id);
     }
 
     public static function discover(): array
@@ -76,12 +103,30 @@ final class Themes
         }
     }
 
+    public static function remove(string $id, string $active): void
+    {
+        $theme = self::discover()[$id] ?? null;
+        if ($theme === null || !self::isManaged($theme)) throw new DomainException('Choose a dashboard-installed theme.');
+        if ($id === $active) throw new DomainException('Activate a different theme before removing this package.');
+
+        $directory = $theme['directory'];
+        $retired = self::$packageRoot . '/.removed-' . bin2hex(random_bytes(16));
+        if (function_exists('opcache_invalidate')) {
+            $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+            foreach ($entries as $entry) {
+                if ($entry->isFile() && !$entry->isLink()) opcache_invalidate($entry->getPathname(), true);
+            }
+        }
+        if (!@rename($directory, $retired)) throw new DomainException('The theme package could not be removed.');
+        self::discardStage($retired);
+    }
+
     private static function discardStage(string $stage): void
     {
         $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($stage, FilesystemIterator::SKIP_DOTS),
             RecursiveIteratorIterator::CHILD_FIRST);
         foreach ($entries as $entry) {
-            if ($entry->isDir()) rmdir($entry->getPathname());
+            if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname());
             else unlink($entry->getPathname());
         }
         rmdir($stage);
@@ -95,9 +140,8 @@ final class Themes
 
     public static function template(array $site, string $template): string
     {
-        $public = ['page', 'collection', 'search', 'contact-form'];
         $default = dirname(__DIR__) . '/themes/default/' . $template . '.php';
-        if (!in_array($template, $public, true)) return $default;
+        if (!in_array($template, self::PUBLIC_TEMPLATES, true)) return $default;
         $id = $site['theme'] ?? 'default';
         if (!self::validId($id)) return $default;
         $theme = self::discover()[$id] ?? null;

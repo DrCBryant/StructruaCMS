@@ -1,5 +1,7 @@
 # Changelog
 
+Added removal of inactive dashboard-installed theme packages.
+
 Added administrator installation of trusted theme ZIPs in private storage.
 
 Added persistent per-theme design overrides with optional token inheritance.

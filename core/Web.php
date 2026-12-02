@@ -144,7 +144,12 @@ function render(string $template, array $data): void
             in_array('./assets/widget-google-map.js', $scripts, true));
     }
     extract($data, EXTR_SKIP);
-    require Themes::template($data['site'] ?? [], $template);
+    $themePackageLock = Themes::needsPackageLock($data['site'] ?? [], $template) ? Themes::packageLock() : null;
+    try {
+        require Themes::template($data['site'] ?? [], $template);
+    } finally {
+        if ($themePackageLock !== null) fclose($themePackageLock);
+    }
 }
 
 function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null): BlockRegistry

@@ -9,3 +9,5 @@ Design overrides are stored in the site record by installed theme ID. The active
 ## Dashboard installation
 
 Dashboard installation extends the original operator-deployed theme model. The administrator route checks authorization under the store write lock and requires a CSRF token. It stages bounded ZIP entries in private site storage, validates the complete theme, then renames the directory into the installed location on the same filesystem. Discovery ignores staging directories, and bundled or manually deployed IDs take precedence. Package installation grants PHP code execution to the package by design. The regular site backup and restore scope excludes theme source.
+
+Dashboard removal applies to inactive managed packages. The package lock protects public template includes and is acquired before the store write lock for installation and removal. Removal renames the directory out of discovery before deleting it. The site record retains theme design overrides by ID.
