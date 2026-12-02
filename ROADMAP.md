@@ -1,5 +1,7 @@
 # Roadmap
 
+Widget repeaters are in Vue and TypeScript. Continue migrating embedded layout fields and canvas rendering.
+
 Scalar widget fields and media pickers are in Vue and TypeScript. Continue migrating repeaters, embedded layout fields and canvas rendering.
 
 Drag-and-drop now uses the TypeScript builder bundle. Continue migrating canvas rendering and widget fields.

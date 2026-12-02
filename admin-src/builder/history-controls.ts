@@ -46,3 +46,4 @@ export { createStructureControls } from './structure-controls';
 export { createWidgetInserters } from './widget-inserter';
 export { createCanvasDrag } from './canvas-drag';
 export { createWidgetFields } from './widget-fields';
+export { createWidgetRepeaters } from './widget-repeaters';

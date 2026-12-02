@@ -1,5 +1,7 @@
 # Status
 
+Widget repeater controls now run in Vue and TypeScript, including adding, moving and removing items.
+
 Widget text, number, selection and media picker controls now render through Vue and TypeScript.
 
 The TypeScript builder bundle now owns the Sortable lifecycle for dragging rows and widgets.

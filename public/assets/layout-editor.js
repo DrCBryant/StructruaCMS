@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -147,19 +147,6 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   });
 
-  function button(label, action, disabled = false) {
-    const control = document.createElement('button');
-    control.type = 'button';
-    control.textContent = label;
-    control.disabled = disabled;
-    control.addEventListener('click', () => {
-      const target = action();
-      remember();
-      refresh(target);
-    });
-    return control;
-  }
-
   function labeled(label, control) {
     const wrapper = document.createElement('label');
     wrapper.append(label, control);
@@ -196,6 +183,11 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
   }
 
   const widgetFields = createWidgetFields(mediaChoices, remember, sync);
+
+  const repeaters = createWidgetRepeaters(focusId => {
+    remember();
+    refresh(focusId);
+  });
 
   function insertFields(card, attributes, fields, focusId, ownerType) {
     const controls = new Map();
@@ -267,42 +259,9 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
         continue;
       }
       if (field.type === 'repeater') {
-        const items = attributes[key] ?? structuredClone(field.default);
-        const list = document.createElement('fieldset');
-        const legend = document.createElement('legend');
-        legend.textContent = field.label;
-        list.append(legend);
-        items.forEach((item, index) => {
-          if (Array.isArray(item)) item = items[index] = { ...item };
-          const itemBox = document.createElement('fieldset');
-          const itemLegend = document.createElement('legend');
-          const itemId = position => focusId + '-repeater-' + key + '-' + position;
-          itemBox.id = 'layout-' + itemId(index);
-          itemBox.tabIndex = -1;
-          itemLegend.textContent = 'Item ' + (index + 1);
-          itemBox.append(itemLegend);
-          insertFields(itemBox, item, field.fields, itemId(index), ownerType);
-          const move = position => {
-            items.splice(position, 0, items.splice(index, 1)[0]);
-            return itemId(position);
-          };
-          itemBox.append(
-            button('Move item up', () => move(index - 1), index === 0),
-            button('Move item down', () => move(index + 1), index === items.length - 1),
-            button('Remove item', () => {
-              items.splice(index, 1);
-              return items.length === 0 ? focusId : itemId(Math.min(index, items.length - 1));
-            }),
-          );
-          list.append(itemBox);
-        });
-        list.append(button('Add item', () => {
-          attributes[key] = items;
-          items.push({});
-          return focusId + '-repeater-' + key + '-' + (items.length - 1);
-        }, items.length >= field.maxItems));
-        if (items.length > 0 && attributes[key] === undefined) attributes[key] = items;
-        card.append(list);
+        card.append(repeaters.mount(attributes, key, field, focusId, (host, item, itemId) => {
+          insertFields(host, item, field.fields, itemId, ownerType);
+        }));
         continue;
       }
       widgetFields.append(card, attributes, key, field, controls, () => {
@@ -340,6 +299,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     structure.clear();
     inserters.clear();
     widgetFields.clear();
+    repeaters.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     drag.clear();

@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated widget repeater controls to Vue and TypeScript.
+
 Migrated scalar widget fields and media pickers to Vue and TypeScript.
 
 Migrated Page Builder row and widget drag-and-drop to TypeScript.

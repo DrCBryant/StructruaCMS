@@ -29,3 +29,5 @@ The Vue widget inserter owns search, selection and asynchronous preset loading. 
 The TypeScript Sortable adapter owns row and widget drag initialization, bounds checks and teardown. Successful moves use the existing undo and save path.
 
 Scalar fields and media pickers use Vue controls while preserving the server field schema and per-input undo grouping. Repeater and embedded layout field containers still use the existing canvas.
+
+Vue repeater controls preserve schema-driven child fields and route item mutations through the existing history path. Nested controls unmount before their containers.
