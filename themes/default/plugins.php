@@ -20,5 +20,15 @@
 <?php if (!$plugin['compatible']): ?><p>Incompatible with this PHP version.</p><?php endif; ?>
 <?php if ($enabled || $plugin['compatible']): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="<?= $enabled ? 'deactivate' : 'activate' ?>"><?= $enabled ? 'Deactivate ' : 'Activate ' ?><?= escape($plugin['name']) ?></button></form><?php endif; ?>
 <?php if (!$enabled && Plugins::isManaged($plugin)): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="remove">Remove <?= escape($plugin['name']) ?></button></form><?php endif; ?>
+<?php if ($plugin['settings'] !== []): ?>
+<form method="post"><?= token() ?>
+<input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>">
+<input type="hidden" name="plugin" value="<?= escape($id) ?>">
+<?php $values = Plugins::configured($plugin, $site['pluginSettings'][$id] ?? []); ?>
+<?php foreach ($plugin['settings'] as $key => $definition): ?>
+<label><?= escape($definition['label']) ?> <input name="settings[<?= escape($key) ?>]" value="<?= escape($values[$key]) ?>" maxlength="500"></label>
+<?php endforeach; ?>
+<button name="action" value="save-settings">Save <?= escape($plugin['name']) ?> settings</button></form>
+<?php endif; ?>
 </section><?php endforeach; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

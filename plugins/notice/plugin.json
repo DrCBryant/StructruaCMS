@@ -1,1 +1,1 @@
-{"id":"notice","name":"Notice","version":"1.0.0","minPhp":"8.2.0"}
+{"id":"notice","name":"Notice","version":"1.0.0","minPhp":"8.2.0","settings":{"label":{"label":"Notice label override","default":""}}}

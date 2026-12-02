@@ -28,4 +28,17 @@ $cycle = 'Plugin dependencies contain a cycle.';
 expectResolution($installed, ['article', 'catalog', 'base', 'unrelated'], ['unrelated'],
     ['base' => $cycle, 'catalog' => $cycle, 'article' => $cycle]);
 
-echo 'Plugin dependency checks passed.', PHP_EOL;
+$configurable = ['id' => 'notice', 'settings' => ['label' => ['default' => 'Default']]];
+if (Plugins::configured($configurable, ['old' => 'Retained']) !== ['label' => 'Default']
+    || Plugins::configured($configurable, ['label' => '']) !== ['label' => '']) {
+    throw new RuntimeException('Plugin setting defaults were not resolved correctly.');
+}
+Plugins::validateSettings(['uninstalled' => ['label' => 'Portable setting']]);
+foreach ([['label' => []], ['label' => "invalid\nline"], ['unexpected' => 'value']] as $invalid) {
+    try {
+        Plugins::submittedSettings($configurable, $invalid);
+        throw new RuntimeException('Accepted invalid submitted settings.');
+    } catch (DomainException) {
+    }
+}
+echo 'Plugin dependency and settings checks passed.', PHP_EOL;

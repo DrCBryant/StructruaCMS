@@ -78,8 +78,51 @@ final class Plugins
         foreach ($requires as $id => $minimum) {
             if (!self::validId($id) || $id === $data['id'] || !self::validVersion($minimum)) return null;
         }
+        $settings = $data['settings'] ?? [];
+        if (!is_array($settings) || count($settings) > 16) return null;
+        foreach ($settings as $key => $definition) {
+            if (!self::validId($key) || !is_array($definition)
+                || !self::validSetting($definition['default'] ?? null)
+                || !is_string($definition['label'] ?? null) || trim($definition['label']) === ''
+                || strlen($definition['label']) > 100) return null;
+        }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires];
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings];
+    }
+
+    private static function validSetting(mixed $value): bool
+    {
+        return is_string($value) && strlen($value) <= 500 && preg_match('/\A[^\p{Cc}]*\z/u', $value) === 1;
+    }
+
+    public static function validateSettings(mixed $settings): void
+    {
+        if (!is_array($settings) || count($settings) > 64) throw new DomainException('Invalid plugin settings.');
+        foreach ($settings as $id => $values) {
+            if (!self::validId($id) || !is_array($values) || count($values) > 16) {
+                throw new DomainException('Invalid plugin settings.');
+            }
+            foreach ($values as $key => $value) {
+                if (!self::validId($key) || !self::validSetting($value)) throw new DomainException('Invalid plugin setting.');
+            }
+        }
+    }
+
+    public static function configured(array $plugin, array $stored): array
+    {
+        $values = [];
+        foreach ($plugin['settings'] as $key => $definition) {
+            $values[$key] = $stored[$key] ?? $definition['default'];
+        }
+        return $values;
+    }
+
+    public static function submittedSettings(array $plugin, mixed $values): array
+    {
+        if (!is_array($values) || array_diff_key($values, $plugin['settings']) !== []
+            || array_diff_key($plugin['settings'], $values) !== []) throw new DomainException('Reload the plugin settings form.');
+        self::validateSettings([$plugin['id'] => $values]);
+        return $values;
     }
 
     private static function validVersion(mixed $version): bool
@@ -146,13 +189,15 @@ final class Plugins
     {
         $active = $site['activePlugins'] ?? [];
         self::validate($active, $site['pluginVersion'] ?? 0);
+        $settings = $site['pluginSettings'] ?? [];
+        self::validateSettings($settings);
         [$ordered] = self::resolve(self::discover(), $active);
         foreach ($ordered as $plugin) {
             $path = $plugin['directory'] . '/plugin.php';
             if (is_link($path) || !is_file($path)) continue;
             $register = require $path;
             if (!$register instanceof Closure) throw new RuntimeException('Plugin entry must return a registration closure.');
-            $register($registry, $registry->hooks());
+            $register($registry, $registry->hooks(), self::configured($plugin, $settings[$plugin['id']] ?? []));
         }
     }
 }

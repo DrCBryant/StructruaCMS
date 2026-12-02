@@ -1,5 +1,7 @@
 # Status
 
+Plugin manifests can declare editable text settings. The Plugins dashboard validates and saves settings by plugin ID, and the bundled Notice plugin uses its saved label override in public rendering.
+
 Plugin manifests can declare minimum versions of required plugins. Activation verifies the dependency graph, dependencies register first, and the dashboard protects required active plugins from deactivation.
 
 Administrators can install compatible trusted plugin ZIPs, activate or deactivate the installed plugin, and remove inactive dashboard packages. Plugin widgets retain their stored layout data across deactivation and removal.

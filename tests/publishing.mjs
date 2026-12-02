@@ -2082,6 +2082,22 @@ try {
   assert.match((await request(pluginPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: notice\/notice/);
   assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+  assert.match((await request(pluginsRoute)).body, /Notice label override/);
+  const settingsVersion = await pluginVersion();
+  const noticeSettings = { action: 'save-settings', plugin: 'notice', version: settingsVersion, 'settings[label]': 'Site <bulletin>' };
+  assert.equal((await request(pluginsRoute, { ...noticeSettings, csrf: 'bad' })).status, 403);
+  assert.equal((await request(pluginsRoute, { ...noticeSettings, 'settings[other]': 'Unexpected' })).status, 422);
+  assert.equal((await request(pluginsRoute, { ...noticeSettings, 'settings[label]': 'a'.repeat(501) })).status, 422);
+  assert.equal((await request(pluginsRoute, noticeSettings)).status, 303);
+  assert.equal((await request(pluginsRoute, noticeSettings)).status, 422);
+  assert.match((await request(pluginsRoute)).body, /value="Site &lt;bulletin&gt;"/);
+  assert.match((await request('index.php?page=plugin-page')).body, /Site &lt;bulletin&gt;/);
+  assert.equal((await request(pluginsRoute, { action: 'deactivate', plugin: 'notice', version: await pluginVersion() })).status, 303);
+  assert.equal((await request(pluginsRoute, { action: 'activate', plugin: 'notice', version: await pluginVersion() })).status, 303);
+  assert.match((await request('index.php?page=plugin-page')).body, /Site &lt;bulletin&gt;/);
+  assert.equal((await request(pluginsRoute, { ...noticeSettings, version: await pluginVersion(), 'settings[label]': '' })).status, 303);
+  assert.match((await request('index.php?page=plugin-page')).body, /<strong>Success<\/strong>/);
+
   if (execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("zip");']).toString() === '1') {
     const archivePath = join(storage, 'plugin-fixture.zip');
     const makePlugin = async (minPhp, id = 'packaged-notice', minNotice = '1.0.0') => {

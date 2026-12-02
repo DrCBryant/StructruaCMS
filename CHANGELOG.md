@@ -1,5 +1,7 @@
 # Changelog
 
+Added persistent plugin settings with a working Notice plugin configuration.
+
 Added plugin dependency declarations, version checks and dependency-ordered registration.
 
 Added private ZIP installation and removal for trusted PHP plugins.

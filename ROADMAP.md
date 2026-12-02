@@ -1,6 +1,6 @@
 # Roadmap
 
-Trusted plugin ZIP installation, activation, deactivation and removal are available. Plugin dependency validation and ordered registration are available. Continue with settings, migrations, collection fields and authorized administrative extensions.
+Trusted plugin ZIP installation, activation, deactivation and removal are available. Plugin dependency validation and ordered registration are available. Plugin text settings are available. Continue with migrations, collection fields and authorized administrative extensions.
 
 Reusable header and footer regions are available in the bundled themes. The active theme supports its own design overrides. Trusted theme ZIP installation, activation and removal are available. Themes can provide selectable page templates. Continue with region design.
 
