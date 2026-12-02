@@ -2723,6 +2723,18 @@ function Ta(e, t, n, r) {
 					r.width = Number.isInteger(t.valueAsNumber) ? t.valueAsNumber : null, n(t);
 				}
 			})])];
+			for (let [e, t] of [["phoneWidth", "Phone column weight"], ["tabletWidth", "Tablet column weight"]]) i.push(Q("label", [t, Q("input", {
+				type: "number",
+				min: 1,
+				max: 100,
+				step: 1,
+				value: r[e],
+				placeholder: "Use base width",
+				onInput: (t) => {
+					let i = t.currentTarget;
+					i.value === "" ? delete r[e] : r[e] = i.valueAsNumber, n(i);
+				}
+			})]));
 			return e.columns.length > 1 && i.push(o("Remove empty column", () => {
 				e.columns.splice(t, 1);
 				let n = e.columns[0];

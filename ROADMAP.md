@@ -1,5 +1,7 @@
 # Roadmap
 
+Phone and tablet column weights are available. Continue with the remaining responsive and rich editor requirements.
+
 The Page Builder entry point and canvas now use the Vue and TypeScript build. Remaining builder requirements include expanded responsive settings and rich content behavior.
 
 Visual editor mounting is in Vue and TypeScript. Finish migrating the editor entry point and remaining orchestration.

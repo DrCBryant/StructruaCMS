@@ -1,5 +1,7 @@
 # Changelog
 
+Added optional phone and tablet column weights to Page Builder.
+
 Compiled the Page Builder entry point from TypeScript and retired the separate history bundle.
 
 Migrated the visual Editor widget lifecycle to Vue and TypeScript.

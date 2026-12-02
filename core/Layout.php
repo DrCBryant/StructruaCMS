@@ -41,6 +41,13 @@ final class Layout
                     throw new DomainException('Column widths must be positive whole percentages.');
                 }
                 $width += $size;
+                foreach (['phoneWidth', 'tabletWidth'] as $key) {
+                    if (!array_key_exists($key, $column)) continue;
+                    $weight = $column[$key];
+                    if (!is_int($weight) || $weight < 1 || $weight > 100) {
+                        throw new DomainException('Device column weights must be whole numbers from 1 to 100.');
+                    }
+                }
                 $blocks = $column['blocks'] ?? null;
                 if (!is_array($blocks) || !array_is_list($blocks) || count($blocks) > 50) {
                     throw new DomainException('A column can contain up to 50 widgets.');
@@ -206,8 +213,12 @@ final class Layout
             $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
             foreach (self::DEVICE_QUERIES as $device => $query) {
-                $visible = array_filter($tracks, static fn (int $key): bool =>
-                    self::hiddenDevice($row['columns'][$key]) !== $device, ARRAY_FILTER_USE_KEY);
+                $visible = [];
+                foreach ($row['columns'] as $column) {
+                    if (self::hiddenDevice($column) === $device) continue;
+                    $weight = $device === 'desktop' ? $column['width'] : ($column[$device . 'Width'] ?? $column['width']);
+                    $visible[] = 'minmax(0,' . $weight . 'fr)';
+                }
                 if ($visible !== $tracks) {
                     $styles[] = '@media ' . $query . '{.' . $class . '{grid-template-columns:'
                         . ($visible === [] ? 'none' : implode(' ', $visible)) . '}}';

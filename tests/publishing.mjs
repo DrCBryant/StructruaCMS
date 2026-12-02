@@ -1209,6 +1209,9 @@ try {
   malformedResponsive.rows[0].stackAt = 'phone" onmouseover="alert(1)';
   assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(malformedResponsive) })).status, 422);
   assert.equal((await request(admin, { ...responsiveForm, csrf: 'bad' })).status, 403);
+  const badDeviceWeight = structuredClone(responsiveLayout);
+  badDeviceWeight.rows[0].columns[0].tabletWidth = 101;
+  assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(badDeviceWeight) })).status, 422);
   const responsivePage = await request(admin, responsiveForm);
   assert.equal(responsivePage.status, 303);
   assert.equal((await request(layoutsRoute, { action: 'save', page: builtPageId, pageVersion: '1', libraryVersion: '2', title: 'Library layout' })).status, 303);
@@ -2636,6 +2639,8 @@ try {
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
       await editorPage.goto(new URL(responsivePage.location, base).href);
+      await editorPage.locator('#layout-responsive-left').getByLabel('Tablet column weight').fill('75');
+      await editorPage.locator('#layout-responsive-right').getByLabel('Tablet column weight').fill('25');
       await editorPage.locator('#layout-responsive-right').getByLabel('Device visibility').selectOption('phone');
       await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -2645,6 +2650,13 @@ try {
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), true);
       await editorPage.setViewportSize({ width: 800, height: 800 });
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), false);
+      const measuredWeights = await editorPage.locator('.layout-row').first().evaluate(node =>
+        getComputedStyle(node).gridTemplateColumns.split(' ').map(parseFloat));
+      assert.ok(Math.abs(measuredWeights[0] / measuredWeights[1] - 3) < 0.03);
+      await editorPage.setViewportSize({ width: 1280, height: 800 });
+      const desktopWeights = await editorPage.locator('.layout-row').first().evaluate(node =>
+        getComputedStyle(node).gridTemplateColumns.split(' ').map(parseFloat));
+      assert.ok(Math.abs(desktopWeights[0] / desktopWeights[1] - 1) < 0.03);
 
       await editorPage.setViewportSize({ width: 1280, height: 2000 });
       await editorPage.goto(new URL(tablePage.location, base).href);
