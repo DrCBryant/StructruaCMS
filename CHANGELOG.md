@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated nested Page Builder canvas navigation to Vue and TypeScript.
+
 Page Builder columns and widgets can be hidden on phone, tablet or desktop widths.
 
 Layout Builder now supports three embedded levels with parent canvas navigation.

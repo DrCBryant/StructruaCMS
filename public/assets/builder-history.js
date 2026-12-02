@@ -2611,8 +2611,32 @@ function _a(e, t, n) {
 		o = e, c();
 	} };
 }
-// admin-src/builder/history-controls.ts
+// admin-src/builder/canvas-navigation.ts
 function va(e, t, n) {
+	let r = /* @__PURE__ */ Vt([]), i, a;
+	function o(e) {
+		return i !== e && (i = e, a = e, r.value = []), a ?? e;
+	}
+	function s(i, s) {
+		let c = o(i);
+		r.value.length >= t || (r.value = [...r.value, c], a = s, n(), sn(() => e.querySelector("button")?.focus()));
+	}
+	function c() {
+		a = r.value.at(-1), r.value = r.value.slice(0, -1), n(), sn(() => (e.querySelector("button") ?? e.closest("section")?.querySelector("[data-add-row]"))?.focus());
+	}
+	return fa({ setup: () => () => r.value.length === 0 ? null : Si("button", {
+		type: "button",
+		onClick: c
+	}, r.value.length === 1 ? "Back to page layout" : "Back to parent layout") }).mount(e), {
+		current: o,
+		enter: s,
+		get depth() {
+			return r.value.length;
+		}
+	};
+}
+// admin-src/builder/history-controls.ts
+function ya(e, t, n) {
 	let r = new ha(t), i = /* @__PURE__ */ Vt(0);
 	function a(t) {
 		let a = r.step(t);
@@ -2642,4 +2666,4 @@ function va(e, t, n) {
 		}
 	};
 }
-export { ga as createBuilderAutosave, va as createBuilderHistory, _a as createLivePreview };
+export { ga as createBuilderAutosave, ya as createBuilderHistory, va as createCanvasNavigation, _a as createLivePreview };

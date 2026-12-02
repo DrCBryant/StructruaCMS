@@ -2432,6 +2432,7 @@ try {
       await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
       await nestedEditor.getByRole('button', { name: 'Copy reusable layout' }).click();
       await nestedEditor.getByText('1 embedded rows').waitFor();
+      await editorPage.waitForFunction(() => document.querySelector('input[name="layout"]').value.includes('Heading edited in the builder'));
       await nestedEditor.getByRole('button', { name: 'Edit embedded layout' }).click();
       await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
       assert.equal(await editorPage.getByRole('button', { name: 'Back to page layout' }).isVisible(), true);

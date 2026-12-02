@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createLivePreview } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -6,8 +6,6 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   const form = editor.closest('form');
   const editorUrl = form.getAttribute('action') || window.location.href;
   let layout = JSON.parse(editor.dataset.layout);
-  let activePath = [];
-  const parentPaths = [];
   const maxEmbeddedDepth = Number(editor.dataset.maxEmbeddedDepth);
   const saved = JSON.stringify(layout);
   const definitions = JSON.parse(editor.dataset.widgets);
@@ -36,8 +34,6 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
 
   const history = createBuilderHistory(editor.querySelector('[data-builder-history]'), saved, snapshot => {
     layout = JSON.parse(snapshot);
-    activePath = [];
-    parentPaths.length = 0;
     refresh();
   });
   const autosave = createBuilderAutosave(form, editor.querySelector('[data-autosave]'),
@@ -75,7 +71,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     }
     importButton.disabled = true;
     fileInput.disabled = true;
-    transferStatus.textContent = 'Checking layout…';
+    transferStatus.textContent = 'Checking layoutâ€¦';
     try {
       const before = JSON.stringify(layout);
       const response = await fetch(editorUrl, {
@@ -176,33 +172,11 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     return control;
   }
 
-  function findPath(root, target) {
-    const pending = [[root, []]];
-    while (pending.length) {
-      const [node, path] = pending.pop();
-      if (node === target) return path;
-      if (node && typeof node === 'object') {
-        for (const [key, value] of Object.entries(node)) pending.push([value, [...path, key]]);
-      }
-    }
-    return null;
-  }
-
-  function activeLayout() {
-    const selected = activePath.reduce((node, key) => node?.[key], layout);
-    if (selected && Array.isArray(selected.rows)) return selected;
-    activePath = [];
-    parentPaths.length = 0;
-    return layout;
-  }
-
   const nestedForbidden = new Set(['core/layout-slider', 'core/global-block', 'core/contact-form']);
   const nestedHosts = new Set(['core/layout-builder', 'core/layout-slider', 'core/post-loop', 'core/anything-carousel']);
-  const backToPage = document.createElement('button');
-  backToPage.type = 'button';
-  backToPage.textContent = 'Back to page layout';
-  backToPage.addEventListener('click', () => { activePath = parentPaths.pop() ?? []; refresh(); });
-  rows.before(backToPage);
+  const navigationHost = document.createElement('div');
+  rows.before(navigationHost);
+  const navigation = createCanvasNavigation(navigationHost, maxEmbeddedDepth, refresh);
 
   function visibilityControl(node) {
     const control = select([['', 'Show everywhere'], ['phone', 'Hide on phone'],
@@ -239,8 +213,8 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
       let matches = 0;
       widgets.replaceChildren();
       for (const [type, widget] of insertable) {
-        if (activePath.length && nestedForbidden.has(type)) continue;
-        if (type === 'core/layout-builder' && parentPaths.length >= maxEmbeddedDepth) continue;
+        if (navigation.depth && nestedForbidden.has(type)) continue;
+        if (type === 'core/layout-builder' && navigation.depth >= maxEmbeddedDepth) continue;
         const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
         if ((favorites.checked && !widget.favorite) || !terms.every(term => searchable.includes(term))) continue;
         if (!groups.has(widget.category)) {
@@ -270,7 +244,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     const inserter = document.createElement('div');
     inserter.className = 'widget-inserter';
     inserter.append(labeled('Find a widget', search), labeled('Favorites only', favorites), labeled('Widget', widgets), results, add);
-    if (blockPresets.length > 0 && activePath.length === 0) {
+    if (blockPresets.length > 0 && navigation.depth === 0) {
       const presetSelect = select(blockPresets.map(preset => [preset.id, preset.title]));
       const presetButton = document.createElement('button');
       presetButton.type = 'button';
@@ -321,7 +295,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
         const count = document.createElement('p');
         count.textContent = current.rows.length + ' embedded rows';
         container.append(count);
-        if (reusableSelect && activePath.length === 0) {
+        if (reusableSelect && navigation.depth === 0) {
           const picker = reusableSelect.cloneNode(true);
           picker.removeAttribute('data-reusable-layout');
           const insert = document.createElement('button');
@@ -337,6 +311,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
               const response = await fetch(source);
               const result = await response.json();
               if (!response.ok || !result.layout) throw new Error(result.error || 'The layout is unavailable.');
+              if (!insert.isConnected) return;
               if (JSON.stringify(layout) !== before) throw new Error('The layout changed. Try again.');
               attributes[key] = result.layout;
               remember();
@@ -348,7 +323,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           });
           container.append(labeled('Reusable layout to embed', picker), insert);
         }
-        if (parentPaths.length < maxEmbeddedDepth && (ownerType === 'core/layout-builder' || (activePath.length === 0 && nestedHosts.has(ownerType)))) {
+        if (navigation.depth < maxEmbeddedDepth && (ownerType === 'core/layout-builder' || (navigation.depth === 0 && nestedHosts.has(ownerType)))) {
           const edit = document.createElement('button');
           edit.type = 'button';
           edit.textContent = 'Edit embedded layout';
@@ -357,12 +332,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
               attributes[key] = current;
               remember();
             }
-            const path = findPath(layout, current);
-            if (path === null) return;
-            parentPaths.push(activePath);
-            activePath = path;
-            refresh();
-            backToPage.focus();
+            navigation.enter(layout, current);
           });
           container.append(edit);
         }
@@ -503,9 +473,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
     sync();
-    const selectedLayout = activeLayout();
-    backToPage.hidden = activePath.length === 0;
-    backToPage.textContent = parentPaths.length > 1 ? 'Back to parent layout' : 'Back to page layout';
+    const selectedLayout = navigation.current(layout);
     rows.replaceChildren();
     const columns = selectedLayout.rows.flatMap(row => row.columns);
     selectedLayout.rows.forEach((row, rowIndex) => {
@@ -715,7 +683,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   editor.querySelector('[data-add-row]').addEventListener('click', () => {
     const columns = presets[Number(preset.value)].map(width => ({ id: id(), width, blocks: [] }));
     const row = { id: id(), columns };
-    activeLayout().rows.push(row);
+    navigation.current(layout).rows.push(row);
     remember();
     refresh(row.id);
   });

@@ -1,5 +1,7 @@
 # Roadmap
 
+Nested canvas navigation has moved to Vue and TypeScript. Continue migrating row, column and widget editing.
+
 Direct editing is available for the existing embedded layout level. Layout Builder supports three embedded levels with parent canvas navigation.
 
 The Page Builder offers an opt-in live preview of unsaved layout, title, body and template changes at desktop, tablet and phone widths. Expand the editing experience, recursive structures and remaining responsive settings.
