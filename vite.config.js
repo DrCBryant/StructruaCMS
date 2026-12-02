@@ -11,6 +11,6 @@ export default defineConfig({
   build: {
     outDir: 'public/assets',
     emptyOutDir: false,
-    lib: { entry: { 'builder-history': 'admin-src/builder/history-controls.ts', 'tiptap-editor': 'admin-src/builder/rich-editor.ts' }, formats: ['es'], fileName: (_format, name) => name + '.js' },
+    lib: { entry: { 'layout-editor': 'admin-src/builder/layout-editor.ts', 'tiptap-editor': 'admin-src/builder/rich-editor.ts' }, formats: ['es'], fileName: (_format, name) => name + '.js' },
   },
 });

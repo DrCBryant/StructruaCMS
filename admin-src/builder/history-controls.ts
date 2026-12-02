@@ -37,16 +37,3 @@ export function createBuilderHistory(host: HTMLElement, initial: string, restore
     breakGroup(): void { history.breakGroup(); },
   };
 }
-
-export { createBuilderAutosave } from './autosave';
-export { createLivePreview } from './live-preview';
-export { createCanvasNavigation } from './canvas-navigation';
-export { createResponsiveControls } from './responsive-controls';
-export { createStructureControls } from './structure-controls';
-export { createWidgetInserters } from './widget-inserter';
-export { createCanvasDrag } from './canvas-drag';
-export { createWidgetFields } from './widget-fields';
-export { createWidgetRepeaters } from './widget-repeaters';
-export { createEmbeddedFields } from './embedded-fields';
-export { renderLayoutCanvas } from './layout-canvas';
-export { createVisualEditors } from './visual-editors';

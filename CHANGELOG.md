@@ -1,5 +1,7 @@
 # Changelog
 
+Compiled the Page Builder entry point from TypeScript and retired the separate history bundle.
+
 Migrated the visual Editor widget lifecycle to Vue and TypeScript.
 
 Migrated Page Builder canvas rendering to Vue and TypeScript.

@@ -37,3 +37,5 @@ Embedded layout fields use Vue controls and share the existing navigation and hi
 Vue renders the row, column and widget canvas from the active layout. Existing controls mount into dedicated containers. After a drag, the canvas is recreated from document order to reconcile the DOM moves made by Sortable.
 
 Vue owns the visual Editor controls and lifecycle. Tiptap remains a lazy-loaded asset. A pending mount is discarded when the canvas is rebuilt or the structured content changes.
+
+Vite now builds the complete Page Builder entry point as layout-editor.js. History and other controllers are internal modules. Tiptap stays a separate lazy-loaded asset.

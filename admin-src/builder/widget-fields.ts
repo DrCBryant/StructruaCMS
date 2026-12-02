@@ -1,7 +1,8 @@
 import { h, render } from 'vue';
 
 type Field = {
-  type: string; label: string; default: string | number; options?: (string | number)[];
+  type: 'text' | 'textarea' | 'select' | 'number' | 'url' | 'site-path' | 'image-url' | 'media-file'
+    | 'language-tag' | 'audio-url' | 'video-url' | 'osm-embed' | 'google-map-embed'; label: string; default: string | number; options?: (string | number)[];
   optionLabels?: Record<string, string>; min?: number; max?: number; maxLength?: number; altField?: string;
 };
 type Media = { kind: string; url: string; title: string; alt: string };

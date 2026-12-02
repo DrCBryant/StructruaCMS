@@ -1,5 +1,7 @@
 # Status
 
+The Page Builder entry point is now compiled from TypeScript. The PHP page loads the compiled editor directly and Tiptap remains on demand.
+
 The Editor widget now mounts and tears down its lazy-loaded visual editor through Vue and TypeScript.
 
 The Page Builder canvas now renders its row, column and widget containers through Vue and TypeScript.

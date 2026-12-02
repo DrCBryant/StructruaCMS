@@ -1,5 +1,7 @@
 # Roadmap
 
+The Page Builder entry point and canvas now use the Vue and TypeScript build. Remaining builder requirements include expanded responsive settings and rich content behavior.
+
 Visual editor mounting is in Vue and TypeScript. Finish migrating the editor entry point and remaining orchestration.
 
 The canvas renders through Vue and TypeScript. Continue migrating editor orchestration and rich editor mounting.
