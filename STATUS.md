@@ -1,5 +1,7 @@
 # Status
 
+Administrators can save and reset design overrides for the active theme. Switching themes preserves each saved override.
+
 Administrators can assign reusable layouts to public header and footer regions in the bundled themes.
 
 Rows, columns and widgets can use panel and outline surfaces that follow global design settings.

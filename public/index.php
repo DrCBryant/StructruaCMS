@@ -70,7 +70,8 @@ try {
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         header('Content-Type: text/css; charset=UTF-8');
         header('Cache-Control: no-cache');
-        echo Design::css($site['design'] ?? null);
+        Design::validateThemeDesigns($site['themeDesigns'] ?? []);
+        echo Design::css(Design::forTheme($site, Themes::activeId($site)));
         return;
     }
 

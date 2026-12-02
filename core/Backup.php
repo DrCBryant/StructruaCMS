@@ -25,6 +25,7 @@ final class Backup
         $collections = self::readCollections($root, $site, $strict);
         self::readSubmissions($root, $site);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
+        Design::validateThemeDesigns($site['themeDesigns'] ?? []);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
         ReusableLayouts::validateRegions($site['themeRegions'] ?? [], $site['reusableLayouts'] ?? []);

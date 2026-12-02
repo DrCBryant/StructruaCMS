@@ -1,5 +1,7 @@
 # Changelog
 
+Added persistent per-theme design overrides with optional token inheritance.
+
 Added reusable header and footer layouts for public views.
 
 Added shared design surfaces to Page Builder rows, columns and widgets.

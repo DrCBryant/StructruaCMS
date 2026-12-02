@@ -35,6 +35,22 @@ final class Design
         }
     }
 
+    public static function validateThemeDesigns(mixed $settings): void
+    {
+        if (!is_array($settings) || count($settings) > 50) throw new DomainException('Invalid theme design library.');
+        foreach ($settings as $id => $design) {
+            if (!Themes::validId($id) || !is_array($design)) throw new DomainException('Invalid theme design.');
+            self::validate($design, 0);
+        }
+    }
+
+    public static function forTheme(array $site, string $theme): ?array
+    {
+        $base = $site['design'] ?? null;
+        $overrides = $site['themeDesigns'][$theme] ?? null;
+        return $overrides === null ? $base : array_replace($base ?? [], $overrides);
+    }
+
     public static function css(?array $design): string
     {
         if ($design === null) return '';

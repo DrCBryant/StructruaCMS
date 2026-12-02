@@ -34,6 +34,12 @@ final class Themes
         return $themes;
     }
 
+    public static function activeId(array $site): string
+    {
+        $id = $site['theme'] ?? 'default';
+        return self::validId($id) && isset(self::discover()[$id]) ? $id : 'default';
+    }
+
     public static function template(array $site, string $template): string
     {
         $public = ['page', 'collection', 'search', 'contact-form'];
