@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createEmbeddedFields, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters, renderLayoutCanvas } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createEmbeddedFields, createLivePreview, createResponsiveControls, createStructureControls, createVisualEditors, createWidgetFields, createWidgetInserters, createWidgetRepeaters, renderLayoutCanvas } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -229,7 +229,8 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
   }
 
   const drag = createCanvasDrag(window.Sortable, finishDrag, refresh);
-  const richEditors = [];
+  const visualEditors = createVisualEditors(() => import('./tiptap-editor.js'),
+    mediaChoices.filter(asset => asset.kind === 'image'), remember, sync);
 
   function finishDrag(nodeId) {
     remember();
@@ -251,7 +252,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     embeddedFields.clear();
     repeaters.clear();
     responsive.clear();
-    for (const richEditor of richEditors.splice(0)) richEditor.destroy();
+    visualEditors.clear();
     drag.clear();
     sync();
     const selectedLayout = navigation.current(layout);
@@ -277,45 +278,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
           if (block.type === 'core/editor') {
             const structured = document.createElement('div');
             insertFields(structured, block.attributes, definition.fields, block.id, block.type);
-            const visual = document.createElement('div');
-            const visualStatus = document.createElement('p');
-            visualStatus.setAttribute('role', 'status');
-            const toggle = document.createElement('button');
-            toggle.type = 'button';
-            toggle.textContent = 'Edit visually';
-            toggle.addEventListener('click', async () => {
-              if (structured.hidden) { refresh(block.id); return; }
-              const content = block.attributes.blocks ?? [];
-              const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
-                && Object.keys(object).every(key => keys.includes(key));
-              const segmentsKnown = segments => Array.isArray(segments)
-                && segments.every(segment => known(segment, ['text', 'format', 'link', 'image', 'alt']));
-              if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments', 'rows'])
-                || !segmentsKnown(item.segments ?? []) || !Array.isArray(item.rows ?? [])
-                || ((item.type ?? 'paragraph') !== 'table' && (item.rows ?? []).length > 0)
-                || (item.rows ?? []).some(row => !known(row, ['cells']) || !Array.isArray(row.cells ?? [])
-                  || (row.cells ?? []).some(cell => !known(cell, ['header', 'segments']) || !segmentsKnown(cell.segments ?? []))))) {
-                visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
-                return;
-              }
-              toggle.disabled = true;
-              try {
-                const { mountRichEditor } = await import('./tiptap-editor.js');
-                if (!card.isConnected) return;
-                const mounted = mountRichEditor(visual, content, value => {
-                  block.attributes.blocks = value;
-                  remember(visual);
-                  sync();
-                }, mediaChoices.filter(asset => asset.kind === 'image'));
-                richEditors.push(mounted);
-                structured.hidden = true;
-                visualStatus.textContent = '';
-                toggle.textContent = 'Use structured controls';
-              } catch (error) {
-                visualStatus.textContent = error instanceof Error ? error.message : 'The visual editor is unavailable.';
-              } finally { toggle.disabled = false; }
-            });
-            card.append(toggle, visualStatus, visual, structured);
+            card.append(visualEditors.mount(block.attributes, structured, () => refresh(block.id)), structured);
           } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
         }
         card.append(structure.widget(columns, column, index));

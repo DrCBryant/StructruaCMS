@@ -49,3 +49,4 @@ export { createWidgetFields } from './widget-fields';
 export { createWidgetRepeaters } from './widget-repeaters';
 export { createEmbeddedFields } from './embedded-fields';
 export { renderLayoutCanvas } from './layout-canvas';
+export { createVisualEditors } from './visual-editors';

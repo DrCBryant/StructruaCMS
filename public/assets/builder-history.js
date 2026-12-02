@@ -3128,8 +3128,85 @@ function Ra(e, t, n) {
 		});
 	});
 }
+// admin-src/builder/visual-editors.ts
+function za(e, t) {
+	return typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).every((e) => t.includes(e));
+}
+function Ba(e) {
+	return Array.isArray(e) && e.every((e) => za(e, [
+		"text",
+		"format",
+		"link",
+		"image",
+		"alt"
+	]));
+}
+function Va(e) {
+	return Array.isArray(e) && e.every((e) => {
+		if (!za(e, [
+			"type",
+			"segments",
+			"rows"
+		]) || !Ba(e.segments ?? [])) return !1;
+		let t = e.rows ?? [];
+		return Array.isArray(t) && ((e.type ?? "paragraph") === "table" || t.length === 0) && t.every((e) => za(e, ["cells"]) && Array.isArray(e.cells ?? []) && (e.cells ?? []).every((e) => za(e, ["header", "segments"]) && Ba(e.segments ?? [])));
+	});
+}
+function Ha(e, t, n, r) {
+	let i = [];
+	return {
+		mount(a, o, s) {
+			let c = document.createElement("div"), l = /* @__PURE__ */ B(null), u = /* @__PURE__ */ B(!1), d = /* @__PURE__ */ B(!1), f = /* @__PURE__ */ B(""), p, m = !1;
+			async function h() {
+				if (d.value) {
+					s();
+					return;
+				}
+				let i = a.blocks ?? [];
+				if (!Va(i)) {
+					f.value = "This content cannot yet be edited visually. Use the structured controls.";
+					return;
+				}
+				let h = JSON.stringify(i);
+				u.value = !0;
+				try {
+					let { mountRichEditor: s } = await e(), u = l.value;
+					if (m || !c.isConnected || !u) return;
+					if (JSON.stringify(a.blocks ?? []) !== h) {
+						f.value = "The content changed. Open the visual editor again.";
+						return;
+					}
+					p = s(u, i, (e) => {
+						a.blocks = e, n(u), r();
+					}, t), o.hidden = !0, d.value = !0, f.value = "";
+				} catch (e) {
+					f.value = e instanceof Error ? e.message : "The visual editor is unavailable.";
+				} finally {
+					u.value = !1;
+				}
+			}
+			return $(Q({ setup: () => () => [
+				Q("button", {
+					type: "button",
+					disabled: u.value,
+					onClick: h
+				}, d.value ? "Use structured controls" : "Edit visually"),
+				Q("p", { role: "status" }, f.value),
+				Q("div", { ref: l })
+			] }), c), i.push({
+				host: c,
+				destroy: () => {
+					m = !0, p?.destroy();
+				}
+			}), c;
+		},
+		clear() {
+			for (let { host: e, destroy: t } of i.splice(0)) t(), $(null, e);
+		}
+	};
+}
 // admin-src/builder/history-controls.ts
-function za(e, t, n) {
+function Ua(e, t, n) {
 	let r = new ya(t), i = /* @__PURE__ */ Vt(0);
 	function a(t) {
 		let a = r.step(t);
@@ -3159,4 +3236,4 @@ function za(e, t, n) {
 		}
 	};
 }
-export { ba as createBuilderAutosave, za as createBuilderHistory, Oa as createCanvasDrag, Sa as createCanvasNavigation, Pa as createEmbeddedFields, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, ja as createWidgetFields, Da as createWidgetInserters, Ma as createWidgetRepeaters, Ra as renderLayoutCanvas };
+export { ba as createBuilderAutosave, Ua as createBuilderHistory, Oa as createCanvasDrag, Sa as createCanvasNavigation, Pa as createEmbeddedFields, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, Ha as createVisualEditors, ja as createWidgetFields, Da as createWidgetInserters, Ma as createWidgetRepeaters, Ra as renderLayoutCanvas };

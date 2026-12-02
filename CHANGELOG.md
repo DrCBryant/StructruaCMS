@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated the visual Editor widget lifecycle to Vue and TypeScript.
+
 Migrated Page Builder canvas rendering to Vue and TypeScript.
 
 Migrated embedded layout field controls to Vue and TypeScript.

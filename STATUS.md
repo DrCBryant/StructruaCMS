@@ -1,5 +1,7 @@
 # Status
 
+The Editor widget now mounts and tears down its lazy-loaded visual editor through Vue and TypeScript.
+
 The Page Builder canvas now renders its row, column and widget containers through Vue and TypeScript.
 
 Embedded layout fields now use Vue and TypeScript for copying, opening and clearing snapshots.

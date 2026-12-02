@@ -1,5 +1,7 @@
 # Roadmap
 
+Visual editor mounting is in Vue and TypeScript. Finish migrating the editor entry point and remaining orchestration.
+
 The canvas renders through Vue and TypeScript. Continue migrating editor orchestration and rich editor mounting.
 
 Widget field rendering is in Vue and TypeScript. Continue with the canvas and remaining editor orchestration.

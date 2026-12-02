@@ -35,3 +35,5 @@ Vue repeater controls preserve schema-driven child fields and route item mutatio
 Embedded layout fields use Vue controls and share the existing navigation and history. Copy requests verify their destination is still mounted and the layout has not changed before applying the result.
 
 Vue renders the row, column and widget canvas from the active layout. Existing controls mount into dedicated containers. After a drag, the canvas is recreated from document order to reconcile the DOM moves made by Sortable.
+
+Vue owns the visual Editor controls and lifecycle. Tiptap remains a lazy-loaded asset. A pending mount is discarded when the canvas is rebuilt or the structured content changes.
