@@ -1,5 +1,7 @@
 # Changelog
 
+Extended live preview editing shortcuts to nested widgets.
+
 Added live preview shortcuts to top-level widget controls.
 
 Added saving and inserting row presets through the reusable layout library.

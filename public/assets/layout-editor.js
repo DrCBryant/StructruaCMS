@@ -2578,12 +2578,14 @@ function xa(e, t, n, r, i, a) {
 }
 // admin-src/builder/live-preview.ts
 function Sa(e, t, n, r) {
-	let i = e.querySelector("[data-live-preview]"), a = i.querySelector("iframe"), o = i.querySelector("[data-preview-width]"), s = "", c;
-	function l() {
-		clearTimeout(c), i.open && (c = setTimeout(() => {
+	let i = e.querySelector("[data-live-preview]"), a = i.querySelector("iframe"), o = i.querySelector("[data-preview-width]"), s = "", c = 0, l;
+	function u() {
+		clearTimeout(l), i.open && (l = setTimeout(() => {
 			let e = document.createElement("form");
-			e.method = "post", e.action = n, e.target = a.name, e.hidden = !0;
-			let r = {
+			e.method = "post";
+			let r = new URL(n, location.href);
+			r.searchParams.set("previewRevision", String(c)), e.action = r.href, e.target = a.name, e.hidden = !0;
+			let i = {
 				action: "preview-layout",
 				layout: s
 			};
@@ -2592,8 +2594,8 @@ function Sa(e, t, n, r) {
 				"title",
 				"body",
 				"template"
-			]) r[e] = t.elements.namedItem(e).value;
-			for (let [t, n] of Object.entries(r)) {
+			]) i[e] = t.elements.namedItem(e).value;
+			for (let [t, n] of Object.entries(i)) {
 				let r = document.createElement("input");
 				r.type = "hidden", r.name = t, r.value = n, e.append(r);
 			}
@@ -2603,15 +2605,17 @@ function Sa(e, t, n, r) {
 	return window.addEventListener("message", (e) => {
 		if (!i.open || e.source !== a.contentWindow || e.origin !== "null") return;
 		let t = e.data;
-		typeof t == "object" && t && "type" in t && t.type === "structura:edit-widget" && "id" in t && typeof t.id == "string" && /^[A-Za-z0-9_-]{1,64}$/.test(t.id) && r(t.id);
-	}), i.addEventListener("toggle", l), o.addEventListener("change", () => {
+		if (typeof t != "object" || !t || !("type" in t) || t.type !== "structura:edit-widget" || !("id" in t) || typeof t.id != "string" || t.id.length > 455 || !("revision" in t) || t.revision !== String(c)) return;
+		let n = t.id.split("/");
+		n.every((e) => /^[A-Za-z0-9_-]{1,64}$/.test(e)) && r(n);
+	}), i.addEventListener("toggle", u), o.addEventListener("change", () => {
 		a.className = "preview-frame preview-" + o.value;
 	}), t.addEventListener("input", (t) => {
-		e.contains(t.target) || l();
+		e.contains(t.target) || u();
 	}), t.addEventListener("change", (t) => {
-		e.contains(t.target) || l();
+		e.contains(t.target) || u();
 	}), { update(e) {
-		s = e, l();
+		s !== e && c++, s = e, u();
 	} };
 }
 // admin-src/builder/canvas-navigation.ts
@@ -2631,13 +2635,13 @@ function Ca(e, t, n) {
 		type: "button",
 		onClick: c
 	}, r.value.length === 1 ? "Back to page layout" : "Back to parent layout") }).mount(e);
-	function l(e) {
-		return i = e, a = e, r.value = [], e;
+	function l(e, t) {
+		i = e, a = t.at(-1) ?? e, r.value = t.length ? [e, ...t.slice(0, -1)] : [];
 	}
 	return {
 		current: o,
 		enter: s,
-		reset: l,
+		show: l,
 		get depth() {
 			return r.value.length;
 		}
@@ -3359,7 +3363,22 @@ function Ja(e, t) {
 	let _ = Ka(e.querySelector("[data-builder-history]"), o, (e) => {
 		i = qa(e), j();
 	}), v = xa(t, e.querySelector("[data-autosave]"), e.querySelector("[data-layout-status]"), p, o, r), y = Sa(e, t, r, (e) => {
-		i.rows.some((t) => t.columns.some((t) => t.blocks.some((t) => t.id === e))) && j(e, !0);
+		let t = i, n = [], r = e.pop();
+		for (; e.length;) {
+			let r = e.shift(), i = t.rows.flatMap((e) => e.columns).flatMap((e) => e.blocks).find((e) => e.id === r);
+			if (!i || n.length >= a) return;
+			let o;
+			if (i.type === "core/layout-builder") o = i.attributes.layout;
+			else if (i.type === "core/post-loop") o = i.attributes.template;
+			else if (i.type === "core/layout-slider" || i.type === "core/anything-carousel") {
+				let t = /^slide-(0|[1-9][0-9]?)$/.exec(e.shift() ?? ""), n = i.attributes.slides;
+				if (!t || !Array.isArray(n)) return;
+				o = n[Number(t[1])]?.layout;
+			} else return;
+			if (typeof o != "object" || !o || !("rows" in o) || !Array.isArray(o.rows)) return;
+			t = o, n.push(t);
+		}
+		t.rows.some((e) => e.columns.some((e) => e.blocks.some((e) => e.id === r))) && (O.show(i, n), j(r));
 	});
 	function b() {
 		let e = JSON.stringify(i);
@@ -3510,34 +3529,34 @@ function Ja(e, t) {
 	}, (e) => {
 		x(e), b();
 	}, (e) => s[e]?.disabled === !0);
-	function j(e, t = !1) {
+	function j(e) {
 		ge.clear(), se.clear(), le.clear(), de.clear(), ue.clear(), k.clear(), me.clear(), A.clear(), b();
-		let n = t ? O.reset(i) : O.current(i), r = n.rows.flatMap((e) => e.columns), a = (e) => Object.hasOwn(s, e.type) ? s[e.type] : null;
-		za(f, n.rows, {
-			row(e, t, r) {
-				e.append(ge.row(n.rows, r, g), k.stacking(t));
+		let t = O.current(i), n = t.rows.flatMap((e) => e.columns), r = (e) => Object.hasOwn(s, e.type) ? s[e.type] : null;
+		za(f, t.rows, {
+			row(e, n, r) {
+				e.append(ge.row(t.rows, r, g), k.stacking(n));
 			},
 			column(e, t, n) {
 				e.append(ge.column(t, n), k.visibility(t.columns[n]));
 			},
 			widgetTitle(e) {
-				let t = a(e);
+				let t = r(e);
 				return t?.version === e.version ? t.title : "Unavailable widget: " + e.type;
 			},
-			widget(e, t, n) {
-				let i = t.blocks[n], o = a(i);
-				if (e.append(k.visibility(i)), o?.version === i.version) {
-					if (Array.isArray(i.attributes) && (i.attributes = { ...i.attributes }), i.type === "core/editor") {
+			widget(e, t, i) {
+				let a = t.blocks[i], o = r(a);
+				if (e.append(k.visibility(a)), o?.version === a.version) {
+					if (Array.isArray(a.attributes) && (a.attributes = { ...a.attributes }), a.type === "core/editor") {
 						let t = document.createElement("div");
-						pe(t, i.attributes, o.fields, i.id, i.type), e.append(me.mount(i.attributes, t, () => j(i.id)), t);
-					} else pe(e, i.attributes, o.fields, i.id, i.type);
+						pe(t, a.attributes, o.fields, a.id, a.type), e.append(me.mount(a.attributes, t, () => j(a.id)), t);
+					} else pe(e, a.attributes, o.fields, a.id, a.type);
 				}
-				e.append(ge.widget(r, t, n));
+				e.append(ge.widget(n, t, i));
 			},
-			widgetList(e, t, n) {
-				e.append(ce(n)), A.widgets(t, n, r);
+			widgetList(e, t, r) {
+				e.append(ce(r)), A.widgets(t, r, n);
 			}
-		}), A.rows(f, n.rows), d.disabled = n.rows.length >= 50, e && document.getElementById("layout-" + e)?.focus();
+		}), A.rows(f, t.rows), d.disabled = t.rows.length >= 50, e && document.getElementById("layout-" + e)?.focus();
 	}
 	let _e = D(h.map((e, t) => [t, e.join("% / ") + "%"]));
 	d.before(re("New row columns", _e)), d.addEventListener("click", () => {

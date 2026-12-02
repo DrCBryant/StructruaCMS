@@ -1,12 +1,14 @@
 # Roadmap
 
-Contextual preview editing is available for top-level widgets. Extend the target mapping to nested widgets before closing the Page Builder phase.
+Contextual preview targets now include nested widgets. Verify the remaining Page Builder closure gates before moving to theme and design infrastructure.
 
-Saved top-level row presets are available. Contextual preview editing remains open.
+Contextual preview editing is available for top-level widgets. The target mapping also supports nested widgets.
 
-Responsive visual column ordering is implemented. Contextual preview editing remains open.
+Saved top-level row presets are available. Contextual preview editing is implemented.
 
-Adjacent column resizing is implemented. Contextual preview editing remains open.
+Responsive visual column ordering is implemented. Contextual preview editing is implemented.
+
+Adjacent column resizing is implemented. Contextual preview editing is implemented.
 
 ## Architectural closure and beta
 

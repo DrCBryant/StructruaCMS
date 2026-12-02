@@ -188,19 +188,21 @@ final class Layout
         return $device === null ? '' : ' layout-hide-' . $device;
     }
 
-    public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = '', bool $contextual = false): array
+    public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = '', ?array $previewPath = null): array
     {
         $rows = [];
         $styles = [];
         $scripts = [];
-        $definitions = $contextual ? $registry->settings() : [];
+        $definitions = $previewPath !== null ? $registry->settings() : [];
         foreach ($layout['rows'] as $index => $row) {
             $columns = [];
             foreach ($row['columns'] as $column) {
                 $widgets = [];
                 foreach ($column['blocks'] as $block) {
+                    $path = $previewPath === null ? null : [...$previewPath, $block['id']];
                     if ($scope !== '') $block['id'] = 'nested-' . substr(hash('sha256', $scope . ':' . $block['id']), 0, 32);
-                    $markup = $registry->render($block);
+                    $hosts = ['core/layout-builder', 'core/layout-slider', 'core/anything-carousel', 'core/post-loop'];
+                    $markup = $registry->render($block, in_array($block['type'], $hosts, true) ? $path : null);
                     if ($markup !== null && $markup !== '') {
                         foreach ($registry->scripts($block) as $script) {
                             $scripts[$script] = true;
@@ -210,9 +212,9 @@ final class Layout
                     if ($embedded['css'] !== '') $styles[] = $embedded['css'];
                     foreach ($embedded['scripts'] as $script) $scripts[$script] = true;
                     $markup ??= $preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '';
-                    if ($contextual && $scope === '' && $markup !== '') {
+                    if ($path !== null && $markup !== '') {
                         $title = $definitions[$block['type']]['title'] ?? $block['type'];
-                        $markup .= '<button type="button" data-preview-edit="' . escape($block['id']) . '">Edit '
+                        $markup .= '<button type="button" data-preview-edit="' . escape(implode('/', $path)) . '">Edit '
                             . escape($title) . '</button>';
                         $scripts['./assets/preview-edit.js'] = true;
                     }

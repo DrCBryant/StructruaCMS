@@ -80,9 +80,30 @@ function failureMessage(error: unknown, fallback: string): string {
   const autosave = createBuilderAutosave(form, editor.querySelector<HTMLInputElement>('[data-autosave]'),
     editor.querySelector<HTMLElement>('[data-layout-status]')!, payload, saved, editorUrl);
 
-  const livePreview = createLivePreview(editor, form, editorUrl, widgetId => {
-    if (!layout.rows.some(row => row.columns.some(column => column.blocks.some(block => block.id === widgetId)))) return;
-    refresh(widgetId, true);
+  const livePreview = createLivePreview(editor, form, editorUrl, path => {
+    let canvas = layout;
+    const trail: Layout[] = [];
+    const widgetId = path.pop();
+    while (path.length) {
+      const hostId = path.shift();
+      const host = canvas.rows.flatMap(row => row.columns).flatMap(column => column.blocks).find(block => block.id === hostId);
+      if (!host || trail.length >= maxEmbeddedDepth) return;
+      let nested: unknown;
+      if (host.type === 'core/layout-builder') nested = host.attributes.layout;
+      else if (host.type === 'core/post-loop') nested = host.attributes.template;
+      else if (host.type === 'core/layout-slider' || host.type === 'core/anything-carousel') {
+        const slide = /^slide-(0|[1-9][0-9]?)$/.exec(path.shift() ?? '');
+        const slides = host.attributes.slides;
+        if (!slide || !Array.isArray(slides)) return;
+        nested = slides[Number(slide[1])]?.layout;
+      } else return;
+      if (typeof nested !== 'object' || nested === null || !('rows' in nested) || !Array.isArray(nested.rows)) return;
+      canvas = nested as Layout;
+      trail.push(canvas);
+    }
+    if (!canvas.rows.some(row => row.columns.some(column => column.blocks.some(block => block.id === widgetId)))) return;
+    navigation.show(layout, trail);
+    refresh(widgetId);
   });
 
   function sync() {
@@ -305,7 +326,7 @@ function failureMessage(error: unknown, fallback: string): string {
     sync();
   }, type => definitions[type]?.disabled === true);
 
-  function refresh(focusId?: string, pageCanvas = false) {
+  function refresh(focusId?: string) {
     structure.clear();
     inserters.clear();
     widgetFields.clear();
@@ -315,7 +336,7 @@ function failureMessage(error: unknown, fallback: string): string {
     visualEditors.clear();
     drag.clear();
     sync();
-    const selectedLayout = pageCanvas ? navigation.reset(layout) : navigation.current(layout);
+    const selectedLayout = navigation.current(layout);
     const columns = selectedLayout.rows.flatMap(row => row.columns);
     const definitionFor = (block: Widget) => Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
     renderLayoutCanvas<Row>(rows, selectedLayout.rows, {

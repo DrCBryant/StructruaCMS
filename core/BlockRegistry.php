@@ -186,12 +186,12 @@ final class BlockRegistry
         return $values === null ? [] : $resolver($values);
     }
 
-    public function render(array $block): ?string
+    public function render(array $block, ?array $previewPath = null): ?string
     {
         $values = $this->attributes($block);
         if ($values === null) return null;
         $this->hooks->emit('block.beforeRender', $block, $values);
-        $markup = ($this->definitions[$block['type']]['render'])($values, $block['id'] ?? null);
+        $markup = ($this->definitions[$block['type']]['render'])($values, $block['id'] ?? null, ...($previewPath === null ? [] : [$previewPath]));
         $markup = $this->hooks->filter('block.rendered', $markup, $block, $values);
         if (!is_string($markup)) throw new UnexpectedValueException('A block render filter must return a string.');
         $this->hooks->emit('block.afterRender', $markup, $block, $values);

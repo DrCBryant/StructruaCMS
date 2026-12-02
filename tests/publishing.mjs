@@ -2444,6 +2444,16 @@ try {
       await editorPage.getByRole('button', { name: 'Back to parent layout' }).click();
       assert.equal(await editorPage.getByRole('button', { name: 'Edit embedded layout' }).count(), 1);
       await editorPage.goto(new URL(nestedPage.location, base).href);
+      await editorPage.getByText('Live preview', { exact: true }).click();
+      const nestedFrame = editorPage.frameLocator('iframe[title="Live layout preview"]');
+      await nestedFrame.locator('button[data-preview-edit="embed-two/nested-title"]').click();
+      await editorPage.waitForFunction(() => document.activeElement?.id === 'layout-nested-title');
+      await editorPage.locator('#layout-nested-title').getByLabel('Heading text').fill('Edited second nested copy');
+      await nestedFrame.getByRole('heading', { name: 'Edited second nested copy', exact: true }).waitFor();
+      assert.equal(await nestedFrame.getByRole('heading', { name: 'Embedded <heading>', exact: true }).count(), 1);
+      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await editorPage.getByText('Live preview', { exact: true }).click();
+
       const nestedEditor = editorPage.getByRole('group', { name: 'Layout Builder', exact: true }).first();
       await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
       await nestedEditor.getByRole('button', { name: 'Copy reusable layout' }).click();

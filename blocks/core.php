@@ -48,10 +48,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
     ], static fn (array $settings): string => $renderEntryField($settings, $entryContext));
 
-    $renderEmbeddedLayout = static function (array $nested, string $instance) use ($registry): string {
+    $renderEmbeddedLayout = static function (array $nested, string $instance, ?array $path) use ($registry): string {
         if ($nested['rows'] === []) return '';
         $scope = substr(hash('sha256', $instance), 0, 24);
-        $layout = Layout::render($nested, $registry, false, $scope);
+        $layout = Layout::render($nested, $registry, false, $scope, $path);
         $registry->addEmbeddedAssets($layout);
         return $layout['body'];
     };
@@ -65,8 +65,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     };
     $registry->register('core/layout-builder', 'Layout Builder', 'Layout', 1, [
         'layout' => ['type' => 'layout', 'label' => 'Embedded layout', 'default' => ['rows' => []]],
-    ], static function (array $settings, ?string $id) use ($renderEmbeddedLayout): string {
-        $body = $renderEmbeddedLayout($settings['layout'], $id ?? 'embedded');
+    ], static function (array $settings, ?string $id, ?array $path = null) use ($renderEmbeddedLayout): string {
+        $body = $renderEmbeddedLayout($settings['layout'], $id ?? 'embedded', $path);
         return $body === '' ? '' : '<div class="widget-layout-builder">' . $body . '</div>';
     }, null, static fn (array $settings) => $validateEmbeddedLayout($settings['layout']));
 
@@ -427,10 +427,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20, 'fields' => [
             'layout' => ['type' => 'layout', 'label' => 'Slide layout', 'default' => ['rows' => []]],
         ]],
-    ], static function (array $settings, ?string $id) use ($renderSlider, $renderEmbeddedLayout): string {
+    ], static function (array $settings, ?string $id, ?array $path = null) use ($renderSlider, $renderEmbeddedLayout): string {
         $slides = [];
         foreach ($settings['slides'] as $index => $slide) {
-            $body = $renderEmbeddedLayout($slide['layout'], ($id ?? 'layout-slider') . ':' . $index);
+            $body = $renderEmbeddedLayout($slide['layout'], ($id ?? 'layout-slider') . ':' . $index, $path === null ? null : [...$path, 'slide-' . $index]);
             if ($body !== '') $slides[] = '<div class="widget-layout-slide">' . $body . '</div>';
         }
         return $renderSlider($slides, trim($settings['label']) ?: 'Layout slider', $settings);
@@ -462,12 +462,12 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'fields' => $registry->settings()['core/editor']['fields'] + [
                 'layout' => ['type' => 'layout', 'label' => 'Slide layout (optional)', 'default' => ['rows' => []]],
             ]],
-    ], static function (array $settings, ?string $id) use ($registry, $renderSlider, $renderEmbeddedLayout): string {
+    ], static function (array $settings, ?string $id, ?array $path = null) use ($registry, $renderSlider, $renderEmbeddedLayout): string {
         $slides = [];
         foreach ($settings['slides'] as $index => $slide) {
             $content = $slide['layout']['rows'] === []
                 ? $registry->render(['type' => 'core/editor', 'version' => 1, 'attributes' => $slide])
-                : $renderEmbeddedLayout($slide['layout'], ($id ?? 'anything-carousel') . ':' . $index);
+                : $renderEmbeddedLayout($slide['layout'], ($id ?? 'anything-carousel') . ':' . $index, $path === null ? null : [...$path, 'slide-' . $index]);
             if ($content !== '') $slides[] = '<div class="widget-anything-carousel">' . $content . '</div>';
         }
         return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel', $settings);
@@ -991,7 +991,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
                 'level' => ['type' => 'select', 'label' => 'Title heading level', 'default' => 3, 'options' => [2, 3, 4, 5, 6]],
             ]],
-    ], static function (array $settings, ?string $widgetId) use ($publishedCollectionEntries, $collections, $mediaMetadata, $renderEntryField, $contextRegistry, $registry, &$loopMediaCache): string {
+    ], static function (array $settings, ?string $widgetId, ?array $path = null) use ($publishedCollectionEntries, $collections, $mediaMetadata, $renderEntryField, $contextRegistry, $registry, &$loopMediaCache): string {
         $items = '';
         foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             $content = '';
@@ -1010,7 +1010,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                     'media' => $media, 'url' => url(['collection' => $settings['collection'], 'entry' => $id])];
                 $child = $contextRegistry($context);
                 $scope = substr(hash('sha256', ($widgetId ?? 'post-loop') . ':' . $id), 0, 24);
-                $rendered = Layout::render($settings['template'], $child, false, $scope);
+                $rendered = Layout::render($settings['template'], $child, false, $scope, $path);
                 $registry->addEmbeddedAssets($rendered);
                 $content = $rendered['body'];
             }

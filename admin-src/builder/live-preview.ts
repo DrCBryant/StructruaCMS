@@ -1,8 +1,9 @@
-export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormElement, url: string, openWidget: (id: string) => void) {
+export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormElement, url: string, openWidget: (path: string[]) => void) {
   const details = editor.querySelector<HTMLDetailsElement>('[data-live-preview]')!;
   const frame = details.querySelector<HTMLIFrameElement>('iframe')!;
   const width = details.querySelector<HTMLSelectElement>('[data-preview-width]')!;
   let snapshot = '';
+  let revision = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function schedule(): void {
@@ -11,7 +12,9 @@ export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormEleme
     timer = setTimeout(() => {
       const post = document.createElement('form');
       post.method = 'post';
-      post.action = url;
+      const endpoint = new URL(url, location.href);
+      endpoint.searchParams.set('previewRevision', String(revision));
+      post.action = endpoint.href;
       post.target = frame.name;
       post.hidden = true;
       const values: Record<string, string> = { action: 'preview-layout', layout: snapshot };
@@ -35,12 +38,15 @@ export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormEleme
     if (!details.open || event.source !== frame.contentWindow || event.origin !== 'null') return;
     const message: unknown = event.data;
     if (typeof message !== 'object' || message === null || !('type' in message) || message.type !== 'structura:edit-widget'
-      || !('id' in message) || typeof message.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(message.id)) return;
-    openWidget(message.id);
+      || !('id' in message) || typeof message.id !== 'string' || message.id.length > 455) return;
+    if (!('revision' in message) || message.revision !== String(revision)) return;
+    const path = message.id.split('/');
+    if (!path.every(segment => /^[A-Za-z0-9_-]{1,64}$/.test(segment))) return;
+    openWidget(path);
   });
   details.addEventListener('toggle', schedule);
   width.addEventListener('change', () => { frame.className = 'preview-frame preview-' + width.value; });
   editorForm.addEventListener('input', event => { if (!editor.contains(event.target as Node)) schedule(); });
   editorForm.addEventListener('change', event => { if (!editor.contains(event.target as Node)) schedule(); });
-  return { update(layout: string): void { snapshot = layout; schedule(); } };
+  return { update(layout: string): void { if (snapshot !== layout) revision++; snapshot = layout; schedule(); } };
 }
