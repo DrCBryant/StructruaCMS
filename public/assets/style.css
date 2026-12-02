@@ -284,3 +284,9 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .rich-align-start { text-align: start; }
 
 .widget-editor video, .tiptap video { max-inline-size: 100%; block-size: auto; }
+
+.layout-surface-panel, .layout-surface-outline {
+  min-inline-size: 0; padding: var(--site-layout-gap, 1rem); border: 1px solid currentColor;
+  border-radius: var(--site-panel-radius, .5rem);
+}
+.layout-surface-panel { background: var(--site-background, #f4f7f4); box-shadow: var(--site-panel-shadow, none); }

@@ -1,7 +1,7 @@
 import { createBuilderAutosave } from './autosave';
 import { createLivePreview } from './live-preview';
 import { createCanvasNavigation } from './canvas-navigation';
-import { createResponsiveControls } from './responsive-controls';
+import { createResponsiveControls, type Surface } from './responsive-controls';
 import { createStructureControls } from './structure-controls';
 import { createWidgetInserters } from './widget-inserter';
 import { createCanvasDrag } from './canvas-drag';
@@ -21,10 +21,10 @@ type Fields = Record<string, Condition & (ScalarField | {
 } | {
   type: 'repeater'; label: string; default: Attributes[]; maxItems: number; fields: Fields;
 })>;
-type Widget = { id: string; type: string; version: number; attributes: Attributes; hiddenOn?: Device };
+type Widget = { id: string; type: string; version: number; attributes: Attributes; hiddenOn?: Device; surface?: Surface };
 type Device = 'phone' | 'tablet' | 'desktop';
-type Column = { id: string; width: number | null; blocks: Widget[]; hiddenOn?: Device };
-type Row = { id: string; columns: Column[]; stackAt?: 'phone' | 'tablet' | 'never' };
+type Column = { id: string; width: number | null; blocks: Widget[]; hiddenOn?: Device; surface?: Surface };
+type Row = { id: string; columns: Column[]; surface?: Surface; stackAt?: 'phone' | 'tablet' | 'never' };
 type Layout = { rows: Row[] };
 type Definition = { title: string; category: string; version: number; description?: string; favorite?: boolean; disabled?: boolean; fields: Fields };
 type MediaChoice = Parameters<typeof createWidgetFields>[0][number];
@@ -341,10 +341,10 @@ function failureMessage(error: unknown, fallback: string): string {
     const definitionFor = (block: Widget) => Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
     renderLayoutCanvas<Row>(rows, selectedLayout.rows, {
       row(host, row, index) {
-        host.append(structure.row(selectedLayout.rows, index, copyRow), responsive.stacking(row));
+        host.append(structure.row(selectedLayout.rows, index, copyRow), responsive.stacking(row), responsive.surface(row));
       },
       column(host, row, index) {
-        host.append(structure.column(row, index), responsive.visibility(row.columns[index]));
+        host.append(structure.column(row, index), responsive.visibility(row.columns[index]), responsive.surface(row.columns[index]));
       },
       widgetTitle(block) {
         const definition = definitionFor(block);
@@ -353,7 +353,7 @@ function failureMessage(error: unknown, fallback: string): string {
       widget(card, column, index) {
         const block = column.blocks[index];
         const definition = definitionFor(block);
-        card.append(responsive.visibility(block));
+        card.append(responsive.visibility(block), responsive.surface(block));
         if (definition?.version === block.version) {
           if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
           if (block.type === 'core/editor') {

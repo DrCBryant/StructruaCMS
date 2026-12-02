@@ -1,5 +1,7 @@
 # Status
 
+Rows, columns and widgets can use panel and outline surfaces that follow global design settings.
+
 Site design now supports bounded text size, layout gap, phone gap, panel corner and shadow controls.
 
 Live preview can focus widgets inside embedded layouts, slides and entry template snapshots.

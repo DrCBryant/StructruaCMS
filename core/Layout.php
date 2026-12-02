@@ -25,6 +25,7 @@ final class Layout
         $ids = [];
         foreach ($layout['rows'] as $row) {
             self::node($row, $ids);
+            self::surfaceClass($row);
             if (array_key_exists('stackAt', $row) && !in_array($row['stackAt'], ['phone', 'tablet', 'never'], true)) {
                 throw new DomainException('Invalid row stacking setting.');
             }
@@ -36,6 +37,7 @@ final class Layout
             foreach ($columns as $column) {
                 self::node($column, $ids);
                 self::hiddenDevice($column);
+                self::surfaceClass($column);
                 $size = $column['width'] ?? null;
                 if (!is_int($size) || $size < 1 || $size > 100) {
                     throw new DomainException('Column widths must be positive whole percentages.');
@@ -61,6 +63,7 @@ final class Layout
                 foreach ($blocks as $block) {
                     self::node($block, $ids);
                     self::hiddenDevice($block);
+                    self::surfaceClass($block);
                     if (!is_string($block['type'] ?? null)
                         || !preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $block['type'])
                         || !is_int($block['version'] ?? null) || $block['version'] < 1
@@ -182,6 +185,16 @@ final class Layout
         return $device;
     }
 
+    private static function surfaceClass(array $node): string
+    {
+        if (!array_key_exists('surface', $node)) return '';
+        return match ($node['surface']) {
+            'panel' => ' layout-surface-panel',
+            'outline' => ' layout-surface-outline',
+            default => throw new DomainException('Choose a valid layout surface.'),
+        };
+    }
+
     private static function visibilityClass(array $node): string
     {
         $device = self::hiddenDevice($node);
@@ -218,11 +231,11 @@ final class Layout
                             . escape($title) . '</button>';
                         $scripts['./assets/preview-edit.js'] = true;
                     }
-                    $visibility = self::visibilityClass($block);
-                    $widgets[] = $visibility === '' || $markup === '' ? $markup
-                        : '<div class="layout-widget' . $visibility . '">' . $markup . '</div>';
+                    $presentation = self::visibilityClass($block) . self::surfaceClass($block);
+                    $widgets[] = $presentation === '' || $markup === '' ? $markup
+                        : '<div class="layout-widget' . $presentation . '">' . $markup . '</div>';
                 }
-                $columns[] = '<div class="layout-column' . self::visibilityClass($column) . '">' . implode('', $widgets) . '</div>';
+                $columns[] = '<div class="layout-column' . self::visibilityClass($column) . self::surfaceClass($column) . '">' . implode('', $widgets) . '</div>';
             }
             $class = ($scope === '' ? 'layout-row-' : 'nested-row-' . $scope . '-') . $index;
             $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
@@ -257,7 +270,7 @@ final class Layout
                 'never' => ' layout-stack-never',
                 default => throw new DomainException('Invalid row stacking setting.'),
             };
-            $rows[] = '<div class="layout-row ' . $class . $stackClass . '">' . implode('', $columns) . '</div>';
+            $rows[] = '<div class="layout-row ' . $class . $stackClass . self::surfaceClass($row) . '">' . implode('', $columns) . '</div>';
         }
         return ['body' => implode('', $rows), 'css' => implode('', $styles), 'scripts' => array_keys($scripts)];
     }

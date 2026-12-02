@@ -1,5 +1,7 @@
 # Changelog
 
+Added shared design surfaces to Page Builder rows, columns and widgets.
+
 Added shared typography, responsive spacing, corner and shadow tokens to Site Design.
 
 Extended live preview editing shortcuts to nested widgets.

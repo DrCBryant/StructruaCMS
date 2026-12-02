@@ -2654,11 +2654,15 @@ var wa = [
 	["tablet", "Hide on tablet"],
 	["desktop", "Hide on desktop"]
 ], Ta = [
+	["", "Default"],
+	["panel", "Panel"],
+	["outline", "Outline"]
+], Ea = [
 	["phone", "Phone"],
 	["tablet", "Tablet"],
 	["never", "Never"]
 ];
-function Ea(e) {
+function Da(e) {
 	let t = [];
 	function n(n, r, i, a) {
 		let o = document.createElement("div");
@@ -2676,8 +2680,13 @@ function Ea(e) {
 				t === "" ? delete e.hiddenOn : e.hiddenOn = t;
 			});
 		},
+		surface(e) {
+			return n("Design surface", Ta, e.surface ?? "", (t) => {
+				t === "" ? delete e.surface : e.surface = t;
+			});
+		},
 		stacking(e) {
-			return n("Stack columns at", Ta, e.stackAt ?? "phone", (t) => {
+			return n("Stack columns at", Ea, e.stackAt ?? "phone", (t) => {
 				e.stackAt = t;
 			});
 		},
@@ -2687,7 +2696,7 @@ function Ea(e) {
 	};
 }
 // admin-src/builder/structure-controls.ts
-function Da(e, t, n, r) {
+function Oa(e, t, n, r) {
 	let i = [];
 	function a(e) {
 		let t = document.createElement("div");
@@ -2823,7 +2832,7 @@ function Da(e, t, n, r) {
 	};
 }
 // admin-src/builder/widget-inserter.ts
-function Oa(e, t) {
+function ka(e, t) {
 	let n = [];
 	return {
 		mount(r, i, a) {
@@ -2931,7 +2940,7 @@ function Oa(e, t) {
 	};
 }
 // admin-src/builder/canvas-drag.ts
-function ka(e, t, n) {
+function Aa(e, t, n) {
 	let r = [];
 	function i(e, r, i) {
 		let { oldIndex: a, newIndex: o } = e, s = r === i;
@@ -2974,19 +2983,19 @@ function ka(e, t, n) {
 	};
 }
 // admin-src/builder/widget-fields.ts
-var Aa = {
+var ja = {
 	"image-url": "image",
 	"media-file": "document",
 	"audio-url": "audio",
 	"video-url": "video"
-}, ja = /* @__PURE__ */ new Set([
-	...Object.keys(Aa),
+}, Ma = /* @__PURE__ */ new Set([
+	...Object.keys(ja),
 	"url",
 	"site-path",
 	"osm-embed",
 	"google-map-embed"
 ]);
-function Ma(e, t, n) {
+function Na(e, t, n) {
 	let r = [];
 	function i(e, t, n) {
 		let i = document.createElement("div");
@@ -3014,11 +3023,11 @@ function Ma(e, t, n) {
 					required: !0
 				} : {
 					maxlength: s.maxLength,
-					inputmode: ja.has(s.type) ? "url" : void 0
+					inputmode: Ma.has(s.type) ? "url" : void 0
 				}
 			}), m = i(r, s.label, p);
 			c.set(o, m);
-			let h = Object.hasOwn(Aa, s.type) ? Aa[s.type] : void 0, g = h ? e.filter((e) => e.kind === h) : [];
+			let h = Object.hasOwn(ja, s.type) ? ja[s.type] : void 0, g = h ? e.filter((e) => e.kind === h) : [];
 			if (g.length === 0) return;
 			let _ = i(r, "Choose from Media", Q("select", {
 				value: g.some((e) => e.url === m.value) ? m.value : "",
@@ -3042,7 +3051,7 @@ function Ma(e, t, n) {
 	};
 }
 // admin-src/builder/widget-repeaters.ts
-function Na(e) {
+function Pa(e) {
 	let t = [];
 	function n(t, n, r = !1) {
 		return Q("button", {
@@ -3079,10 +3088,10 @@ function Na(e) {
 	};
 }
 // admin-src/builder/embedded-fields.ts
-function Pa(e) {
+function Fa(e) {
 	return typeof e == "object" && !!e && "rows" in e && Array.isArray(e.rows);
 }
-function Fa(e, t) {
+function Ia(e, t) {
 	let n = [];
 	return {
 		mount(r, i, a, o, s, c) {
@@ -3097,7 +3106,7 @@ function Fa(e, t) {
 					let n = new URL("./index.php", location.href);
 					n.searchParams.set("route", "layouts"), n.searchParams.set("load", d.value);
 					let r = await fetch(n), i = await r.json();
-					if (!r.ok || !Pa(i.layout)) throw Error(i.error || "The layout is unavailable.");
+					if (!r.ok || !Fa(i.layout)) throw Error(i.error || "The layout is unavailable.");
 					if (!l.isConnected) return;
 					if (e() !== t) throw Error("The layout changed. Try again.");
 					m(i.layout);
@@ -3138,22 +3147,22 @@ function Fa(e, t) {
 	};
 }
 // admin-src/builder/layout-canvas.ts
-var Ia = (e) => ({
+var La = (e) => ({
 	id: "layout-" + e.id,
 	tabindex: -1
-}), La = (e) => Q("span", {
+}), Ra = (e) => Q("span", {
 	class: "layout-grip " + e,
 	"aria-hidden": "true"
-}, "⠿"), Ra = () => Q("div", { "data-canvas-controls": "" });
-function za(e, t, n) {
-	$(null, e), $(Q(J, t.map((e, t) => Q("fieldset", Ia(e), [
-		Q("legend", ["Row " + (t + 1), La("row-grip")]),
-		Ra(),
-		...e.columns.map((e, t) => Q("fieldset", Ia(e), [
+}, "⠿"), za = () => Q("div", { "data-canvas-controls": "" });
+function Ba(e, t, n) {
+	$(null, e), $(Q(J, t.map((e, t) => Q("fieldset", La(e), [
+		Q("legend", ["Row " + (t + 1), Ra("row-grip")]),
+		za(),
+		...e.columns.map((e, t) => Q("fieldset", La(e), [
 			Q("legend", "Column " + (t + 1)),
-			Ra(),
-			Q("div", { "data-column-id": e.id }, e.blocks.map((e) => Q("fieldset", Ia(e), [Q("legend", [n.widgetTitle(e), La("widget-grip")]), Ra()]))),
-			Ra()
+			za(),
+			Q("div", { "data-column-id": e.id }, e.blocks.map((e) => Q("fieldset", La(e), [Q("legend", [n.widgetTitle(e), Ra("widget-grip")]), za()]))),
+			za()
 		]))
 	]))), e), t.forEach((t, r) => {
 		let i = e.children[r];
@@ -3167,11 +3176,11 @@ function za(e, t, n) {
 	});
 }
 // admin-src/builder/visual-editors.ts
-function Ba(e, t) {
+function Va(e, t) {
 	return typeof e == "object" && !!e && !Array.isArray(e) && Object.keys(e).every((e) => t.includes(e));
 }
-function Va(n) {
-	return Array.isArray(n) && n.every((n) => Ba(n, [
+function Ha(n) {
+	return Array.isArray(n) && n.every((n) => Va(n, [
 		"text",
 		"format",
 		"link",
@@ -3184,29 +3193,29 @@ function Va(n) {
 		"video"
 	]) && [n.underline, n.strike].every((e) => e === void 0 || e === "yes" || e === "no") && (n.color === void 0 || n.color === "default" || e(n.color)) && (!(n.audio || n.video) || t(n.audio || n.video) && !(n.audio && n.video) && !n.image && !n.text && !n.link && !n.alt && (n.format ?? "normal") === "normal" && n.underline !== "yes" && n.strike !== "yes" && !e(n.color)) && (!n.image || n.underline !== "yes" && n.strike !== "yes" && !e(n.color)));
 }
-function Ha(e) {
+function Ua(e) {
 	return e === void 0 || e === "start" || e === "center" || e === "end";
 }
-function Ua(e) {
+function Wa(e) {
 	return Array.isArray(e) && e.every((e) => {
-		if (!Ba(e, [
+		if (!Va(e, [
 			"type",
 			"segments",
 			"rows",
 			"align"
-		]) || !Va(e.segments ?? []) || !Ha(e.align)) return !1;
+		]) || !Ha(e.segments ?? []) || !Ua(e.align)) return !1;
 		let t = e.rows ?? [];
-		return Array.isArray(t) && ((e.type ?? "paragraph") === "table" || t.length === 0) && t.every((e) => Ba(e, ["cells"]) && Array.isArray(e.cells ?? []) && (e.cells ?? []).every((e) => Ba(e, [
+		return Array.isArray(t) && ((e.type ?? "paragraph") === "table" || t.length === 0) && t.every((e) => Va(e, ["cells"]) && Array.isArray(e.cells ?? []) && (e.cells ?? []).every((e) => Va(e, [
 			"header",
 			"segments",
 			"align",
 			"colspan",
 			"rowspan",
 			"paragraphs"
-		]) && Ha(e.align) && Va(e.segments ?? []) && Array.isArray(e.paragraphs ?? []) && (e.paragraphs ?? []).every((e) => Ba(e, ["align", "segments"]) && Ha(e.align) && Va(e.segments ?? []))));
+		]) && Ua(e.align) && Ha(e.segments ?? []) && Array.isArray(e.paragraphs ?? []) && (e.paragraphs ?? []).every((e) => Va(e, ["align", "segments"]) && Ua(e.align) && Ha(e.segments ?? []))));
 	});
 }
-function Wa(e, t, n, r, i) {
+function Ga(e, t, n, r, i) {
 	let a = [];
 	return {
 		mount(o, s, c) {
@@ -3217,7 +3226,7 @@ function Wa(e, t, n, r, i) {
 					return;
 				}
 				let a = o.blocks ?? [];
-				if (!Ua(a)) {
+				if (!Wa(a)) {
 					p.value = "This content cannot yet be edited visually. Use the structured controls.";
 					return;
 				}
@@ -3260,7 +3269,7 @@ function Wa(e, t, n, r, i) {
 	};
 }
 // admin-src/builder/history.ts
-var Ga = class {
+var Ka = class {
 	snapshots;
 	position = 0;
 	lastField = null;
@@ -3285,8 +3294,8 @@ var Ga = class {
 	}
 };
 // admin-src/builder/history-controls.ts
-function Ka(e, t, n) {
-	let r = new Ga(t), i = /* @__PURE__ */ Vt(0);
+function qa(e, t, n) {
+	let r = new Ka(t), i = /* @__PURE__ */ Vt(0);
 	function a(t) {
 		let a = r.step(t);
 		a !== null && (i.value++, n(a), un(() => {
@@ -3316,10 +3325,10 @@ function Ka(e, t, n) {
 	};
 }
 // admin-src/builder/layout-editor.ts
-function qa(e) {
+function Ja(e) {
 	return JSON.parse(e);
 }
-function Ja(e, t) {
+function Ya(e, t) {
 	return e instanceof Error && !(e instanceof SyntaxError) ? e.message : t;
 }
 (() => {
@@ -3327,7 +3336,7 @@ function Ja(e, t) {
 	if (!e) return;
 	let t = e.closest("form");
 	if (!t) return;
-	let n = t.elements.namedItem("csrf"), r = t.getAttribute("action") || window.location.href, i = qa(e.dataset.layout), a = Number(e.dataset.maxEmbeddedDepth), o = JSON.stringify(i), s = qa(e.dataset.widgets), c = qa(e.dataset.media), l = qa(e.dataset.presets || "[]"), u = Object.entries(s).filter(([, e]) => !e.disabled), d = e.querySelector("[data-add-row]"), f = e.querySelector("[data-rows]"), p = document.createElement("input");
+	let n = t.elements.namedItem("csrf"), r = t.getAttribute("action") || window.location.href, i = Ja(e.dataset.layout), a = Number(e.dataset.maxEmbeddedDepth), o = JSON.stringify(i), s = Ja(e.dataset.widgets), c = Ja(e.dataset.media), l = Ja(e.dataset.presets || "[]"), u = Object.entries(s).filter(([, e]) => !e.disabled), d = e.querySelector("[data-add-row]"), f = e.querySelector("[data-rows]"), p = document.createElement("input");
 	p.type = "hidden", p.name = "layout", t.append(p);
 	let m = () => Array.from(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16)), (e) => e.toString(16).padStart(2, "0")).join(""), h = [
 		[100],
@@ -3360,8 +3369,8 @@ function Ja(e, t) {
 		}
 		return t;
 	}
-	let _ = Ka(e.querySelector("[data-builder-history]"), o, (e) => {
-		i = qa(e), j();
+	let _ = qa(e.querySelector("[data-builder-history]"), o, (e) => {
+		i = Ja(e), j();
 	}), v = xa(t, e.querySelector("[data-autosave]"), e.querySelector("[data-layout-status]"), p, o, r), y = Sa(e, t, r, (e) => {
 		let t = i, n = [], r = e.pop();
 		for (; e.length;) {
@@ -3415,7 +3424,7 @@ function Ja(e, t) {
 					}
 					i = o.layout, x(), j(), S.value = "", w.textContent = "Layout replaced. Save your draft to keep it, or enable autosave.";
 				} catch (e) {
-					w.textContent = Ja(e, "The server could not validate the layout.");
+					w.textContent = Ya(e, "The server could not validate the layout.");
 				} finally {
 					S.disabled = !1, C.disabled = (S.files?.length ?? 0) === 0;
 				}
@@ -3452,7 +3461,7 @@ function Ja(e, t) {
 			let d = e ? u.layout.rows[0] : void 0;
 			d ? i.rows.push(d) : i = u.layout, x(), j(d?.id), T.textContent = d ? "Row inserted. Save the draft to keep it." : "Layout replaced. Save the draft to keep it.";
 		} catch (e) {
-			T.textContent = Ja(e, "The server could not load the layout.");
+			T.textContent = Ya(e, "The server could not load the layout.");
 		} finally {
 			te.disabled = !1, E.disabled = !1;
 		}
@@ -3485,18 +3494,18 @@ function Ja(e, t) {
 		"core/anything-carousel"
 	]), oe = document.createElement("div");
 	f.before(oe);
-	let O = Ca(oe, a, j), k = Ea(() => {
+	let O = Ca(oe, a, j), k = Da(() => {
 		x(), b();
-	}), se = Oa(m, (e) => {
+	}), se = ka(m, (e) => {
 		x(), j(e);
 	});
 	function ce(e) {
 		let t = O.depth, n = u.filter(([e]) => !(t && ie.has(e)) && !(e === "core/layout-builder" && t >= a));
 		return se.mount(e.blocks, n, t === 0 ? l : []);
 	}
-	let le = Ma(c, x, b), ue = Na((e) => {
+	let le = Na(c, x, b), ue = Pa((e) => {
 		x(), j(e);
-	}), de = Fa(() => JSON.stringify(i), (e) => {
+	}), de = Ia(() => JSON.stringify(i), (e) => {
 		x(), j(e);
 	}), fe = Array.from(ee?.options ?? [], (e) => ({
 		value: e.value,
@@ -3517,14 +3526,14 @@ function Ja(e, t) {
 			});
 		}
 	}
-	let A = ka(window.Sortable, he, j), me = Wa(() => import(
+	let A = Aa(window.Sortable, he, j), me = Ga(() => import(
 		/* @vite-ignore */
 		"./tiptap-editor.js"
 ), c.filter((e) => e.kind === "image"), x, b, c);
 	function he(e) {
 		x(), queueMicrotask(() => j(e));
 	}
-	let ge = Da(m, (e) => {
+	let ge = Oa(m, (e) => {
 		x(), j(e);
 	}, (e) => {
 		x(e), b();
@@ -3532,12 +3541,12 @@ function Ja(e, t) {
 	function j(e) {
 		ge.clear(), se.clear(), le.clear(), de.clear(), ue.clear(), k.clear(), me.clear(), A.clear(), b();
 		let t = O.current(i), n = t.rows.flatMap((e) => e.columns), r = (e) => Object.hasOwn(s, e.type) ? s[e.type] : null;
-		za(f, t.rows, {
+		Ba(f, t.rows, {
 			row(e, n, r) {
-				e.append(ge.row(t.rows, r, g), k.stacking(n));
+				e.append(ge.row(t.rows, r, g), k.stacking(n), k.surface(n));
 			},
 			column(e, t, n) {
-				e.append(ge.column(t, n), k.visibility(t.columns[n]));
+				e.append(ge.column(t, n), k.visibility(t.columns[n]), k.surface(t.columns[n]));
 			},
 			widgetTitle(e) {
 				let t = r(e);
@@ -3545,7 +3554,7 @@ function Ja(e, t) {
 			},
 			widget(e, t, i) {
 				let a = t.blocks[i], o = r(a);
-				if (e.append(k.visibility(a)), o?.version === a.version) {
+				if (e.append(k.visibility(a), k.surface(a)), o?.version === a.version) {
 					if (Array.isArray(a.attributes) && (a.attributes = { ...a.attributes }), a.type === "core/editor") {
 						let t = document.createElement("div");
 						pe(t, a.attributes, o.fields, a.id, a.type), e.append(me.mount(a.attributes, t, () => j(a.id)), t);

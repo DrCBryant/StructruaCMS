@@ -1,5 +1,7 @@
 # Roadmap
 
+Shared panel and outline treatments are available on rows, columns and widgets. Continue with theme regions, lifecycle and further design controls.
+
 Global typography, spacing, corner and shadow tokens are integrated. Continue with shared widget design controls, template regions and the theme lifecycle.
 
 Contextual preview targets now include nested widgets. Verify the remaining Page Builder closure gates before moving to theme and design infrastructure.

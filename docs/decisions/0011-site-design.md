@@ -5,3 +5,5 @@ Store an optional validated set of colors and a fixed font choice in the site do
 This is an initial site-level palette, not the complete design system. Further widget tokens, typography controls, contrast validation, theme preview and responsive settings remain required.
 
 Optional named typography, responsive spacing, corner and shadow tokens compile to fixed CSS values. Missing tokens use theme defaults, including for legacy design records and backups.
+
+Optional panel and outline surfaces on layout rows, columns and widgets use shared CSS classes and global tokens. Existing nodes omit the setting and keep their markup.

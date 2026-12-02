@@ -1213,6 +1213,9 @@ try {
   const badDeviceWeight = structuredClone(responsiveLayout);
   badDeviceWeight.rows[0].columns[0].tabletWidth = 101;
   assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(badDeviceWeight) })).status, 422);
+  const malformedSurface = structuredClone(responsiveLayout);
+  malformedSurface.rows[0].surface = 'unknown';
+  assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(malformedSurface) })).status, 422);
   const responsivePage = await request(admin, responsiveForm);
   assert.equal(responsivePage.status, 303);
   const saveRowPreset = { action: 'save', page: builtPageId, pageVersion: '1', libraryVersion: '2', title: 'Library layout' };
@@ -2746,11 +2749,14 @@ try {
       await editorPage.locator('#layout-responsive-left').getByLabel('Tablet visual order').fill('3');
       await editorPage.locator('#layout-responsive-right').getByLabel('Device visibility').selectOption('phone');
       await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
+      await editorPage.locator('#layout-responsive-copy').getByLabel('Design surface').selectOption('panel');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 1);
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), true);
+      const widgetSurface = editorPage.locator('.layout-widget.layout-surface-panel').filter({ hasText: 'Responsive sample' });
+      assert.equal(await widgetSurface.evaluate(node => getComputedStyle(node).paddingTop), '16px');
       await editorPage.setViewportSize({ width: 800, height: 800 });
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), false);
       const visualOrder = await editorPage.locator('.layout-row').first().locator(':scope > .layout-column').evaluateAll(nodes =>

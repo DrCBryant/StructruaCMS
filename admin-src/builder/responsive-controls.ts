@@ -4,6 +4,8 @@ const visibilityOptions = [
   ['', 'Show everywhere'], ['phone', 'Hide on phone'],
   ['tablet', 'Hide on tablet'], ['desktop', 'Hide on desktop'],
 ] as const;
+const surfaceOptions = [['', 'Default'], ['panel', 'Panel'], ['outline', 'Outline']] as const;
+export type Surface = 'panel' | 'outline';
 const stackingOptions = [['phone', 'Phone'], ['tablet', 'Tablet'], ['never', 'Never']] as const;
 
 export function createResponsiveControls(commit: () => void) {
@@ -34,6 +36,12 @@ export function createResponsiveControls(commit: () => void) {
       return control('Device visibility', visibilityOptions, node.hiddenOn ?? '', value => {
         if (value === '') delete node.hiddenOn;
         else node.hiddenOn = value;
+      });
+    },
+    surface(node: { surface?: Surface }) {
+      return control('Design surface', surfaceOptions, node.surface ?? '', value => {
+        if (value === '') delete node.surface;
+        else node.surface = value;
       });
     },
     stacking(row: { stackAt?: 'phone' | 'tablet' | 'never' }) {
