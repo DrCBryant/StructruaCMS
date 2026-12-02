@@ -20,7 +20,11 @@
 <?php if (!$plugin['compatible']): ?><p>Incompatible with this PHP version.</p><?php endif; ?>
 <?php if ($enabled || $plugin['compatible']): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="<?= $enabled ? 'deactivate' : 'activate' ?>"><?= $enabled ? 'Deactivate ' : 'Activate ' ?><?= escape($plugin['name']) ?></button></form><?php endif; ?>
 <?php if (!$enabled && Plugins::isManaged($plugin)): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="remove">Remove <?= escape($plugin['name']) ?></button></form><?php endif; ?>
-<?php if ($plugin['settings'] !== []): ?>
+<?php $savedMigration = $site['pluginMigrationVersions'][$id] ?? 0; ?>
+<?php if ($enabled && $plugin['compatible'] && $savedMigration < $plugin['migrationVersion']): ?>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="migrate">Apply <?= escape($plugin['name']) ?> migrations</button></form>
+<?php endif; ?>
+<?php if ($plugin['settings'] !== [] && $savedMigration === $plugin['migrationVersion']): ?>
 <form method="post"><?= token() ?>
 <input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>">
 <input type="hidden" name="plugin" value="<?= escape($id) ?>">

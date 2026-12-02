@@ -86,8 +86,12 @@ final class Plugins
                 || !is_string($definition['label'] ?? null) || trim($definition['label']) === ''
                 || strlen($definition['label']) > 100) return null;
         }
+        $migrationVersion = $data['migrationVersion'] ?? 0;
+        $migrations = $directory . '/migrations.php';
+        if (!is_int($migrationVersion) || $migrationVersion < 0 || $migrationVersion > 10000
+            || ($migrationVersion > 0 && (!is_file($migrations) || is_link($migrations)))) return null;
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings];
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion];
     }
 
     private static function validSetting(mixed $value): bool
@@ -125,21 +129,69 @@ final class Plugins
         return $values;
     }
 
+    public static function validateMigrationVersions(mixed $versions): void
+    {
+        if (!is_array($versions) || count($versions) > 64) throw new DomainException('Invalid plugin migration versions.');
+        foreach ($versions as $id => $version) {
+            if (!self::validId($id) || !is_int($version) || $version < 1 || $version > 10000) {
+                throw new DomainException('Invalid plugin migration version.');
+            }
+        }
+    }
+
+    public static function migrate(array $site, array $plugin): array
+    {
+        $versions = $site['pluginMigrationVersions'] ?? [];
+        self::validateMigrationVersions($versions);
+        $id = $plugin['id'];
+        $current = $versions[$id] ?? 0;
+        $target = $plugin['migrationVersion'];
+        if ($current === $target) return $site;
+        if ($current > $target) throw new DomainException('Install a plugin version compatible with the saved settings schema.');
+
+        $settings = $site['pluginSettings'] ?? [];
+        self::validateSettings($settings);
+        $values = $settings[$id] ?? [];
+        try {
+            $steps = require $plugin['directory'] . '/migrations.php';
+            if (!is_array($steps) || count($steps) > 10000) throw new RuntimeException('Invalid migration list.');
+            for ($next = $current + 1; $next <= $target; $next++) {
+                if (!($steps[$next] ?? null) instanceof Closure) throw new RuntimeException('Missing migration step ' . $next);
+                $values = $steps[$next]($values);
+                self::validateSettings([$id => $values]);
+            }
+        } catch (Throwable $error) {
+            error_log('Plugin migration failed for ' . $id . ' (' . $error::class . ').');
+            throw new DomainException('Plugin migration failed. The saved settings were preserved.');
+        }
+        $versions[$id] = $target;
+        $settings[$id] = $values;
+        self::validateMigrationVersions($versions);
+        self::validateSettings($settings);
+        $site['pluginMigrationVersions'] = $versions;
+        $site['pluginSettings'] = $settings;
+        return $site;
+    }
+
     private static function validVersion(mixed $version): bool
     {
         return is_string($version) && strlen($version) <= 32 && preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $version) === 1;
     }
 
-    public static function resolve(array $installed, array $active): array
+    public static function resolve(array $installed, array $active, array $versions = []): array
     {
         $enabled = array_fill_keys($active, true);
         $ordered = $errors = $visiting = [];
-        $visit = static function (string $id) use (&$visit, &$ordered, &$errors, &$visiting, $installed, $enabled): ?string {
+        $visit = static function (string $id) use (&$visit, &$ordered, &$errors, &$visiting, $installed, $enabled, $versions): ?string {
             if (isset($ordered[$id])) return null;
             if (isset($errors[$id])) return $errors[$id];
             if (isset($visiting[$id])) return 'Plugin dependencies contain a cycle.';
             $plugin = $installed[$id] ?? null;
             if ($plugin === null || !$plugin['compatible']) return $errors[$id] = 'The plugin is unavailable or incompatible.';
+            $target = $plugin['migrationVersion'] ?? 0;
+            $current = $versions[$id] ?? 0;
+            if ($current < $target) return $errors[$id] = 'Apply the pending plugin migrations.';
+            if ($current > $target) return $errors[$id] = 'The installed plugin is older than its saved settings schema.';
             $visiting[$id] = true;
             try {
                 foreach ($plugin['requires'] as $dependency => $minimum) {
@@ -191,7 +243,9 @@ final class Plugins
         self::validate($active, $site['pluginVersion'] ?? 0);
         $settings = $site['pluginSettings'] ?? [];
         self::validateSettings($settings);
-        [$ordered] = self::resolve(self::discover(), $active);
+        $versions = $site['pluginMigrationVersions'] ?? [];
+        self::validateMigrationVersions($versions);
+        [$ordered] = self::resolve(self::discover(), $active, $versions);
         foreach ($ordered as $plugin) {
             $path = $plugin['directory'] . '/plugin.php';
             if (is_link($path) || !is_file($path)) continue;

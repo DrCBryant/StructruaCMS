@@ -28,6 +28,7 @@ final class Backup
         Design::validateThemeDesigns($site['themeDesigns'] ?? []);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         Plugins::validateSettings($site['pluginSettings'] ?? []);
+        Plugins::validateMigrationVersions($site['pluginMigrationVersions'] ?? []);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
         ReusableLayouts::validateRegions($site['themeRegions'] ?? [], $site['reusableLayouts'] ?? []);
         GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);

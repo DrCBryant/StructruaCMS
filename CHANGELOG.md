@@ -1,5 +1,7 @@
 # Changelog
 
+Added versioned plugin settings migrations with atomic activation and upgrade handling.
+
 Added persistent plugin settings with a working Notice plugin configuration.
 
 Added plugin dependency declarations, version checks and dependency-ordered registration.

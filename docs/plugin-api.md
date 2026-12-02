@@ -32,3 +32,22 @@ Declare minimum plugin versions in an optional `requires` object. For example, `
 Add a `settings` object to the manifest to declare up to 16 text settings. Each key uses plugin ID syntax. Each definition supplies a `label` and a string `default`. For example, `"settings": {"label": {"label": "Notice label override", "default": ""}}`. Settings accept up to 500 UTF-8 bytes without control characters.
 
 The dashboard saves the settings by plugin ID. Registration receives currently declared keys in its third argument, with defaults for keys that have no saved value. Escape settings before adding them to markup. Deactivation and package removal preserve saved values. Site backups include these settings, so use them for ordinary configuration and keep credentials in deployment-managed secrets.
+
+## Settings migrations
+
+Set `migrationVersion` to the highest positive integer schema version and include `migrations.php` in the plugin root. This file returns an array keyed by the destination version. Each closure accepts the existing settings array and returns the updated settings array.
+
+```php
+<?php
+return [
+    1 => static function (array $settings): array {
+        $settings['label'] = $settings['old-label'] ?? '';
+        unset($settings['old-label']);
+        return $settings;
+    },
+];
+```
+
+Activation runs pending steps in order. For an already enabled plugin, use **Apply migrations** in Plugins after deploying compatible code or restoring an older backup. Pending or newer-than-supported schemas block plugin registration and its dependents until compatible settings and code are available.
+
+Callbacks run under the site write lock. Return the transformed settings without filesystem writes, network calls, or additional store operations. Structura validates each intermediate result and commits the final settings and schema version together after registration preflight. Keep every step needed by supported installations and backups. Deactivation and removal preserve schema versions.
