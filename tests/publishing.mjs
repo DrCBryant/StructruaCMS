@@ -933,6 +933,39 @@ try {
   assert.equal(managedAudioResponse.headers.get('content-type'), 'audio/wav');
   assert.equal(managedAudioResponse.headers.get('x-content-type-options'), 'nosniff');
   assert.deepEqual(Buffer.from(await managedAudioResponse.arrayBuffer()), managedWav);
+  const audioUrl = new URL('index.php?media=' + audioId, base);
+  for (const [range, start, end] of [['bytes=10-29', 10, 29], ['bytes=100-', 100, managedWav.length - 1],
+    ['bytes=-12', managedWav.length - 12, managedWav.length - 1], ['bytes=0-9999999999999999999999999', 0, managedWav.length - 1],
+    ['bytes=-9999999999999999999999999', 0, managedWav.length - 1]]) {
+    const response = await fetch(audioUrl, { headers: { Range: range } });
+    assert.equal(response.status, 206);
+    assert.equal(response.headers.get('accept-ranges'), 'bytes');
+    assert.equal(response.headers.get('content-range'), `bytes ${start}-${end}/${managedWav.length}`);
+    assert.equal(Number(response.headers.get('content-length')), end - start + 1);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), managedWav.subarray(start, end + 1));
+  }
+  for (const range of ['bytes=999999999999999999999999-', 'bytes=12-11', 'bytes=-0']) {
+    const response = await fetch(audioUrl, { headers: { Range: range } });
+    assert.equal(response.status, 416);
+    assert.equal(response.headers.get('content-range'), `bytes */${managedWav.length}`);
+    assert.equal((await response.arrayBuffer()).byteLength, 0);
+  }
+  for (const range of ['bytes=0-1,3-4', 'units=0-1', 'bytes=-']) {
+    const response = await fetch(audioUrl, { headers: { Range: range } });
+    assert.equal(response.status, 200);
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), managedWav);
+  }
+  const conditionalRange = await fetch(audioUrl, { headers: { Range: 'bytes=0-4', 'If-Range': '"unknown"' } });
+  assert.equal(conditionalRange.status, 200);
+  assert.equal((await conditionalRange.arrayBuffer()).byteLength, managedWav.length);
+  const headRange = await fetch(audioUrl, { method: 'HEAD', headers: { Range: 'bytes=0-4' } });
+  assert.equal(headRange.status, 200);
+  assert.equal(Number(headRange.headers.get('content-length')), managedWav.length);
+  assert.equal((await headRange.arrayBuffer()).byteLength, 0);
+  const pdfRange = await fetch(new URL('index.php?media=' + pdfId, base), { headers: { Range: 'bytes=0-7' } });
+  assert.equal(pdfRange.status, 206);
+  assert.match(pdfRange.headers.get('content-disposition'), /^attachment/);
+  assert.deepEqual(Buffer.from(await pdfRange.arrayBuffer()), pdf.subarray(0, 8));
   const managedAudioLayout = audioLayout.replace('/files/recording.wav', '?media=' + audioId);
   assert.equal((await request(admin, { ...audioPage, slug: 'managed-audio', layout: managedAudioLayout })).status, 303);
   assert.match((await request('index.php?page=managed-audio')).body, new RegExp('src="\\?media=' + audioId + '"'));
@@ -1951,6 +1984,9 @@ try {
         await editorPage.goto(new URL('index.php?page=managed-audio', base).href);
         await editorPage.locator('audio').evaluate(audio => audio.play());
         await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
+        await editorPage.locator('audio').evaluate(audio => { audio.pause(); audio.currentTime = 0.7; });
+        await editorPage.waitForFunction(() => Math.abs(document.querySelector('audio').currentTime - 0.7) < 0.05, null, { timeout: 5000 });
+
         const wav = Buffer.alloc(44 + 16000);
         wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
         wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);

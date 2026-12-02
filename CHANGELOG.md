@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stream managed media responses and support single HTTP byte-range requests.
+
 - Add versioned category renaming and protected deletion for collection terms.
 
 - Add administrator-only contact inbox exports in JSON and formula-protected CSV.

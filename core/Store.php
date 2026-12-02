@@ -455,6 +455,22 @@ final class Store
         }
     }
 
+    public function openMedia(string $id, int $width = 0): ?array
+    {
+        $record = $this->read('media/' . $id);
+        if ($record === null || ($width !== 0 && !in_array($width, $record['variants'] ?? [], true))) return null;
+        $path = $this->mediaBlobPath($id, $record) . ($width === 0 ? '' : '-' . $width);
+        $stream = @fopen($path, 'rb');
+        if ($stream === false) throw new RuntimeException('Media file is missing.');
+        $stat = fstat($stream);
+        if ($stat === false || $stat['size'] < 1 || $stat['size'] > Media::MAX_BYTES
+            || ($width === 0 && ($record['bytes'] ?? null) !== $stat['size'])) {
+            fclose($stream);
+            throw new RuntimeException('Invalid media file size.');
+        }
+        return [$record, $stream, $stat['size']];
+    }
+
     public function readMedia(string $id, int $width = 0): ?array
     {
         $key = 'media/' . $id;

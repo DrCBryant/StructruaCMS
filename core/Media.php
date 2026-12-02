@@ -263,46 +263,65 @@ final class Media
 
     public static function serve(Store $store, string $id, string $width = ''): void
     {
-        $image = preg_match('/\A[a-f0-9]{32}\z/', $id) && in_array($width, ['', '320', '640', '1280'], true)
-            ? $store->locked(fn () => $store->readMedia($id, (int) $width))
-            : null;
-        if ($image === null) {
+        $media = preg_match('/\A[a-f0-9]{32}\z/', $id) && in_array($width, ['', '320', '640', '1280'], true)
+            ? $store->locked(fn () => $store->openMedia($id, (int) $width)) : null;
+        if ($media === null) {
             http_response_code(404);
             echo 'Media unavailable.';
             return;
         }
-        [$record, $bytes] = $image;
-        if (($record['kind'] ?? 'image') === 'document' && ($record['mime'] ?? '') === 'application/pdf') {
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="document.pdf"');
-            header('Content-Length: ' . strlen($bytes));
+        [$record, $stream, $size] = $media;
+        try {
+            $kind = $record['kind'] ?? 'image';
+            $mime = $record['mime'] ?? null;
+            if ($kind === 'document' && $mime === 'application/pdf') {
+                header('Content-Disposition: attachment; filename="document.pdf"');
+            } elseif (!(($kind === 'audio' && $mime === 'audio/wav') || ($kind === 'image' && in_array($mime, self::TYPES, true)))) {
+                throw new RuntimeException('Unsupported stored media type.');
+            }
+            header('Content-Type: ' . $mime);
             header('Cache-Control: public, no-cache');
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
-            return;
-        }
-        if (($record['kind'] ?? 'image') === 'audio' && ($record['mime'] ?? null) === 'audio/wav') {
-            header('Content-Type: audio/wav');
-            header('Content-Length: ' . strlen($bytes));
-            header('Cache-Control: public, no-cache');
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
-            return;
-        }
-        if (($record['kind'] ?? 'image') === 'document' && ($record['mime'] ?? null) === 'application/pdf') {
-            header('Content-Type: application/pdf');
-            header('Content-Disposition: attachment; filename="download.pdf"');
-            header('Content-Length: ' . strlen($bytes));
-            header('Cache-Control: public, no-cache');
-            if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') echo $bytes;
-            return;
-        }
-        if (!in_array($record['mime'] ?? null, self::TYPES, true)) {
-            throw new RuntimeException('Unsupported stored media type.');
-        }
-        header('Content-Type: ' . $record['mime']);
-        header('Content-Length: ' . strlen($bytes));
-        header('Cache-Control: public, no-cache');
-        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'HEAD') {
-            echo $bytes;
+            header('Accept-Ranges: bytes');
+            $start = 0;
+            $end = $size - 1;
+            $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+            $range = $_SERVER['HTTP_RANGE'] ?? '';
+            if ($method === 'GET' && !isset($_SERVER['HTTP_IF_RANGE']) && is_string($range)
+                && preg_match('/\Abytes=([0-9]*)-([0-9]*)\z/', $range, $match) && ($match[1] !== '' || $match[2] !== '')) {
+                $number = static function (string $value) use ($size): int {
+                    $value = ltrim($value, '0');
+                    return strlen($value) > strlen((string) $size) ? $size : min($size, (int) $value);
+                };
+                if ($match[1] === '') {
+                    $suffix = $number($match[2]);
+                    $start = $size - $suffix;
+                } else {
+                    $start = $number($match[1]);
+                    if ($match[2] !== '') $end = min($end, $number($match[2]));
+                }
+                if ($start >= $size || $start > $end) {
+                    http_response_code(416);
+                    header('Content-Range: bytes */' . $size);
+                    header('Content-Length: 0');
+                    return;
+                }
+                http_response_code(206);
+                header('Content-Range: bytes ' . $start . '-' . $end . '/' . $size);
+            }
+            $length = $end - $start + 1;
+            header('Content-Length: ' . $length);
+            if ($method !== 'HEAD') {
+                if (fseek($stream, $start) !== 0) throw new RuntimeException('Unable to seek media file.');
+                $output = fopen('php://output', 'wb');
+                if ($output === false) throw new RuntimeException('Unable to send media file.');
+                try {
+                    if (stream_copy_to_stream($stream, $output, $length) !== $length) throw new RuntimeException('Unable to send media file.');
+                } finally {
+                    fclose($output);
+                }
+            }
+        } finally {
+            fclose($stream);
         }
     }
 }
