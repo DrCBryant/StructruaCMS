@@ -272,7 +272,7 @@ function failureMessage(error: unknown, fallback: string): string {
   const drag = createCanvasDrag((window as Window & { Sortable?: Parameters<typeof createCanvasDrag>[0] }).Sortable, finishDrag, refresh);
   const richEditorUrl = './tiptap-editor.js';
   const visualEditors = createVisualEditors(() => import(/* @vite-ignore */ richEditorUrl),
-    mediaChoices.filter(asset => asset.kind === 'image'), remember, sync, mediaChoices.filter(asset => asset.kind === 'audio'));
+    mediaChoices.filter(asset => asset.kind === 'image'), remember, sync, mediaChoices);
 
   function finishDrag(nodeId: string) {
     remember();

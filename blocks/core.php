@@ -246,16 +246,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'optionLabels' => ['default' => 'Default', 'navy' => 'Navy', 'plum' => 'Plum', 'rust' => 'Rust']],
         'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
         'audio' => ['type' => 'audio-url', 'label' => 'Inline audio', 'default' => '', 'maxLength' => 39],
+        'video' => ['type' => 'video-url', 'label' => 'Inline video', 'default' => '', 'maxLength' => 39],
         'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
     ];
     $validateRichSegments = static function (array $segments): void {
         foreach ($segments as $segment) {
-            if ($segment['audio'] !== '' && (!preg_match('/\A\?media=[a-f0-9]{32}\z/', $segment['audio'])
-                || $segment['image'] !== '' || $segment['link'] !== '' || $segment['text'] !== ''
+            $source = $segment['audio'] !== '' ? $segment['audio'] : $segment['video'];
+            if ($source !== '' && (!preg_match('/\A\?media=[a-f0-9]{32}\z/', $source)
+                || ($segment['audio'] !== '' && $segment['video'] !== '') || $segment['image'] !== '' || $segment['link'] !== '' || $segment['text'] !== ''
                 || $segment['format'] !== 'normal' || $segment['underline'] !== 'no'
                 || $segment['strike'] !== 'no' || $segment['color'] !== 'default')) {
-                throw new DomainException('Inline audio must be an uploaded audio file in its own segment.');
+                throw new DomainException('Inline audio or video must be an uploaded file in its own segment.');
             }
             if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal'
                 || $segment['underline'] === 'yes' || $segment['strike'] === 'yes' || $segment['color'] !== 'default')) {
@@ -302,10 +304,12 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $renderRichSegments = static function (array $segments): string {
         $content = '';
         foreach ($segments as $segment) {
-            if ($segment['audio'] !== '') {
-                $source = escape($segment['audio']);
-                $content .= '<audio controls preload="none" aria-label="Audio clip" src="' . $source
-                    . '"><a href="' . $source . '">Audio clip</a></audio>';
+            if ($segment['audio'] !== '' || $segment['video'] !== '') {
+                $kind = $segment['audio'] !== '' ? 'audio' : 'video';
+                $label = ucfirst($kind) . ' clip';
+                $source = escape($segment[$kind]);
+                $content .= '<' . $kind . ' controls preload="none" aria-label="' . $label . '" src="' . $source
+                    . '"><a href="' . $source . '">' . $label . '</a></' . $kind . '>';
                 continue;
             }
             if ($segment['image'] !== '') {

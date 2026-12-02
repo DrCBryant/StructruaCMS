@@ -34,10 +34,10 @@ function a(e) {
 function o(e) {
 	let n = [];
 	for (let r of e) {
-		if (r.audio) {
+		if (r.audio || r.video) {
 			n.push({
-				type: "inlineAudio",
-				attrs: { src: r.audio }
+				type: r.audio ? "inlineAudio" : "inlineVideo",
+				attrs: { src: r.audio || r.video }
 			});
 			continue;
 		}
@@ -127,13 +127,13 @@ function c(e) {
 function l(e) {
 	let o = [];
 	for (let s of e.content ?? []) {
-		if (s.type === "inlineAudio") {
+		if (s.type === "inlineAudio" || s.type === "inlineVideo") {
 			if (!a(s.attrs?.src) || s.marks?.length) return null;
 			o.push({
 				text: "",
 				format: "normal",
 				link: "",
-				audio: s.attrs.src
+				[s.type === "inlineAudio" ? "audio" : "video"]: s.attrs.src
 			});
 			continue;
 		}
@@ -261,4 +261,4 @@ function d(e) {
 	} else return null;
 	return t;
 }
-export { a, c as i, t as n, i as o, e as r, r as s, d as t };
+export { i as a, c as i, t as n, r as o, e as r, a as s, d as t };

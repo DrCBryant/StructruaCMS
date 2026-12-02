@@ -1,5 +1,7 @@
 # Changelog
 
+Added managed inline video to the Editor widget.
+
 Added managed inline audio to the Editor widget.
 
 Preserved separate paragraphs when merging populated table cells.

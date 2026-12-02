@@ -214,7 +214,7 @@ final class Media
                     }
                 }
                 foreach ($groups as $segments) foreach ($segments as $segment) {
-                    foreach (['image', 'audio'] as $kind) {
+                    foreach (['image', 'audio', 'video'] as $kind) {
                         $source = $segment[$kind] ?? '';
                         if (is_string($source) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $source, $match)) {
                             $ids[$kind][$match[1]] = true;

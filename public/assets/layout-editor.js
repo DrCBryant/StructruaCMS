@@ -1,4 +1,4 @@
-import { a as e, n as t } from "./rich-content-B3xT-_9i.js";
+import { n as e, s as t } from "./rich-content-D4o13J9j.js";
 // node_modules/@vue/shared/dist/shared.esm-bundler.js
 // @__NO_SIDE_EFFECTS__
 function n(e) {
@@ -3130,8 +3130,9 @@ function Va(n) {
 		"underline",
 		"strike",
 		"color",
-		"audio"
-	]) && [n.underline, n.strike].every((e) => e === void 0 || e === "yes" || e === "no") && (n.color === void 0 || n.color === "default" || t(n.color)) && (!n.audio || e(n.audio) && !n.image && !n.text && !n.link && !n.alt && (n.format ?? "normal") === "normal" && n.underline !== "yes" && n.strike !== "yes" && !t(n.color)) && (!n.image || n.underline !== "yes" && n.strike !== "yes" && !t(n.color)));
+		"audio",
+		"video"
+	]) && [n.underline, n.strike].every((e) => e === void 0 || e === "yes" || e === "no") && (n.color === void 0 || n.color === "default" || e(n.color)) && (!(n.audio || n.video) || t(n.audio || n.video) && !(n.audio && n.video) && !n.image && !n.text && !n.link && !n.alt && (n.format ?? "normal") === "normal" && n.underline !== "yes" && n.strike !== "yes" && !e(n.color)) && (!n.image || n.underline !== "yes" && n.strike !== "yes" && !e(n.color)));
 }
 function Ha(e) {
 	return e === void 0 || e === "start" || e === "center" || e === "end";
@@ -3439,7 +3440,7 @@ function Ja(e, t) {
 	let pe = ka(window.Sortable, k, A), me = Wa(() => import(
 		/* @vite-ignore */
 		"./tiptap-editor.js"
-), c.filter((e) => e.kind === "image"), x, b, c.filter((e) => e.kind === "audio"));
+), c.filter((e) => e.kind === "image"), x, b, c);
 	function k(e) {
 		x(), queueMicrotask(() => A(e));
 	}

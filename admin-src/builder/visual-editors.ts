@@ -1,6 +1,6 @@
 import { h, ref, render } from 'vue';
 import type { mountRichEditor } from './rich-editor';
-import { isTextColor, validAudioSource, type TextBlock } from './rich-content';
+import { isTextColor, validManagedMediaSource, type TextBlock } from './rich-content';
 
 type RichModule = { mountRichEditor: typeof mountRichEditor };
 type Images = Parameters<typeof mountRichEditor>[3];
@@ -12,10 +12,11 @@ function known(value: unknown, keys: string[]): value is Record<string, unknown>
 
 function segmentsKnown(value: unknown): boolean {
   return Array.isArray(value) && value.every(segment =>
-    known(segment, ['text', 'format', 'link', 'image', 'alt', 'underline', 'strike', 'color', 'audio'])
+    known(segment, ['text', 'format', 'link', 'image', 'alt', 'underline', 'strike', 'color', 'audio', 'video'])
     && [segment.underline, segment.strike].every(flag => flag === undefined || flag === 'yes' || flag === 'no')
     && (segment.color === undefined || segment.color === 'default' || isTextColor(segment.color))
-    && (!segment.audio || (validAudioSource(segment.audio) && !segment.image && !segment.text && !segment.link && !segment.alt
+    && (!(segment.audio || segment.video) || (validManagedMediaSource(segment.audio || segment.video)
+      && !(segment.audio && segment.video) && !segment.image && !segment.text && !segment.link && !segment.alt
       && (segment.format ?? 'normal') === 'normal' && segment.underline !== 'yes' && segment.strike !== 'yes' && !isTextColor(segment.color)))
     && (!segment.image || (segment.underline !== 'yes' && segment.strike !== 'yes' && !isTextColor(segment.color))));
 }
@@ -40,7 +41,7 @@ function canEdit(value: unknown): value is TextBlock[] {
 }
 
 export function createVisualEditors(load: () => Promise<RichModule>, images: Images,
-  remember: (field: Element) => void, sync: () => void, audio: NonNullable<Parameters<typeof mountRichEditor>[4]>) {
+  remember: (field: Element) => void, sync: () => void, media: NonNullable<Parameters<typeof mountRichEditor>[4]>) {
   const controls: { host: HTMLElement; destroy: () => void }[] = [];
 
   return {
@@ -74,7 +75,7 @@ export function createVisualEditors(load: () => Promise<RichModule>, images: Ima
             attributes.blocks = value;
             remember(surface);
             sync();
-          }, images, audio);
+          }, images, media);
           structured.hidden = true;
           active.value = true;
           status.value = '';

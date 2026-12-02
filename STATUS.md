@@ -1,5 +1,7 @@
 # Status
 
+The Editor supports uploaded video in both structured and visual content.
+
 The Editor supports inline playback of uploaded audio in structured and visual content.
 
 Table cells can retain up to ten paragraphs, so visual merges can preserve text from populated cells.

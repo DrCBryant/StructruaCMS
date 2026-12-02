@@ -35,3 +35,5 @@ Optional rowspan and colspan default to one. The server and editor verify the re
 A cell retains its original segments as the first paragraph and can store up to nine additional paragraphs. Each paragraph uses the existing formatting and media validation, and merges beyond the limit are rejected. Existing cells need no migration.
 
 An inline audio segment stores a managed audio reference and cannot combine with text, links or formatting. Save, preview and backup validation verify the media kind. The renderer uses a native audio control without autoplay or preload.
+
+Inline video uses the managed playback segment model. It references an uploaded video and cannot share a segment with other media or text. Inline captions are pending.

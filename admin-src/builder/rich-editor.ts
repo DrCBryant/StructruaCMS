@@ -3,11 +3,11 @@ import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
-import { fromTiptap, toTiptap, isTextColor, textColors, validAudioSource, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
+import { fromTiptap, toTiptap, isTextColor, textColors, validManagedMediaSource, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
 
 type ImageChoice = { url: string; title: string; alt: string };
 
-export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void, images: ImageChoice[], audioChoices: Pick<ImageChoice, 'url' | 'title'>[] = []) {
+export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void, images: ImageChoice[], mediaChoices: { kind: string; url: string; title: string }[] = []) {
   const toolbar = document.createElement('div');
   toolbar.className = 'rich-editor-toolbar';
   const area = document.createElement('div');
@@ -61,15 +61,15 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       return ['span', isTextColor(mark.attrs.color) ? { class: 'rich-color-' + mark.attrs.color } : {}, 0];
     },
   });
-  const inlineAudio = Node.create({
-    name: 'inlineAudio', group: 'inline', inline: true, atom: true,
+  const playbackNode = (kind: 'audio' | 'video') => Node.create({
+    name: kind === 'audio' ? 'inlineAudio' : 'inlineVideo', group: 'inline', inline: true, atom: true,
     addAttributes() { return { src: { default: '' } }; },
     parseHTML() {
-      return [{ tag: 'audio[src]', getAttrs: element => validAudioSource(element.getAttribute('src')) ? null : false }];
+      return [{ tag: kind + '[src]', getAttrs: element => validManagedMediaSource(element.getAttribute('src')) ? null : false }];
     },
     renderHTML({ node }) {
       const source = node.attrs.src;
-      return ['audio', { src: validAudioSource(source) ? source : null, controls: '', preload: 'none', 'aria-label': 'Audio clip' }];
+      return [kind, { src: validManagedMediaSource(source) ? source : null, controls: '', preload: 'none', 'aria-label': kind === 'audio' ? 'Audio clip' : 'Video clip' }];
     },
   });
   const editor = new Editor({
@@ -80,7 +80,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), alignment, textColor, inlineAudio, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
+    }), alignment, textColor, playbackNode('audio'), playbackNode('video'), Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -182,14 +182,18 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       editor.chain().focus().setImage({ src: imageSource.value, alt: imageAlt.value }).run();
     }),
   );
-  if (audioChoices.length > 0) {
-    const audioPicker = document.createElement('select');
-    audioPicker.setAttribute('aria-label', 'Choose inline audio from Media');
-    audioPicker.add(new Option('Choose audio', ''));
-    for (const audio of audioChoices) audioPicker.add(new Option(audio.title, audio.url));
-    toolbar.append(audioPicker, action('Insert audio', () => {
-      if (!validAudioSource(audioPicker.value)) { status.textContent = 'Choose an uploaded audio file.'; return; }
-      editor.chain().focus().insertContent({ type: 'inlineAudio', attrs: { src: audioPicker.value } }).run();
+  for (const kind of ['audio', 'video'] as const) {
+    const choices = mediaChoices.filter(item => item.kind === kind);
+    if (choices.length === 0) continue;
+    const picker = document.createElement('select');
+    picker.setAttribute('aria-label', 'Choose inline ' + kind + ' from Media');
+    picker.add(new Option('Choose ' + kind, ''));
+    for (const item of choices) picker.add(new Option(item.title, item.url));
+    toolbar.append(picker, action('Insert ' + kind, () => {
+      if (!validManagedMediaSource(picker.value)) { status.textContent = 'Choose an uploaded ' + kind + ' file.'; return; }
+      editor.chain().focus().insertContent({
+        type: kind === 'audio' ? 'inlineAudio' : 'inlineVideo', attrs: { src: picker.value },
+      }).run();
     }));
   }
   const updateControls = () => {

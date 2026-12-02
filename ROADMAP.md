@@ -1,5 +1,7 @@
 # Roadmap
 
+Managed inline video is available. Inline captions and remaining Editor parity are pending.
+
 Managed inline audio is available. Additional inline media and rich Editor parity remain pending.
 
 Multi-paragraph table cells are supported. Additional inline media remains pending.

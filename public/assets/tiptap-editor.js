@@ -1,4 +1,4 @@
-import { a as e, i as t, n, o as r, r as i, s as a, t as o } from "./rich-content-B3xT-_9i.js";
+import { a as e, i as t, n, o as r, r as i, s as a, t as o } from "./rich-content-D4o13J9j.js";
 // node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
 var s = Object.defineProperty, c = (e, t) => {
 	let n = {};
@@ -16870,8 +16870,8 @@ function Jv(s, c, l, u, d = []) {
 				0
 			];
 		}
-	}), y = K.create({
-		name: "inlineAudio",
+	}), y = (e) => K.create({
+		name: e === "audio" ? "inlineAudio" : "inlineVideo",
 		group: "inline",
 		inline: !0,
 		atom: !0,
@@ -16880,17 +16880,17 @@ function Jv(s, c, l, u, d = []) {
 		},
 		parseHTML() {
 			return [{
-				tag: "audio[src]",
-				getAttrs: (t) => e(t.getAttribute("src")) ? null : !1
+				tag: e + "[src]",
+				getAttrs: (e) => a(e.getAttribute("src")) ? null : !1
 			}];
 		},
 		renderHTML({ node: t }) {
 			let n = t.attrs.src;
-			return ["audio", {
-				src: e(n) ? n : null,
+			return [e, {
+				src: a(n) ? n : null,
 				controls: "",
 				preload: "none",
-				"aria-label": "Audio clip"
+				"aria-label": e === "audio" ? "Audio clip" : "Video clip"
 			}];
 		}
 	}), b = new fp({
@@ -16914,12 +16914,13 @@ function Jv(s, c, l, u, d = []) {
 					openOnClick: !1,
 					autolink: !1,
 					linkOnPaste: !1,
-					isAllowedUri: a
+					isAllowedUri: r
 				}
 			}),
 			_,
 			v,
-			y,
+			y("audio"),
+			y("video"),
 			A1.configure({
 				inline: !0,
 				allowBase64: !1
@@ -17059,27 +17060,30 @@ function Jv(s, c, l, u, d = []) {
 	})), ae = document.createElement("select");
 	ae.setAttribute("aria-label", "Visual text color"), ae.add(new Option("Default", "default"));
 	for (let e of i) ae.add(new Option(e[0].toUpperCase() + e.slice(1), e));
-	if (ae.addEventListener("change", () => {
+	ae.addEventListener("change", () => {
 		let e = ae.value, t = b.chain().focus();
 		n(e) ? t.setMark("textColor", { color: e }).run() : t.unsetMark("textColor").run();
 	}), f.append(ne, ae, ...ie, ...w.map(([, e]) => e), h, x("Set link", () => {
-		!h.value || !a(h.value) ? m.textContent = "Enter a valid site path or HTTP(S) URL." : b.chain().focus().extendMarkRange("link").setLink({ href: h.value }).run();
+		!h.value || !r(h.value) ? m.textContent = "Enter a valid site path or HTTP(S) URL." : b.chain().focus().extendMarkRange("link").setLink({ href: h.value }).run();
 	}), x("Remove link", () => {
 		b.chain().focus().extendMarkRange("link").unsetLink().run();
 	}), ...re.map((e) => e.button), ee, S, C, x("Insert image", () => {
-		!r(S.value) || new TextEncoder().encode(C.value).length > 500 ? m.textContent = "Choose an image or enter a valid site path or HTTPS image URL." : b.chain().focus().setImage({
+		!e(S.value) || new TextEncoder().encode(C.value).length > 500 ? m.textContent = "Choose an image or enter a valid site path or HTTPS image URL." : b.chain().focus().setImage({
 			src: S.value,
 			alt: C.value
 		}).run();
-	})), d.length > 0) {
-		let t = document.createElement("select");
-		t.setAttribute("aria-label", "Choose inline audio from Media"), t.add(new Option("Choose audio", ""));
-		for (let e of d) t.add(new Option(e.title, e.url));
-		f.append(t, x("Insert audio", () => {
-			e(t.value) ? b.chain().focus().insertContent({
-				type: "inlineAudio",
-				attrs: { src: t.value }
-			}).run() : m.textContent = "Choose an uploaded audio file.";
+	}));
+	for (let e of ["audio", "video"]) {
+		let t = d.filter((t) => t.kind === e);
+		if (t.length === 0) continue;
+		let n = document.createElement("select");
+		n.setAttribute("aria-label", "Choose inline " + e + " from Media"), n.add(new Option("Choose " + e, ""));
+		for (let e of t) n.add(new Option(e.title, e.url));
+		f.append(n, x("Insert " + e, () => {
+			a(n.value) ? b.chain().focus().insertContent({
+				type: e === "audio" ? "inlineAudio" : "inlineVideo",
+				attrs: { src: n.value }
+			}).run() : m.textContent = "Choose an uploaded " + e + " file.";
 		}));
 	}
 	let oe = () => {

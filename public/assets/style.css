@@ -281,3 +281,5 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .rich-color-rust { color: #8a351c; }
 
 .rich-align-start { text-align: start; }
+
+.widget-editor video, .tiptap video { max-inline-size: 100%; block-size: auto; }
