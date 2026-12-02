@@ -1,9 +1,9 @@
-import { Editor, Extension } from '@tiptap/core';
+import { Editor, Extension, Mark } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
-import { fromTiptap, toTiptap, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
+import { fromTiptap, toTiptap, isTextColor, textColors, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
 
 type ImageChoice = { url: string; title: string; alt: string };
 
@@ -49,6 +49,18 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       }];
     },
   });
+  const textColor = Mark.create({
+    name: 'textColor',
+    addAttributes() {
+      return { color: { default: null, rendered: false } };
+    },
+    parseHTML() {
+      return textColors.map(color => ({ tag: 'span.rich-color-' + color, attrs: { color } }));
+    },
+    renderHTML({ mark }) {
+      return ['span', isTextColor(mark.attrs.color) ? { class: 'rich-color-' + mark.attrs.color } : {}, 0];
+    },
+  });
   const editor = new Editor({
     element: area,
     injectCSS: false,
@@ -57,7 +69,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), alignment, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
+    }), alignment, textColor, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -132,7 +144,17 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     action('Align ' + align, () => {
       editor.chain().focus().updateAttributes('paragraph', { align }).updateAttributes('heading', { align }).run();
     }));
-  toolbar.append(blockType, ...alignActions, ...toggles.map(([, button]) => button), link,
+  const colorPicker = document.createElement('select');
+  colorPicker.setAttribute('aria-label', 'Visual text color');
+  colorPicker.add(new Option('Default', 'default'));
+  for (const color of textColors) colorPicker.add(new Option(color[0].toUpperCase() + color.slice(1), color));
+  colorPicker.addEventListener('change', () => {
+    const color = colorPicker.value;
+    const chain = editor.chain().focus();
+    if (isTextColor(color)) chain.setMark('textColor', { color }).run();
+    else chain.unsetMark('textColor').run();
+  });
+  toolbar.append(blockType, colorPicker, ...alignActions, ...toggles.map(([, button]) => button), link,
     action('Set link', () => {
       if (!link.value || !validLink(link.value)) { status.textContent = 'Enter a valid site path or HTTP(S) URL.'; return; }
       editor.chain().focus().extendMarkRange('link').setLink({ href: link.value }).run();
@@ -150,6 +172,8 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
   const updateControls = () => {
     for (const [type, button] of toggles) button.setAttribute('aria-pressed', String(editor.isActive(type)));
     for (const item of tableActions) item.button.disabled = !item.canRun();
+    const activeColor: unknown = editor.getAttributes('textColor').color;
+    colorPicker.value = isTextColor(activeColor) ? activeColor : 'default';
     const heading = [2, 3, 4, 5, 6].find(level => editor.isActive('heading', { level }));
     blockType.value = heading ? String(heading) : 'paragraph';
   };

@@ -1,5 +1,7 @@
 # Roadmap
 
+The Editor offers a bounded text color palette. Merged cells and other inline media remain pending.
+
 Editor text alignment is available. Rich content colors, merged cells and other inline media remain pending.
 
 Underline and strikethrough are available in the Editor. Additional rich content capabilities remain pending.

@@ -1,6 +1,6 @@
 import { h, ref, render } from 'vue';
 import type { mountRichEditor } from './rich-editor';
-import type { TextBlock } from './rich-content';
+import { isTextColor, type TextBlock } from './rich-content';
 
 type RichModule = { mountRichEditor: typeof mountRichEditor };
 type Images = Parameters<typeof mountRichEditor>[3];
@@ -12,9 +12,10 @@ function known(value: unknown, keys: string[]): value is Record<string, unknown>
 
 function segmentsKnown(value: unknown): boolean {
   return Array.isArray(value) && value.every(segment =>
-    known(segment, ['text', 'format', 'link', 'image', 'alt', 'underline', 'strike'])
+    known(segment, ['text', 'format', 'link', 'image', 'alt', 'underline', 'strike', 'color'])
     && [segment.underline, segment.strike].every(flag => flag === undefined || flag === 'yes' || flag === 'no')
-    && (!segment.image || (segment.underline !== 'yes' && segment.strike !== 'yes')));
+    && (segment.color === undefined || segment.color === 'default' || isTextColor(segment.color))
+    && (!segment.image || (segment.underline !== 'yes' && segment.strike !== 'yes' && !isTextColor(segment.color))));
 }
 
 function alignmentKnown(value: unknown): boolean {

@@ -275,3 +275,7 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 
 .rich-align-center { text-align: center; }
 .rich-align-end { text-align: end; }
+
+.rich-color-navy { color: #153c70; }
+.rich-color-plum { color: #642b61; }
+.rich-color-rust { color: #8a351c; }

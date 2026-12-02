@@ -1,5 +1,7 @@
 # Status
 
+The Editor supports default, navy, plum and rust text colors in structured and visual editing.
+
 The Editor supports start, center and end alignment for rich text blocks and table cell content.
 
 The structured and visual Editor support underlining and strikethrough alongside bold, italic and links.

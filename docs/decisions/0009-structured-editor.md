@@ -27,3 +27,5 @@ A table is a structured content block containing up to 20 rectangular rows of up
 Text segments support optional underline and strike flags. They default to no and can combine with existing emphasis and links. Image segments cannot use these marks.
 
 Rich text alignment uses start, center and end values with a start default. Public output and the visual editor share stylesheet classes, so no inline styles are required.
+
+Text segments may select a named palette color. The renderer and Tiptap use shared CSS classes, and omitted colors inherit the usual text color. Arbitrary style strings are outside the schema.

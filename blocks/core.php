@@ -241,6 +241,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'options' => ['normal', 'bold', 'italic', 'bold-italic']],
         'underline' => ['type' => 'select', 'label' => 'Underline', 'default' => 'no', 'options' => ['no', 'yes']],
         'strike' => ['type' => 'select', 'label' => 'Strikethrough', 'default' => 'no', 'options' => ['no', 'yes']],
+        'color' => ['type' => 'select', 'label' => 'Text color', 'default' => 'default',
+            'options' => ['default', 'navy', 'plum', 'rust'],
+            'optionLabels' => ['default' => 'Default', 'navy' => 'Navy', 'plum' => 'Plum', 'rust' => 'Rust']],
         'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
         'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
         'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
@@ -248,7 +251,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $validateRichSegments = static function (array $segments): void {
         foreach ($segments as $segment) {
             if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal'
-                || $segment['underline'] === 'yes' || $segment['strike'] === 'yes')) {
+                || $segment['underline'] === 'yes' || $segment['strike'] === 'yes' || $segment['color'] !== 'default')) {
                 throw new DomainException('An image segment cannot also contain text or emphasis.');
             }
             if ($segment['image'] === '' && $segment['alt'] !== '') throw new DomainException('Alternative text needs an image.');
@@ -284,6 +287,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
                 if ($segment['underline'] === 'yes') $text = '<u>' . $text . '</u>';
                 if ($segment['strike'] === 'yes') $text = '<s>' . $text . '</s>';
+                if ($segment['color'] !== 'default') $text = '<span class="rich-color-' . $segment['color'] . '">' . $text . '</span>';
             }
             if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
             $content .= $text;

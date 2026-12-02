@@ -25,7 +25,7 @@ describe('structured rich content', () => {
   it('round trips tables with headers, formatted text and images', () => {
     const table = { type: 'table', segments: [], rows: [
       { cells: [{ header: 'yes', segments: [{ text: 'Name', format: 'bold', link: '' }] }, { header: 'yes', segments: [{ text: 'Photo', format: 'normal', link: '' }] }] },
-      { cells: [{ header: 'no', segments: [{ text: 'Ada', format: 'italic', link: '/ada', underline: 'yes' as const, strike: 'yes' as const }] }, { header: 'no', segments: [{ text: '', format: 'normal', link: '', image: '?media=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', alt: 'Portrait' }] }] },
+      { cells: [{ header: 'no', segments: [{ text: 'Ada', format: 'italic', link: '/ada', underline: 'yes' as const, strike: 'yes' as const, color: 'plum' as const }] }, { header: 'no', segments: [{ text: '', format: 'normal', link: '', image: '?media=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', alt: 'Portrait' }] }] },
     ] };
     expect(fromTiptap(toTiptap([table]))).toEqual([table]);
     const merged = toTiptap([table]);

@@ -1,5 +1,7 @@
 # Changelog
 
+Added a text color palette to structured and visual Editor content.
+
 Added text alignment to structured and visual Editor content.
 
 Added underline and strikethrough to the Editor widget.

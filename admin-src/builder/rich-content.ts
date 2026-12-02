@@ -1,6 +1,12 @@
 import type { JSONContent } from '@tiptap/core';
 
-export type Segment = { text: string; format?: string; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
+export const textColors = ['navy', 'plum', 'rust'] as const;
+export type TextColor = typeof textColors[number];
+export function isTextColor(value: unknown): value is TextColor {
+  return textColors.some(color => color === value);
+}
+
+export type Segment = { text: string; format?: string; color?: TextColor | 'default'; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
 export type Alignment = 'start' | 'center' | 'end';
 export type TableCell = { align?: Alignment; header?: string; segments?: Segment[] };
 export type TextBlock = { align?: Alignment; type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
@@ -38,6 +44,7 @@ function toInline(segments: Segment[]): JSONContent[] {
     if (segment.format === 'italic' || segment.format === 'bold-italic') marks.push({ type: 'italic' });
     if (segment.underline === 'yes') marks.push({ type: 'underline' });
     if (segment.strike === 'yes') marks.push({ type: 'strike' });
+    if (isTextColor(segment.color)) marks.push({ type: 'textColor', attrs: { color: segment.color } });
     if (segment.link) marks.push({ type: 'link', attrs: { href: segment.link } });
     inline.push({ type: 'text', text: segment.text, ...(marks.length ? { marks } : {}) });
   }
@@ -88,17 +95,19 @@ function readSegments(node: JSONContent): Segment[] | null {
       continue;
     }
     if (item.type !== 'text' || typeof item.text !== 'string') return null;
+    let color: TextColor | undefined;
     let bold = false, italic = false, underline = false, strike = false, link = '';
     for (const mark of item.marks ?? []) {
       if (mark.type === 'bold' && !bold) bold = true;
       else if (mark.type === 'italic' && !italic) italic = true;
       else if (mark.type === 'underline' && !underline) underline = true;
       else if (mark.type === 'strike' && !strike) strike = true;
+      else if (mark.type === 'textColor' && !color && isTextColor(mark.attrs?.color)) color = mark.attrs.color;
       else if (mark.type === 'link' && !link && typeof mark.attrs?.href === 'string' && validLink(mark.attrs.href)) link = mark.attrs.href;
       else return null;
     }
     const format = bold ? (italic ? 'bold-italic' : 'bold') : (italic ? 'italic' : 'normal');
-    const decoration = { ...(underline ? { underline: 'yes' as const } : {}), ...(strike ? { strike: 'yes' as const } : {}) };
+    const decoration = { ...(color ? { color } : {}), ...(underline ? { underline: 'yes' as const } : {}), ...(strike ? { strike: 'yes' as const } : {}) };
     let chunk = '', size = 0;
     for (const character of item.text) {
       const point = character.codePointAt(0)!;

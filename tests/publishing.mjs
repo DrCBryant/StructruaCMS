@@ -2552,6 +2552,7 @@ try {
       await visualWidget.getByRole('button', { name: 'Bold', exact: true }).click();
       await visualWidget.getByRole('button', { name: 'Underline', exact: true }).click();
       await visualWidget.getByRole('button', { name: 'Strikethrough', exact: true }).click();
+      await visualWidget.getByLabel('Visual text color').selectOption('navy');
       await visualWidget.getByLabel('Link destination', { exact: true }).fill('javascript:alert(1)');
       await visualWidget.getByRole('button', { name: 'Set link' }).click();
       assert.equal(await visualWidget.getByText('Enter a valid site path or HTTP(S) URL.').isVisible(), true);
@@ -2575,13 +2576,13 @@ try {
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const visualPreview = visualPage.location.replace('route=admin', 'route=preview');
       const visualDraft = (await request(visualPreview)).body;
-      assert.match(visualDraft, /class="copy rich-align-center">visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
+      assert.match(visualDraft, /class="copy rich-align-center">visual <a href="\/contact"><span class="rich-color-navy"><s><u><strong>addition<\/strong><\/u><\/s><\/span><\/a>/);
       assert.match(visualDraft, /<strong>Our &lt;mission&gt;<\/strong>/);
       assert.match(visualDraft, /<a href="\/story"><em>our story<\/em><\/a>/);
       assert.match(visualDraft, new RegExp('<img src="\\?media=' + inlineImageId + '" alt="Visual &lt;image&gt;"'));
       assert.doesNotMatch((await request('index.php?page=visual-editor-page')).body, /visual addition/);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
-      assert.match((await request('index.php?page=visual-editor-page')).body, /class="copy rich-align-center">visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
+      assert.match((await request('index.php?page=visual-editor-page')).body, /class="copy rich-align-center">visual <a href="\/contact"><span class="rich-color-navy"><s><u><strong>addition<\/strong><\/u><\/s><\/span><\/a>/);
       await editorPage.goto(new URL(visualPage.location, base).href);
       await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
       assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('img[src]').getAttribute('alt'), 'Visual <image>');
