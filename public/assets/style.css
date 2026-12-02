@@ -244,3 +244,5 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .contact-honeypot { position: absolute; left: -10000px; inline-size: 1px; block-size: 1px; overflow: hidden; }
 
 .widget-author-box img { width: 6rem; height: 6rem; object-fit: cover; border-radius: 50%; }
+
+.widget-blog img, .widget-recent-posts img, .widget-post-carousel img { max-inline-size: 100%; block-size: auto; }

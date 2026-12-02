@@ -698,13 +698,28 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<ul>' . $items . '</ul></section>';
     });
 
-    $registry->register('core/blog', 'Blog', 'Collections', 1, $collectionQueryFields + [
+    $imageQueryFields = $collectionQueryFields + [
+        'imageField' => ['type' => 'text', 'label' => 'Image field key (optional)', 'default' => '', 'maxLength' => 64],
+    ];
+    $imageCache = [];
+    $collectionImage = static function (array $settings, array $entry) use ($collections, $mediaMetadata, &$imageCache): string {
+        $key = $settings['imageField'];
+        if ($key === '' || ($collections[$settings['collection']]['fields'][$key]['type'] ?? null) !== 'image') return '';
+        $source = $entry['fields'][$key] ?? '';
+        if (!is_string($source) || !preg_match('/\A\?media=([a-f0-9]{32})\z/', $source, $match) || $mediaMetadata === null) return '';
+        if (!array_key_exists($match[1], $imageCache)) $imageCache[$match[1]] = $mediaMetadata($match[1]);
+        $asset = $imageCache[$match[1]];
+        if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') return '';
+        return '<img src="' . escape($source) . '" alt="' . escape($asset['alt'] ?? '') . '" loading="lazy">';
+    };
+
+    $registry->register('core/blog', 'Blog', 'Collections', 1, $imageQueryFields + [
         'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
-    ], static function (array $settings) use ($publishedCollectionEntries): string {
+    ], static function (array $settings) use ($publishedCollectionEntries, $collectionImage): string {
         $items = '';
         foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             preg_match('/\A.{0,240}/us', $entry['body'], $match);
-            $items .= '<article><h3><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id]))
+            $items .= '<article>' . $collectionImage($settings, $entry) . '<h3><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id]))
                 . '">' . escape($entry['title']) . '</a></h3>'
                 . (($match[0] ?? '') === '' ? '' : '<p class="copy">' . escape($match[0]) . '</p>') . '</article>';
         }
@@ -713,16 +728,16 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>') . $items . '</section>';
     });
 
-    $recentFields = $collectionQueryFields;
+    $recentFields = $imageQueryFields;
     $recentFields['order']['default'] = 'recent';
     $registry->register('core/recent-posts', 'Recent Posts', 'Collections', 1, $recentFields + [
         'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
         'showDate' => ['type' => 'select', 'label' => 'Show publication date', 'default' => 'yes', 'options' => ['yes', 'no']],
-    ], static function (array $settings) use ($publishedCollectionEntries): string {
+    ], static function (array $settings) use ($publishedCollectionEntries, $collectionImage): string {
         $items = '';
         foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             $date = $entry['_publishedAt'];
-            $items .= '<li><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id])) . '">'
+            $items .= '<li>' . $collectionImage($settings, $entry) . '<a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id])) . '">'
                 . escape($entry['title']) . '</a>'
                 . ($settings['showDate'] === 'yes' && $date !== ''
                     ? ' <time datetime="' . escape($date) . '">' . escape(substr($date, 0, 10)) . '</time>' : '') . '</li>';
@@ -760,14 +775,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<ul>' . $items . '</ul></section>';
     });
 
-    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, $collectionQueryFields + [
+    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, $imageQueryFields + [
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Published entries', 'maxLength' => 200],
-    ], static function (array $settings) use ($publishedCollectionEntries, $renderSlider): string {
+    ], static function (array $settings) use ($publishedCollectionEntries, $renderSlider, $collectionImage): string {
         $slides = [];
         foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             preg_match('/\A.{0,240}/us', $entry['body'], $match);
             $excerpt = $match[0] ?? '';
-            $slides[] = '<article class="widget-post-carousel"><h2><a href="'
+            $slides[] = '<article class="widget-post-carousel">' . $collectionImage($settings, $entry) . '<h2><a href="'
                 . escape(url(['collection' => $settings['collection'], 'entry' => $id])) . '">'
                 . escape($entry['title']) . '</a></h2>'
                 . ($excerpt === '' ? '' : '<p class="copy">' . escape($excerpt) . '</p>') . '</article>';

@@ -1,5 +1,7 @@
 # Status
 
+Blog, Recent Posts and Post Carousel can display a selected managed image field from each published collection entry. Their shared query keeps draft images private and uses current media alternative text. Image selection by visual picker, expanded design and responsive controls remain pending.
+
 Authors can maintain an opt-in public profile with a display name, biography, website and managed avatar. An Author Box widget displays the profile of a page's assigned author. Profiles and avatar references are backed up; referenced avatars cannot be deleted. Collection-entry author binding, author archives, richer profile controls and search indexing for author boxes remain pending.
 
 Editors can create and update global blocks from saved page widgets, then place references in page layouts. Updates propagate to published instances; referenced blocks and their media are protected from deletion, and backups validate references. Global blocks cannot contain another global block. Authors cannot add or retarget global references. Block presets can be created and updated from saved widgets, inserted as independent copies, and deleted without changing inserted copies. Preset media is protected and included in backup validation. Nested globals, categories, conversion and import/export remain pending.

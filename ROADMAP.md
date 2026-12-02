@@ -36,7 +36,7 @@ Initial contact forms collect name, email and message in a bounded private admin
 An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.
 
 
-Post Carousel displays published collection titles and excerpts through the shared slider, with category filtering and title sorting. Media, autoplay and responsive item counts remain pending.
+Blog, Recent Posts and Post Carousel can display a selected managed image field from published collection entries. Post Carousel uses the shared slider, category filtering and title sorting. Visual field selection, additional media, autoplay and responsive item counts remain pending.
 
 
 Hero Image supports image or text slides, plain-text content and a button per slide through the shared slider. Advanced backgrounds, rich text and design controls remain pending.

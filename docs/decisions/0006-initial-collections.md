@@ -38,3 +38,7 @@ A collection may reference one immutable saved reusable layout as its entry temp
 ## Archive pagination
 
 Public collection and category archives filter to published entry snapshots before paginating, preserving existing collection order. Page size is a versioned collection setting from 1 to 50, defaulting to 20 for existing collections. Invalid page values return 400, out-of-range pages return 404, and category pagination links retain the category. The current bounded implementation reads and filters the full collection in memory; indexed pagination and widget-level pagination remain future work.
+
+## Images in collection widgets
+
+Blog, Recent Posts and Post Carousel share an optional collection image-field key. The widgets render only values from published entry snapshots, resolving current managed-image alternative text; an unknown or non-image field renders no image. The field key is stored with the widget and remains optional for existing layouts. Metadata lookups are cached per render, while the existing bounded, in-memory collection query remains a scaling limitation. A visual field picker and richer image presentation remain future work.

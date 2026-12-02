@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add published collection image fields to Blog, Recent Posts and Post Carousel.
+
 - Add opt-in author profiles and a page Author Box widget.
 
 - Add independent block presets with authenticated builder insertion and media protection.

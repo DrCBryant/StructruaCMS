@@ -942,6 +942,24 @@ try {
   assert.equal((await request(mediaRoute, { action: 'delete', id: galleryImageId, confirm: 'yes' })).status, 422);
   assert.equal((await request(galleryAdmin, { ...galleryEntry, version: '3' })).status, 303);
 
+  const galleryWidgetsLayout = JSON.stringify({ rows: [{ id: 'gallery-row', columns: [{ id: 'gallery-col', width: 100, blocks: [
+    { id: 'gallery-blog', type: 'core/blog', version: 1, attributes: { collection: 'gallery-entries', imageField: 'photo' } },
+    { id: 'gallery-recent', type: 'core/recent-posts', version: 1, attributes: { collection: 'gallery-entries', imageField: 'photo' } },
+    { id: 'gallery-carousel', type: 'core/post-carousel', version: 1, attributes: { collection: 'gallery-entries', imageField: 'photo' } },
+    { id: 'gallery-invalid', type: 'core/blog', version: 1, attributes: { collection: 'gallery-entries', imageField: 'missing', heading: 'Missing field' } },
+  ] }] }] });
+  const galleryPageForm = { action: 'publish', version: '0', title: 'Gallery widgets', slug: 'gallery-widgets', layout: galleryWidgetsLayout };
+  assert.equal((await request(admin, galleryPageForm, true)).status, 403);
+  assert.equal((await request(admin, { ...galleryPageForm, layout: galleryWidgetsLayout.replace('"imageField":"photo"', '"imageField":"' + 'x'.repeat(65) + '"') })).status, 422);
+  const galleryWidgetsPage = await request(admin, galleryPageForm);
+  assert.equal(galleryWidgetsPage.status, 303);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, action: 'save-entry', version: '4', title: 'Private gallery edit', 'fields[photo]': '' })).status, 303);
+  assert.equal((await request(galleryAdmin, { ...galleryEntry, action: 'save-entry', id: '88888888888888888888888888888888', title: 'Draft only gallery', 'fields[photo]': '?media=' + galleryImageId })).status, 303);
+  const galleryWidgetsPublic = (await request('index.php?page=gallery-widgets')).body;
+  assert.equal((galleryWidgetsPublic.match(new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel" loading="lazy">', 'g')) || []).length, 3);
+  assert.doesNotMatch(galleryWidgetsPublic, /Private gallery edit|Draft only gallery/);
+  assert.doesNotMatch(galleryWidgetsPublic.match(/<section class="widget-blog"><h2>Missing field<\/h2>[\s\S]*?<\/section>/)[0], /<img/);
+
 
 
 
@@ -1773,6 +1791,13 @@ try {
       await bookingForm.getByRole('button', { name: 'Save draft' }).click();
       assert.doesNotMatch((await request(bookingPreview)).body, /Public Person/);
       assert.match((await request(bookingUrl)).body, /Public Person/);
+      await editorPage.goto(new URL(galleryWidgetsPage.location, base).href);
+      const galleryBlogWidget = editorPage.getByRole('group', { name: 'Blog', exact: true }).first();
+      assert.equal(await galleryBlogWidget.getByLabel('Image field key (optional)').inputValue(), 'photo');
+      await galleryBlogWidget.getByLabel('Image field key (optional)').fill('missing');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.doesNotMatch((await request(galleryWidgetsPage.location.replace('route=admin', 'route=preview'))).body.match(/<section class="widget-blog">[\s\S]*?<\/section>/)[0], /<img/);
+      assert.match((await request('index.php?page=gallery-widgets')).body, new RegExp('\\?media=' + galleryImageId));
       await editorPage.goto(new URL(galleryAdmin, base).href);
       const galleryEntryForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + galleryEntryId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
       await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
@@ -2355,6 +2380,7 @@ try {
   assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
   assert.match((await request(bookingUrl)).body, /Public Person/);
   assert.match((await request(galleryEntryUrl)).body, new RegExp('\\?media=' + galleryImageId));
+  assert.equal(((await request('index.php?page=gallery-widgets')).body.match(new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel" loading="lazy">', 'g')) || []).length, 3);
   assert.match((await request(projectUrl)).body, /<strong>Budget<\/strong> <span class="copy">1250\.50<\/span>/);
   assert.match((await request(archiveUrl + '&category=odd&p=2')).body, /Archive story 5/);
   assert.match((await request('index.php?page=shared-one')).body, /Shared updated/);
