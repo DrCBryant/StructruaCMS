@@ -1,5 +1,7 @@
 # Roadmap
 
+Contact inbox export is available to administrators in JSON and CSV. Retention controls, email delivery and additional spam protections remain pending.
+
 The shared slider supports optional timed rotation across Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel. Responsive item counts, transitions, gestures and other parity work remain pending.
 
 Video Player supports consent-based YouTube and Vimeo embeds in addition to self-hosted playback. Uploads, additional playback controls and broader provider parity remain pending.
@@ -44,7 +46,7 @@ Collections support additive optional short and long text, number, date, link, i
 Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, additional schema types, relationships and scalable querying remain pending.
 
 
-Contact forms collect required name, email and message plus up to 12 configurable text, multiline, email, select and checkbox fields in a bounded private administrator inbox. Submissions use separate private records with legacy migration and backup recovery. Fully configurable base fields, additional field types, email delivery, export, retention and stronger spam controls remain pending.
+Contact forms collect required name, email and message plus up to 12 configurable text, multiline, email, select and checkbox fields in a bounded private administrator inbox. Submissions use separate private records with legacy migration and backup recovery. Fully configurable base fields, additional field types, email delivery, retention and stronger spam controls remain pending.
 
 
 An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.

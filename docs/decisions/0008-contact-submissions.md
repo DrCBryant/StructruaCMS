@@ -11,3 +11,8 @@ On the next successful inbox mutation, migrate the legacy site-document list to 
 ## Additional form fields
 
 Contact widgets may define up to 12 additional text, multiline text, email, single-choice and checkbox fields. Labels are nonempty and distinct, choices are bounded, and required values are checked server-side. Each submission stores the field label, type and answer at receipt so later edits do not alter its meaning. A hash of the published field configuration is checked under the storage lock to reject stale forms. The existing required name, email and message fields and abuse controls are unchanged. Further field types, configurable base fields and email delivery remain future work.
+
+
+## Inbox export
+
+An administrator may export a locked, validated inbox snapshot through a CSRF-protected POST. JSON preserves each record exactly, including historical answer labels and optional legacy fields. CSV has one row per submission and twelve fixed label, type and value column groups; it prefixes spreadsheet-formula-like cells with an apostrophe. The original values remain available in JSON. Downloads are attachments with no-store caching; neither export changes the inbox.

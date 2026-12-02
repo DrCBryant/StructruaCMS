@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add administrator-only contact inbox exports in JSON and formula-protected CSV.
+
 - Add accessible optional automatic rotation to the shared slider and five widgets.
 
 - Add consent-based YouTube and Vimeo video embeds with no-script links and restricted frame origins.

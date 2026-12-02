@@ -1,5 +1,7 @@
 # Status
 
+Administrators can export the contact inbox as lossless JSON or spreadsheet-oriented CSV. CSV includes saved field labels and neutralizes cells that could be interpreted as formulas; JSON preserves original values. Inbox data remains private and export requests require CSRF protection.
+
 Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel share optional automatic rotation with a configurable interval. Rotation is off by default, stops on focus or manual navigation, pauses on hover or in a background tab, and respects reduced motion; visitors can start or stop it. Additional carousel layouts and transitions remain pending.
 
 Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Uploads and further playback controls remain pending.
@@ -12,7 +14,7 @@ Layout Builder can embed an independent snapshot copied from a saved reusable la
 
 Post Loop queries published collection entries with category, ordering and limit controls. Its ordered template elements render linked titles, entry bodies and typed collection fields, including managed images and published relationship targets. A responsive column setting is available. An optional copied reusable layout renders per entry with scoped IDs, scripts and styles; Entry Title can link to the entry. Widget pagination, deeper nesting and richer query controls remain pending.
 
-Contact Form supports up to 12 additional text, multiline, email, single-choice or checkbox fields with optional required validation. Submission records preserve field labels and answers after form edits; visitors must reload if the published field configuration changes. The original name, email and message fields remain required. Email delivery, additional field types, retention, export and stronger spam controls remain pending.
+Contact Form supports up to 12 additional text, multiline, email, single-choice or checkbox fields with optional required validation. Submission records preserve field labels and answers after form edits; visitors must reload if the published field configuration changes. The original name, email and message fields remain required. Email delivery, additional field types, retention and stronger spam controls remain pending.
 
 Contact submissions migrate on the next inbox change into separate private records. Subsequent submissions and deletions change only their own record; backups and journal recovery include the inbox. The 500-record limit and existing spam controls remain in place.
 

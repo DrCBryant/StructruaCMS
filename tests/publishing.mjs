@@ -1634,6 +1634,54 @@ try {
   const customInbox = (await request('index.php?route=submissions')).body;
   assert.match(customInbox, /<dt>Organization<\/dt><dd class="copy">Example &lt;School&gt;<\/dd>/);
   assert.match(customInbox, /<dt>Notes<\/dt><dd class="copy">Please help &lt;me&gt;<\/dd>/);
+  const formulaVisitor = separateClient();
+  const formulaGet = await formulaVisitor(customContactRoute);
+  const formulaNonce = formulaGet.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const formulaVersion = formulaGet.body.match(/name="fieldsVersion" value="([^"]+)"/)[1];
+  assert.equal((await formulaVisitor(customContactRoute, { ...customAnswers, nonce: formulaNonce, fieldsVersion: formulaVersion,
+    name: '=1+2', message: 'Line one, "quoted"\nLine two', extra_0: '+cmd', extra_3: '@unsafe' })).status, 200);
+  const submissionRoute = 'index.php?route=submissions';
+  assert.equal((await editorClient(submissionRoute, { action: 'export', format: 'json' })).status, 403);
+  assert.equal((await viewerClient(submissionRoute, { action: 'export', format: 'csv' })).status, 403);
+  assert.equal((await request(submissionRoute, { action: 'export', format: 'json', csrf: 'bad' })).status, 403);
+  assert.equal((await request(submissionRoute, { action: 'export', format: 'xml' })).status, 422);
+  const downloadSubmissions = format => fetch(new URL(submissionRoute, base), { method: 'POST', headers: { cookie },
+    body: new URLSearchParams({ csrf, action: 'export', format }) });
+  const jsonExport = await downloadSubmissions('json');
+  assert.equal(jsonExport.status, 200);
+  assert.match(jsonExport.headers.get('content-type'), /^application\/json/);
+  assert.match(jsonExport.headers.get('content-disposition'), /attachment; filename="structura-submissions.json"/);
+  assert.equal(jsonExport.headers.get('cache-control'), 'no-store');
+  const exported = await jsonExport.json();
+  assert.equal(exported.schemaVersion, 1);
+  assert.ok(exported.submissions.some(item => item.id === legacySubmissionId && item.message === 'Preserved legacy message'));
+  const formulaSubmission = exported.submissions.find(item => item.name === '=1+2');
+  assert.equal(formulaSubmission.answers[0].value, '+cmd');
+  assert.equal(formulaSubmission.answers[3].value, '@unsafe');
+  const csvExport = await downloadSubmissions('csv');
+  assert.equal(csvExport.status, 200);
+  assert.match(csvExport.headers.get('content-type'), /^text\/csv/);
+  assert.match(csvExport.headers.get('content-disposition'), /attachment; filename="structura-submissions.csv"/);
+  assert.equal(csvExport.headers.get('cache-control'), 'no-store');
+  const csv = await csvExport.text();
+  const records = [];
+  let row = [], cell = '', quoted = false;
+  for (let i = 0; i < csv.length; i++) {
+    const char = csv[i];
+    if (quoted && char === '"' && csv[i + 1] === '"') { cell += '"'; i++; }
+    else if (char === '"') quoted = !quoted;
+    else if (!quoted && char === ',') { row.push(cell); cell = ''; }
+    else if (!quoted && char === '\r' && csv[i + 1] === '\n') { row.push(cell); records.push(row); row = []; cell = ''; i++; }
+    else cell += char;
+  }
+  assert.equal(quoted, false);
+  const columns = records[0];
+  const formulaRow = records.find(record => record[0] === formulaSubmission.id);
+  assert.equal(formulaRow[columns.indexOf('name')], "'=1+2");
+  assert.equal(formulaRow[columns.indexOf('message')], 'Line one, "quoted"\nLine two');
+  assert.equal(formulaRow[columns.indexOf('answer_1_label')], 'Organization');
+  assert.equal(formulaRow[columns.indexOf('answer_1_value')], "'+cmd");
+  assert.equal(formulaRow[columns.indexOf('answer_4_value')], "'@unsafe");
   const staleCustomGet = await customVisitor(customContactRoute);
   const staleCustomNonce = staleCustomGet.body.match(/name="nonce" value="([^"]+)"/)[1];
   const updatedContactLayout = structuredClone(customContactLayout);
@@ -2266,6 +2314,13 @@ try {
         assert.equal(await visitor.getByText('A browser submission').count(), 0);
       } finally { await visitorContext.close(); }
       assert.match((await request('index.php?route=submissions')).body, /A browser submission/);
+      await editorPage.goto(new URL('index.php?route=submissions', base).href);
+      await editorPage.getByLabel('Export format').selectOption('json');
+      const exportDownload = editorPage.waitForEvent('download');
+      await editorPage.getByRole('button', { name: 'Export submissions' }).click();
+      const downloaded = await exportDownload;
+      assert.equal(downloaded.suggestedFilename(), 'structura-submissions.json');
+      assert.ok(JSON.parse(await readFile(await downloaded.path(), 'utf8')).submissions.some(item => item.name === '=1+2'));
       await editorPage.goto(new URL(customContactPage.location, base).href);
       const contactWidgetEditor = editorPage.getByRole('group', { name: 'Contact Form', exact: true });
       assert.equal(await contactWidgetEditor.getByLabel('Field label').first().inputValue(), 'Affiliation');
