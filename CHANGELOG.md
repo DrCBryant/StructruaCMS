@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated Page Builder canvas rendering to Vue and TypeScript.
+
 Migrated embedded layout field controls to Vue and TypeScript.
 
 Migrated widget repeater controls to Vue and TypeScript.

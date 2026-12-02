@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createEmbeddedFields, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createEmbeddedFields, createLivePreview, createResponsiveControls, createStructureControls, createWidgetFields, createWidgetInserters, createWidgetRepeaters, renderLayoutCanvas } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -231,14 +231,6 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
   const drag = createCanvasDrag(window.Sortable, finishDrag, refresh);
   const richEditors = [];
 
-  function grip(className) {
-    const handle = document.createElement('span');
-    handle.className = 'layout-grip ' + className;
-    handle.setAttribute('aria-hidden', 'true');
-    handle.textContent = '⠿';
-    return handle;
-  }
-
   function finishDrag(nodeId) {
     remember();
     queueMicrotask(() => refresh(nodeId));
@@ -263,91 +255,75 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCa
     drag.clear();
     sync();
     const selectedLayout = navigation.current(layout);
-    rows.replaceChildren();
     const columns = selectedLayout.rows.flatMap(row => row.columns);
-    selectedLayout.rows.forEach((row, rowIndex) => {
-      const rowBox = document.createElement('fieldset');
-      rowBox.id = 'layout-' + row.id;
-      rowBox.tabIndex = -1;
-      const title = document.createElement('legend');
-      title.textContent = 'Row ' + (rowIndex + 1);
-      title.append(grip('row-grip'));
-      rowBox.append(title, structure.row(selectedLayout.rows, rowIndex, copyRow), responsive.stacking(row));
-      row.columns.forEach((column, columnIndex) => {
-        const columnBox = document.createElement('fieldset');
-        columnBox.id = 'layout-' + column.id;
-        columnBox.tabIndex = -1;
-        const label = document.createElement('legend');
-        label.textContent = 'Column ' + (columnIndex + 1);
-        columnBox.append(label, structure.column(row, columnIndex), responsive.visibility(column));
-
-        const blockList = document.createElement('div');
-        blockList.dataset.columnId = column.id;
-        column.blocks.forEach((block, index) => {
-          const card = document.createElement('fieldset');
-          card.id = 'layout-' + block.id;
-          card.tabIndex = -1;
-          const caption = document.createElement('legend');
-          const definition = Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
-          caption.textContent = definition?.version === block.version
-            ? definition.title : 'Unavailable widget: ' + block.type;
-          caption.append(grip('widget-grip'));
-          card.append(caption, responsive.visibility(block));
-          if (definition?.version === block.version) {
-            if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
-            if (block.type === 'core/editor') {
-              const structured = document.createElement('div');
-              insertFields(structured, block.attributes, definition.fields, block.id, block.type);
-              const visual = document.createElement('div');
-              const visualStatus = document.createElement('p');
-              visualStatus.setAttribute('role', 'status');
-              const toggle = document.createElement('button');
-              toggle.type = 'button';
-              toggle.textContent = 'Edit visually';
-              toggle.addEventListener('click', async () => {
-                if (structured.hidden) { refresh(block.id); return; }
-                const content = block.attributes.blocks ?? [];
-                const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
-                  && Object.keys(object).every(key => keys.includes(key));
-                const segmentsKnown = segments => Array.isArray(segments)
-                  && segments.every(segment => known(segment, ['text', 'format', 'link', 'image', 'alt']));
-                if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments', 'rows'])
-                  || !segmentsKnown(item.segments ?? []) || !Array.isArray(item.rows ?? [])
-                  || ((item.type ?? 'paragraph') !== 'table' && (item.rows ?? []).length > 0)
-                  || (item.rows ?? []).some(row => !known(row, ['cells']) || !Array.isArray(row.cells ?? [])
-                    || (row.cells ?? []).some(cell => !known(cell, ['header', 'segments']) || !segmentsKnown(cell.segments ?? []))))) {
-                  visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
-                  return;
-                }
-                toggle.disabled = true;
-                try {
-                  const { mountRichEditor } = await import('./tiptap-editor.js');
-                  if (!card.isConnected) return;
-                  const mounted = mountRichEditor(visual, content, value => {
-                    block.attributes.blocks = value;
-                    remember(visual);
-                    sync();
-                  }, mediaChoices.filter(asset => asset.kind === 'image'));
-                  richEditors.push(mounted);
-                  structured.hidden = true;
-                  visualStatus.textContent = '';
-                  toggle.textContent = 'Use structured controls';
-                } catch (error) {
-                  visualStatus.textContent = error instanceof Error ? error.message : 'The visual editor is unavailable.';
-                } finally { toggle.disabled = false; }
-              });
-              card.append(toggle, visualStatus, visual, structured);
-            } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
-          }
-          card.append(structure.widget(columns, column, index));
-          blockList.append(card);
-        });
-
-        columnBox.append(blockList, createInserter(column));
+    const definitionFor = block => Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
+    renderLayoutCanvas(rows, selectedLayout.rows, {
+      row(host, row, index) {
+        host.append(structure.row(selectedLayout.rows, index, copyRow), responsive.stacking(row));
+      },
+      column(host, row, index) {
+        host.append(structure.column(row, index), responsive.visibility(row.columns[index]));
+      },
+      widgetTitle(block) {
+        const definition = definitionFor(block);
+        return definition?.version === block.version ? definition.title : 'Unavailable widget: ' + block.type;
+      },
+      widget(card, column, index) {
+        const block = column.blocks[index];
+        const definition = definitionFor(block);
+        card.append(responsive.visibility(block));
+        if (definition?.version === block.version) {
+          if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
+          if (block.type === 'core/editor') {
+            const structured = document.createElement('div');
+            insertFields(structured, block.attributes, definition.fields, block.id, block.type);
+            const visual = document.createElement('div');
+            const visualStatus = document.createElement('p');
+            visualStatus.setAttribute('role', 'status');
+            const toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.textContent = 'Edit visually';
+            toggle.addEventListener('click', async () => {
+              if (structured.hidden) { refresh(block.id); return; }
+              const content = block.attributes.blocks ?? [];
+              const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
+                && Object.keys(object).every(key => keys.includes(key));
+              const segmentsKnown = segments => Array.isArray(segments)
+                && segments.every(segment => known(segment, ['text', 'format', 'link', 'image', 'alt']));
+              if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments', 'rows'])
+                || !segmentsKnown(item.segments ?? []) || !Array.isArray(item.rows ?? [])
+                || ((item.type ?? 'paragraph') !== 'table' && (item.rows ?? []).length > 0)
+                || (item.rows ?? []).some(row => !known(row, ['cells']) || !Array.isArray(row.cells ?? [])
+                  || (row.cells ?? []).some(cell => !known(cell, ['header', 'segments']) || !segmentsKnown(cell.segments ?? []))))) {
+                visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
+                return;
+              }
+              toggle.disabled = true;
+              try {
+                const { mountRichEditor } = await import('./tiptap-editor.js');
+                if (!card.isConnected) return;
+                const mounted = mountRichEditor(visual, content, value => {
+                  block.attributes.blocks = value;
+                  remember(visual);
+                  sync();
+                }, mediaChoices.filter(asset => asset.kind === 'image'));
+                richEditors.push(mounted);
+                structured.hidden = true;
+                visualStatus.textContent = '';
+                toggle.textContent = 'Use structured controls';
+              } catch (error) {
+                visualStatus.textContent = error instanceof Error ? error.message : 'The visual editor is unavailable.';
+              } finally { toggle.disabled = false; }
+            });
+            card.append(toggle, visualStatus, visual, structured);
+          } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
+        }
+        card.append(structure.widget(columns, column, index));
+      },
+      widgetList(host, blockList, column) {
+        host.append(createInserter(column));
         drag.widgets(blockList, column, columns);
-        rowBox.append(columnBox);
-      });
-      rows.append(rowBox);
+      },
     });
     drag.rows(rows, selectedLayout.rows);
     editor.querySelector('[data-add-row]').disabled = selectedLayout.rows.length >= 50;

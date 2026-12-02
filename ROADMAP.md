@@ -1,5 +1,7 @@
 # Roadmap
 
+The canvas renders through Vue and TypeScript. Continue migrating editor orchestration and rich editor mounting.
+
 Widget field rendering is in Vue and TypeScript. Continue with the canvas and remaining editor orchestration.
 
 Widget repeaters are in Vue and TypeScript. Continue migrating embedded layout fields and canvas rendering.
