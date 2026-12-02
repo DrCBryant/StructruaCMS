@@ -43,11 +43,14 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .preview-controls a[aria-current=page] { font-weight: 700; }
 .preview-scroll { overflow: auto; padding: 1rem; }
 .preview-frame { display: block; block-size: 72vh; margin-inline: auto; border: 1px solid #687b71; background: white; }
-.preview-desktop { inline-size: 100%; min-inline-size: 1024px; }
+.preview-desktop { inline-size: 100%; min-inline-size: 65rem; }
 .preview-tablet { inline-size: 768px; }
 .preview-mobile { inline-size: 375px; }
 .layout-row { display: grid; gap: 1rem; margin-block: 1rem; }
 .layout-column { min-width: 0; }
+@media (width <= 42rem) { .layout-hide-phone { display: none !important; } }
+@media (42rem < width <= 64rem) { .layout-hide-tablet { display: none !important; } }
+@media (width > 64rem) { .layout-hide-desktop { display: none !important; } }
 .widget-tabs [role=tablist]:not([hidden]) { display: flex; flex-wrap: wrap; gap: .35rem; margin-block-end: .75rem; }
 .widget-tabs [role=tab][aria-selected=true] { background: #153d30; color: white; }
 .widget-tabs [role=tabpanel] { padding-inline: .5rem; }

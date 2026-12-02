@@ -204,6 +204,19 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   backToPage.addEventListener('click', () => { activePath = parentPaths.pop() ?? []; refresh(); });
   rows.before(backToPage);
 
+  function visibilityControl(node) {
+    const control = select([['', 'Show everywhere'], ['phone', 'Hide on phone'],
+      ['tablet', 'Hide on tablet'], ['desktop', 'Hide on desktop']]);
+    control.value = node.hiddenOn ?? '';
+    control.addEventListener('change', () => {
+      if (control.value === '') delete node.hiddenOn;
+      else node.hiddenOn = control.value;
+      remember();
+      sync();
+    });
+    return labeled('Device visibility', control);
+  }
+
   function createInserter(column, selectedLayout) {
     const search = document.createElement('input');
     search.type = 'search';
@@ -556,7 +569,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           remember(width);
           sync();
         });
-        columnBox.append(label, labeled('Width (%)', width));
+        columnBox.append(label, labeled('Width (%)', width), visibilityControl(column));
         if (row.columns.length > 1) {
           columnBox.append(button('Remove empty column', () => {
             const removed = row.columns.splice(columnIndex, 1)[0];
@@ -576,7 +589,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           caption.textContent = definition?.version === block.version
             ? definition.title : 'Unavailable widget: ' + block.type;
           caption.append(grip('widget-grip'));
-          card.append(caption);
+          card.append(caption, visibilityControl(block));
           if (definition?.version === block.version) {
             if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
             if (block.type === 'core/editor') {

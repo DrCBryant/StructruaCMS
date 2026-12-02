@@ -61,6 +61,10 @@ $layout = ['rows' => [['id' => 'row', 'columns' => [
     ['id' => 'second', 'width' => 33, 'blocks' => [$unknown]],
 ]]]];
 Layout::validate($layout);
+$invalidVisibility = $layout;
+$invalidVisibility['rows'][0]['columns'][0]['blocks'][0]['hiddenOn'] = ['tablet'];
+try { Layout::validate($invalidVisibility); throw new RuntimeException('Accepted invalid device visibility.'); }
+catch (DomainException) {}
 $preview = Layout::render($layout, $registry, true);
 $public = Layout::render($layout, $registry, false);
 check(str_contains($preview['body'], 'Unavailable widget: extension/missing'));

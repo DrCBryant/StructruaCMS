@@ -4,7 +4,7 @@ Editors can directly edit rows, columns and widgets in embedded layouts using th
 
 An opt-in live layout preview renders the current editor layout, title, body and template without saving them. Desktop, tablet and phone widths use the public renderer in a restricted frame; saved-draft preview remains separate. Full builder migration and direct nested editing remain pending.
 
-Rows can stack their columns at phone or tablet widths, or retain their columns at every width. Existing layouts default to the previous phone breakpoint. Column-level and widget-level responsive settings remain pending.
+Rows can stack their columns at phone or tablet widths, or retain their columns at every width. Existing layouts default to the previous phone breakpoint. Columns and widgets can be hidden at one selected device width. Visible columns use the available width.
 
 The Page Builder autosave controller now runs in TypeScript with Vue-reactive status while preserving the existing draft endpoint and serialized saves. The structural editor and remaining Vue migration are still pending.
 

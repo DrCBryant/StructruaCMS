@@ -1201,7 +1201,7 @@ try {
   assert.equal(builtPage.status, 303);
   const builtPageId = new URL(builtPage.location, base).searchParams.get('id');
   const responsiveLayout = { rows: [{ id: 'responsive-row', columns: [
-    { id: 'responsive-left', width: 50, blocks: [] },
+    { id: 'responsive-left', width: 50, blocks: [{ id: 'responsive-copy', type: 'core/text', version: 1, attributes: { text: 'Responsive sample' } }] },
     { id: 'responsive-right', width: 50, blocks: [] },
   ] }] };
   const responsiveForm = { action: 'publish', version: '0', title: 'Responsive row', slug: 'responsive-row', layout: JSON.stringify(responsiveLayout) };
@@ -2623,6 +2623,17 @@ try {
       await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
+      await editorPage.goto(new URL(responsivePage.location, base).href);
+      await editorPage.locator('#layout-responsive-right > label').filter({ hasText: 'Device visibility' }).locator('select').selectOption('phone');
+      await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
+      await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
+      await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
+      await editorPage.setViewportSize({ width: 375, height: 800 });
+      assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 1);
+      assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), true);
+      await editorPage.setViewportSize({ width: 800, height: 800 });
+      assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), false);
+
       await editorPage.setViewportSize({ width: 1280, height: 2000 });
       await editorPage.goto(new URL(tablePage.location, base).href);
       await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();

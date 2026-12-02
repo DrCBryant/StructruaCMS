@@ -12,6 +12,6 @@ Tiptap tables use the same structured block contract as the server, with bounded
 
 The versioned layout autosave controller and synchronous status updates now live in the Vue/TypeScript bundle. It keeps the existing PHP draft endpoint, one-save-at-a-time sequencing, retry behavior and form submission coordination. The structural editor remains in the existing script.
 
-Rows optionally store a validated stackAt value: phone (the legacy 42rem default), tablet (64rem), or never. Shared stylesheet rules apply to normal and embedded layouts, and omitted settings preserve legacy behavior. This is an initial row-level responsive control; column and widget controls remain pending.
+Rows optionally store a validated stackAt value: phone (the legacy 42rem default), tablet (64rem), or never. Shared stylesheet rules apply to normal and embedded layouts, and omitted settings preserve legacy behavior. Columns and widgets optionally store hiddenOn for one device range. Hidden columns release their grid tracks. Widgets are wrapped only when device visibility is configured. These settings control presentation and do not restrict access to the HTML.
 
 The opt-in live preview posts the current layout and page text to an authenticated, CSRF-protected rendering action without writing a draft. It validates layout, media references, disabled widgets and author restrictions against the current saved layout. The preview uses a script-capable frame with an opaque sandbox origin and no form permission. Desktop, tablet and phone frame widths share the saved-preview styles.

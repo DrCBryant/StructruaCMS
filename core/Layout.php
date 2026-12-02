@@ -4,6 +4,11 @@ declare(strict_types=1);
 final class Layout
 {
     public const MAX_EMBEDDED_DEPTH = 3;
+    private const DEVICE_QUERIES = [
+        'phone' => '(width <= 42rem)',
+        'tablet' => '(42rem < width <= 64rem)',
+        'desktop' => '(width > 64rem)',
+    ];
     public static function validate(array $layout): void
     {
         self::validateDepth($layout, 0);
@@ -30,6 +35,7 @@ final class Layout
             $width = 0;
             foreach ($columns as $column) {
                 self::node($column, $ids);
+                self::hiddenDevice($column);
                 $size = $column['width'] ?? null;
                 if (!is_int($size) || $size < 1 || $size > 100) {
                     throw new DomainException('Column widths must be positive whole percentages.');
@@ -41,6 +47,7 @@ final class Layout
                 }
                 foreach ($blocks as $block) {
                     self::node($block, $ids);
+                    self::hiddenDevice($block);
                     if (!is_string($block['type'] ?? null)
                         || !preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $block['type'])
                         || !is_int($block['version'] ?? null) || $block['version'] < 1
@@ -152,6 +159,22 @@ final class Layout
         $ids[$id] = true;
     }
 
+    private static function hiddenDevice(array $node): ?string
+    {
+        if (!array_key_exists('hiddenOn', $node)) return null;
+        $device = $node['hiddenOn'];
+        if (!is_string($device) || !isset(self::DEVICE_QUERIES[$device])) {
+            throw new DomainException('Invalid device visibility setting.');
+        }
+        return $device;
+    }
+
+    private static function visibilityClass(array $node): string
+    {
+        $device = self::hiddenDevice($node);
+        return $device === null ? '' : ' layout-hide-' . $device;
+    }
+
     public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = ''): array
     {
         $rows = [];
@@ -172,13 +195,24 @@ final class Layout
                     $embedded = $registry->takeEmbeddedAssets();
                     if ($embedded['css'] !== '') $styles[] = $embedded['css'];
                     foreach ($embedded['scripts'] as $script) $scripts[$script] = true;
-                    $widgets[] = $markup ?? ($preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '');
+                    $markup ??= $preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '';
+                    $visibility = self::visibilityClass($block);
+                    $widgets[] = $visibility === '' || $markup === '' ? $markup
+                        : '<div class="layout-widget' . $visibility . '">' . $markup . '</div>';
                 }
-                $columns[] = '<div class="layout-column">' . implode('', $widgets) . '</div>';
+                $columns[] = '<div class="layout-column' . self::visibilityClass($column) . '">' . implode('', $widgets) . '</div>';
             }
             $class = ($scope === '' ? 'layout-row-' : 'nested-row-' . $scope . '-') . $index;
             $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
+            foreach (self::DEVICE_QUERIES as $device => $query) {
+                $visible = array_filter($tracks, static fn (int $key): bool =>
+                    self::hiddenDevice($row['columns'][$key]) !== $device, ARRAY_FILTER_USE_KEY);
+                if ($visible !== $tracks) {
+                    $styles[] = '@media ' . $query . '{.' . $class . '{grid-template-columns:'
+                        . ($visible === [] ? 'none' : implode(' ', $visible)) . '}}';
+                }
+            }
             $stackClass = match ($row['stackAt'] ?? 'phone') {
                 'phone' => '',
                 'tablet' => ' layout-stack-tablet',

@@ -1,5 +1,7 @@
 # Changelog
 
+Page Builder columns and widgets can be hidden on phone, tablet or desktop widths.
+
 Layout Builder now supports three embedded levels with parent canvas navigation.
 
 Added direct Page Builder editing for embedded layout snapshots.
