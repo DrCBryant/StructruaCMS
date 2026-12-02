@@ -361,4 +361,19 @@ try {
     Collections::validate($collectionData);
     throw new RuntimeException('Accepted an invalid publication date.');
 } catch (DomainException) {}
+$existingHeading = ['id' => 'same', 'type' => 'core/heading', 'version' => 1, 'attributes' => ['text' => 'Existing']];
+$disabledBefore = ['rows' => [['id' => 'outer-row', 'columns' => [
+    ['id' => 'outer-column', 'width' => 100, 'blocks' => [$existingHeading]],
+]]]];
+$innerLayout = ['rows' => [['id' => 'inner-row', 'columns' => [
+    ['id' => 'inner-column', 'width' => 100, 'blocks' => [$existingHeading]],
+]]]];
+$embeddedBlock = ['id' => 'embed', 'type' => 'core/layout-builder', 'version' => 1, 'attributes' => ['layout' => $innerLayout]];
+$disabledAfter = ['rows' => [['id' => 'outer-row', 'columns' => [
+    ['id' => 'outer-column', 'width' => 100, 'blocks' => [$embeddedBlock]],
+]]]];
+try {
+    Layout::fromEditor(json_encode($disabledAfter, JSON_THROW_ON_ERROR), $registry, ['core/heading'], $disabledBefore);
+    throw new RuntimeException('Accepted a disabled nested widget using an outer widget ID.');
+} catch (DomainException) {}
 echo "Layout checks passed.\n";

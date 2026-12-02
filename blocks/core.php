@@ -45,6 +45,23 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
     ], static fn (array $settings): string => $renderEntryField($settings, $entryContext));
 
+    $registry->register('core/layout-builder', 'Layout Builder', 'Layout', 1, [
+        'layout' => ['type' => 'layout', 'label' => 'Embedded layout', 'default' => ['rows' => []]],
+    ], static function (array $settings, ?string $id) use ($registry): string {
+        if ($settings['layout']['rows'] === []) return '';
+        $scope = substr(hash('sha256', $id ?? 'embedded'), 0, 24);
+        $layout = Layout::render($settings['layout'], $registry, false, $scope);
+        $registry->addEmbeddedAssets($layout);
+        return '<div class="widget-layout-builder">' . $layout['body'] . '</div>';
+    }, null, static function (array $settings) use ($registry): void {
+        foreach (Layout::blocks($settings['layout']) as $block) {
+            if (in_array($block['type'], ['core/layout-builder', 'core/global-block', 'core/contact-form'], true)) {
+                throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
+            }
+            $registry->attributes($block);
+        }
+    });
+
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
         'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 2, 'options' => [2, 3, 4, 5, 6]],

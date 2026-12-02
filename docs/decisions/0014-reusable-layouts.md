@@ -11,3 +11,7 @@ Store a bounded library of up to 50 independent single-widget snapshots in the p
 ## Independent block presets
 
 Store up to 50 named single-widget snapshots in a separate versioned preset library using the same source and shape validation as global blocks. Editors create and update presets from version-checked saved page widgets. The builder loads a preset through an authenticated endpoint and inserts a fresh-ID copy; later updates or deletion do not affect copies. A disabled or unavailable widget cannot be inserted, and normal page save validation remains authoritative. Preset media references prevent deletion and are checked during backup. Authors and viewers cannot access the preset library. Categories, import/export and conversion between presets and globals remain future work.
+
+## Embedded layout snapshots
+
+Layout Builder copies a saved reusable layout into its widget attributes, so editing or deleting the source does not affect a placed instance. Nested row styles and widget IDs are scoped per host widget, and scripts are propagated and deduplicated by the parent renderer. Embedded nodes undergo structural and widget validation, disabled-widget checks use hierarchical identities, and existing recursive media-reference tracking protects assets. The first implementation allows one embedded level and rejects nested layout builders, global blocks and contact forms because their recursion, authorization and public form routing require further work. The editor copies from the reusable library; direct nested editing is pending.

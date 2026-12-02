@@ -31,7 +31,7 @@ foreach ($records as $record) {
         if ($snapshot === null) {
             continue;
         }
-        foreach (Layout::blocks($snapshot['layout']) as $block) {
+        foreach (Layout::allBlocks($snapshot['layout']) as $block) {
             $usage[$block['type']][$view] = ($usage[$block['type']][$view] ?? 0) + 1;
         }
     }

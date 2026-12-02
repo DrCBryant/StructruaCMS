@@ -5,6 +5,11 @@ final class Layout
 {
     public static function validate(array $layout): void
     {
+        self::validateDepth($layout, 0);
+    }
+
+    private static function validateDepth(array $layout, int $depth): void
+    {
         if (!is_array($layout['rows'] ?? null) || !array_is_list($layout['rows']) || count($layout['rows']) > 50) {
             throw new DomainException('A layout can contain up to 50 rows.');
         }
@@ -35,6 +40,14 @@ final class Layout
                         || !is_array($block['attributes'] ?? null)) {
                         throw new DomainException('Invalid widget document.');
                     }
+                    if ($depth > 0 && in_array($block['type'], ['core/layout-builder', 'core/global-block', 'core/contact-form'], true)) {
+                        throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
+                    }
+                    if ($block['type'] === 'core/layout-builder') {
+                        $nested = $block['attributes']['layout'] ?? ['rows' => []];
+                        if (!is_array($nested)) throw new DomainException('Invalid nested layout.');
+                        self::validateDepth($nested, $depth + 1);
+                    }
                 }
             }
             if ($width !== 100) {
@@ -58,11 +71,11 @@ final class Layout
         }
         self::validate($layout);
         $existing = [];
-        foreach (self::blocks($previous) as $block) {
-            $existing[$block['id']] = $block['type'];
+        foreach (self::blockPaths($previous) as $path => $block) {
+            $existing[$path] = $block['type'];
         }
-        foreach (self::blocks($layout) as $block) {
-            if (in_array($block['type'], $disabled, true) && ($existing[$block['id']] ?? null) !== $block['type']) {
+        foreach (self::blockPaths($layout) as $path => $block) {
+            if (in_array($block['type'], $disabled, true) && ($existing[$path] ?? null) !== $block['type']) {
                 throw new DomainException('This widget is disabled for new insertions.');
             }
             $registry->attributes($block);
@@ -73,8 +86,22 @@ final class Layout
     public static function blocks(array $layout): Generator
     {
         foreach ($layout['rows'] as $row) {
-            foreach ($row['columns'] as $column) {
-                yield from $column['blocks'];
+            foreach ($row['columns'] as $column) yield from $column['blocks'];
+        }
+    }
+
+    public static function allBlocks(array $layout): Generator
+    {
+        yield from self::blockPaths($layout);
+    }
+
+    private static function blockPaths(array $layout, string $prefix = ''): Generator
+    {
+        foreach (self::blocks($layout) as $block) {
+            $path = $prefix . '/' . $block['id'];
+            yield $path => $block;
+            if ($block['type'] === 'core/layout-builder') {
+                yield from self::blockPaths($block['attributes']['layout'] ?? ['rows' => []], $path);
             }
         }
     }
@@ -88,7 +115,7 @@ final class Layout
         $ids[$id] = true;
     }
 
-    public static function render(array $layout, BlockRegistry $registry, bool $preview): array
+    public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = ''): array
     {
         $rows = [];
         $styles = [];
@@ -98,17 +125,21 @@ final class Layout
             foreach ($row['columns'] as $column) {
                 $widgets = [];
                 foreach ($column['blocks'] as $block) {
+                    if ($scope !== '') $block['id'] = 'nested-' . substr(hash('sha256', $scope . ':' . $block['id']), 0, 32);
                     $markup = $registry->render($block);
                     if ($markup !== null && $markup !== '') {
                         foreach ($registry->scripts($block) as $script) {
                             $scripts[$script] = true;
                         }
                     }
+                    $embedded = $registry->takeEmbeddedAssets();
+                    if ($embedded['css'] !== '') $styles[] = $embedded['css'];
+                    foreach ($embedded['scripts'] as $script) $scripts[$script] = true;
                     $widgets[] = $markup ?? ($preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '');
                 }
                 $columns[] = '<div class="layout-column">' . implode('', $widgets) . '</div>';
             }
-            $class = 'layout-row-' . $index;
+            $class = ($scope === '' ? 'layout-row-' : 'nested-row-' . $scope . '-') . $index;
             $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
             $rows[] = '<div class="layout-row ' . $class . '">' . implode('', $columns) . '</div>';

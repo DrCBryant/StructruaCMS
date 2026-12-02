@@ -1,5 +1,7 @@
 # Status
 
+Layout Builder can embed an independent snapshot copied from a saved reusable layout. Embedded rows retain their column widths and interactive widget scripts, with isolated styles and instance IDs. One level is supported; embedded layouts cannot contain another Layout Builder, a global block or a contact form. Direct nested editing and deeper nesting remain pending.
+
 Post Loop queries published collection entries with category, ordering and limit controls. Its ordered template elements render linked titles, entry bodies and typed collection fields, including managed images and published relationship targets. A responsive column setting is available. Arbitrary reusable layouts, widget pagination and richer query controls remain pending.
 
 Contact Form supports up to 12 additional text, multiline, email, single-choice or checkbox fields with optional required validation. Submission records preserve field labels and answers after form edits; visitors must reload if the published field configuration changes. The original name, email and message fields remain required. Email delivery, additional field types, retention, export and stronger spam controls remain pending.

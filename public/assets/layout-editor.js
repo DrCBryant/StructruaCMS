@@ -338,6 +338,57 @@
   function insertFields(card, attributes, fields, focusId) {
     const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
+      if (field.type === 'layout') {
+        const container = document.createElement('fieldset');
+        const legend = document.createElement('legend');
+        legend.textContent = field.label;
+        container.append(legend);
+        const status = document.createElement('span');
+        status.setAttribute('role', 'status');
+        const current = attributes[key] ?? structuredClone(field.default);
+        const count = document.createElement('p');
+        count.textContent = current.rows.length + ' embedded rows';
+        container.append(count);
+        if (reusableSelect) {
+          const picker = reusableSelect.cloneNode(true);
+          picker.removeAttribute('data-reusable-layout');
+          const insert = document.createElement('button');
+          insert.type = 'button';
+          insert.textContent = 'Copy reusable layout';
+          insert.addEventListener('click', async () => {
+            const before = JSON.stringify(layout);
+            insert.disabled = true;
+            try {
+              const source = new URL('./index.php', location.href);
+              source.searchParams.set('route', 'layouts');
+              source.searchParams.set('load', picker.value);
+              const response = await fetch(source);
+              const result = await response.json();
+              if (!response.ok || !result.layout) throw new Error(result.error || 'The layout is unavailable.');
+              if (JSON.stringify(layout) !== before) throw new Error('The layout changed. Try again.');
+              attributes[key] = result.layout;
+              remember();
+              refresh(focusId);
+            } catch (error) {
+              status.textContent = error instanceof SyntaxError ? 'The layout is unavailable.' : error.message;
+              insert.disabled = false;
+            }
+          });
+          container.append(labeled('Reusable layout to embed', picker), insert);
+        }
+        const clear = document.createElement('button');
+        clear.type = 'button';
+        clear.textContent = 'Clear embedded layout';
+        clear.disabled = current.rows.length === 0;
+        clear.addEventListener('click', () => {
+          attributes[key] = { rows: [] };
+          remember();
+          refresh(focusId);
+        });
+        container.append(clear, status);
+        card.append(container);
+        continue;
+      }
       if (field.type === 'repeater') {
         const items = attributes[key] ?? structuredClone(field.default);
         const list = document.createElement('fieldset');

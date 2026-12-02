@@ -1028,6 +1028,43 @@ try {
   const savedLibrary = await request(layoutsRoute);
   const libraryId = savedLibrary.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.deepEqual(JSON.parse((await request(layoutsRoute + '&load=' + libraryId)).body).layout, built);
+
+  const beforeNestedMedia = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const nestedMediaId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeNestedMedia.has(id));
+  assert.ok(nestedMediaId);
+  const nestedContent = { rows: [{ id: 'nested-row', columns: [
+    { id: 'nested-left', width: 30, blocks: [{ id: 'nested-title', type: 'core/heading', version: 1, attributes: { text: 'Embedded <heading>' } },
+      { id: 'nested-image', type: 'core/image', version: 1, attributes: { source: '?media=' + nestedMediaId, alt: 'Nested image' } }] },
+    { id: 'nested-right', width: 70, blocks: [{ id: 'nested-tabs', type: 'core/tabs', version: 1, attributes: { label: 'Embedded tabs', panels: [
+      { heading: 'First nested', content: 'First content' }, { heading: 'Second nested', content: 'Second content' },
+    ] } }] },
+  ] }] };
+  const nestedPageLayout = { rows: [{ id: 'outer-row', columns: [{ id: 'outer-col', width: 100, blocks: [
+    { id: 'embed-one', type: 'core/layout-builder', version: 1, attributes: { layout: nestedContent } },
+    { id: 'embed-two', type: 'core/layout-builder', version: 1, attributes: { layout: nestedContent } },
+  ] }] }] };
+  const nestedForm = { action: 'publish', version: '0', title: 'Nested layouts', slug: 'nested-layouts', layout: JSON.stringify(nestedPageLayout) };
+  assert.equal((await request(admin, nestedForm, true)).status, 403);
+  for (const forbiddenType of ['core/layout-builder', 'core/global-block', 'core/contact-form']) {
+    const invalidNested = structuredClone(nestedPageLayout);
+    invalidNested.rows[0].columns[0].blocks[0].attributes.layout.rows[0].columns[0].blocks[0].type = forbiddenType;
+    assert.equal((await request(admin, { ...nestedForm, layout: JSON.stringify(invalidNested) })).status, 422);
+  }
+  const invalidNestedField = structuredClone(nestedPageLayout);
+  invalidNestedField.rows[0].columns[0].blocks[0].attributes.layout.rows[0].columns[0].blocks[0].attributes.level = 9;
+  assert.equal((await request(admin, { ...nestedForm, layout: JSON.stringify(invalidNestedField) })).status, 422);
+  const nestedPage = await request(admin, nestedForm);
+  assert.equal(nestedPage.status, 303);
+  const nestedResponse = await fetch(new URL('index.php?page=nested-layouts', base));
+  assert.match(nestedResponse.headers.get('content-security-policy'), /style-src 'self' 'nonce-/);
+  const nestedPublic = await nestedResponse.text();
+  assert.equal((nestedPublic.match(/Embedded &lt;heading&gt;/g) || []).length, 2);
+  assert.equal((nestedPublic.match(/src="\.\/assets\/widget-tabs\.js"/g) || []).length, 1);
+  assert.equal(new Set(Array.from(nestedPublic.matchAll(/id="(widget-tabs-nested-[a-f0-9]+-0-tab)"/g), match => match[1])).size, 2);
+  assert.match(nestedPublic, /nested-row-[a-f0-9]+-0\{grid-template-columns:minmax\(0,30fr\) minmax\(0,70fr\)/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: nestedMediaId, confirm: 'yes' })).status, 422);
+  assert.match((await request('index.php?search=First%20content')).body, /nested-layouts/);
   const entryTemplateLayout = JSON.stringify({ rows: [{ id: 'template-row', columns: [{ id: 'template-col', width: 100, blocks: [
     { id: 'entry-title', type: 'core/entry-title', version: 1, attributes: {} },
     { id: 'entry-body', type: 'core/post-content', version: 1, attributes: {} },
@@ -1126,7 +1163,7 @@ try {
 
   const widgets = 'index.php?route=widgets';
   assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
-  assert.match((await request(widgets + '&q=heading')).body, /In use: 2 draft instances and 2 published instances/);
+  assert.match((await request(widgets + '&q=heading')).body, /In use: 4 draft instances and 4 published instances/);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading', csrf: 'bad' })).status, 403);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/nonexistent' })).status, 422);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
@@ -1141,6 +1178,8 @@ try {
   assert.equal((await request(admin, { ...builtForm, action: 'save' })).status, 422);
   assert.equal((await request(builtPage.location, { ...builtForm, action: 'save', version: '2' })).status, 303);
   assert.match((await request('index.php?page=builder')).body, /Heading edited in the builder/);
+  assert.equal((await request(admin, { ...nestedForm, slug: 'disabled-nested' })).status, 422);
+  assert.equal((await request(nestedPage.location, { ...nestedForm, action: 'save', version: '1' })).status, 303);
   assert.equal((await request(widgets, { action: 'enable', widget: 'core/heading' })).status, 303);
   assert.doesNotMatch((await request(admin)).body, /&quot;disabled&quot;:true/);
   const masonryLayout = JSON.stringify({ rows: [{ id: 'masonry-row', columns: [{ id: 'masonry-column', width: 100, blocks: [
@@ -1804,6 +1843,22 @@ try {
       assert.doesNotMatch((await request('index.php?page=plugin-page')).body, /Open today/);
       await editorPage.getByRole('button', { name: 'Activate Notice' }).click();
       assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+      await editorPage.goto(new URL(admin, base).href);
+      await editorPage.goto(new URL('index.php?page=nested-layouts', base).href);
+      const embeddedInstances = editorPage.locator('.widget-layout-builder');
+      assert.equal(await embeddedInstances.count(), 2);
+      const firstNestedTabs = embeddedInstances.first().getByRole('tablist', { name: 'Embedded tabs' });
+      await firstNestedTabs.getByRole('tab', { name: 'Second nested' }).click();
+      assert.equal(await embeddedInstances.first().getByText('Second content').isVisible(), true);
+      assert.equal(await embeddedInstances.nth(1).getByText('First content').isVisible(), true);
+      await editorPage.goto(new URL(nestedPage.location, base).href);
+      const nestedEditor = editorPage.getByRole('group', { name: 'Layout Builder', exact: true }).first();
+      await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
+      await nestedEditor.getByRole('button', { name: 'Copy reusable layout' }).click();
+      await nestedEditor.getByText('1 embedded rows').waitFor();
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.match((await request(nestedPage.location.replace('route=admin', 'route=preview'))).body, /Heading edited in the builder/);
+      assert.doesNotMatch((await request('index.php?page=nested-layouts')).body, /Heading edited in the builder/);
       await editorPage.goto(new URL(admin, base).href);
       await editorPage.getByLabel('Reusable layout').selectOption(libraryId);
       await editorPage.getByRole('button', { name: 'Replace with reusable layout' }).click();
@@ -2545,6 +2600,8 @@ try {
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.match((await request(newsAdmin)).body, /Private update/);
   assert.match((await request('index.php?page=rich-page')).body, /our story/);
+  assert.match((await request('index.php?page=nested-layouts')).body, /Embedded &lt;heading&gt;/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: nestedMediaId, confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?page=post-loop-page')).body, /<strong>Budget<\/strong>[\s\S]*Renovation/);
   assert.match((await request('index.php?page=community-carousel')).body, /First &lt;story&gt;[\s\S]*Second story/);
   assert.match((await request(eventUrl)).body, /&lt;Main Hall&gt;/);

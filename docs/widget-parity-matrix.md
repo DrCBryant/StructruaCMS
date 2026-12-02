@@ -36,7 +36,7 @@ The middle columns describe the required functional scope and intended Structura
 | Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Category filtering, title sorting and an optional managed image field implemented; additional media, autoplay and responsive item counts remain pending | Collections and shared carousel |
 | Author Box | Initial opt-in page-author profiles include display name, biography, managed avatar and website. Collection-entry binding, role, author archives, profile links and design controls remain pending | Author profiles and collection context |
 | Taxonomy | Collection-local category links and optional published-entry counts and empty categories are implemented. Hierarchical terms, descriptions, display formats and styling remain pending | Taxonomies and archive routing |
-| Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
+| Layout Builder (Page Builder) | Embed an independent copy of a saved reusable layout with scoped row styles, widget IDs and interactive scripts. Direct editing, deeper nesting, global blocks and contact forms inside embedded layouts remain pending | Shared layout engine |
 | Post Content (Page Builder) | Current collection entry body renders in an assigned reusable-layout template. Rich content and expanded controls remain pending | Collection context and rendering |
 | Post Loop (Page Builder) | Published collection query with category, sort and limit controls, ordered title, body and typed-field elements, and responsive columns implemented. Arbitrary reusable-layout templates and pagination remain pending | Collection queries and templates |
 

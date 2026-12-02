@@ -5,6 +5,8 @@ final class BlockRegistry
 {
     private array $definitions = [];
     private Hooks $hooks;
+    private array $embeddedCss = [];
+    private array $embeddedScripts = [];
 
     public function __construct(?Hooks $hooks = null)
     {
@@ -49,6 +51,12 @@ final class BlockRegistry
         $values = [];
         foreach ($fields as $key => $field) {
             $value = $attributes[$key] ?? $field['default'];
+            if ($field['type'] === 'layout') {
+                if (!is_array($value)) throw new DomainException('Invalid nested layout.');
+                Layout::validate($value);
+                $values[$key] = $value;
+                continue;
+            }
             if ($field['type'] === 'repeater') {
                 if (!is_array($value) || !array_is_list($value) || count($value) > $field['maxItems']) {
                     throw new DomainException('Invalid widget list: ' . $field['label']);
@@ -141,6 +149,20 @@ final class BlockRegistry
         return is_array($parts) && in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true)
             && !empty($parts['host'])
             && !isset($parts['user']) && !isset($parts['pass']);
+    }
+
+    public function addEmbeddedAssets(array $layout): void
+    {
+        if ($layout['css'] !== '') $this->embeddedCss[] = $layout['css'];
+        foreach ($layout['scripts'] as $script) $this->embeddedScripts[$script] = true;
+    }
+
+    public function takeEmbeddedAssets(): array
+    {
+        $assets = ['css' => implode('', $this->embeddedCss), 'scripts' => array_keys($this->embeddedScripts)];
+        $this->embeddedCss = [];
+        $this->embeddedScripts = [];
+        return $assets;
     }
 
     public function scripts(array $block): array
