@@ -3,7 +3,7 @@ import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
 import { TableKit } from '@tiptap/extension-table';
-import { fromTiptap, toTiptap, validImageSource, validLink, type TextBlock } from './rich-content';
+import { fromTiptap, toTiptap, validImageSource, validLink, type Alignment, type TextBlock } from './rich-content';
 
 type ImageChoice = { url: string; title: string; alt: string };
 
@@ -33,6 +33,22 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       })];
     },
   });
+  const alignment = Extension.create({
+    name: 'structuraAlignment',
+    addGlobalAttributes() {
+      return [{
+        types: ['paragraph', 'heading', 'table'],
+        attributes: {
+          align: {
+            default: 'start',
+            parseHTML: element => element.classList.contains('rich-align-center') ? 'center'
+              : element.classList.contains('rich-align-end') ? 'end' : 'start',
+            renderHTML: ({ align }) => align === 'center' || align === 'end' ? { class: 'rich-align-' + align } : {},
+          },
+        },
+      }];
+    },
+  });
   const editor = new Editor({
     element: area,
     injectCSS: false,
@@ -41,7 +57,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
+    }), alignment, Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -112,7 +128,11 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     const button = action(label as string, () => { (run as () => boolean)(); });
     return { button, canRun: canRun as () => boolean };
   });
-  toolbar.append(blockType, ...toggles.map(([, button]) => button), link,
+  const alignActions = (['start', 'center', 'end'] as Alignment[]).map(align =>
+    action('Align ' + align, () => {
+      editor.chain().focus().updateAttributes('paragraph', { align }).updateAttributes('heading', { align }).run();
+    }));
+  toolbar.append(blockType, ...alignActions, ...toggles.map(([, button]) => button), link,
     action('Set link', () => {
       if (!link.value || !validLink(link.value)) { status.textContent = 'Enter a valid site path or HTTP(S) URL.'; return; }
       editor.chain().focus().extendMarkRange('link').setLink({ href: link.value }).run();

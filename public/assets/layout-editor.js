@@ -3131,17 +3131,25 @@ function za(e) {
 	]) && [e.underline, e.strike].every((e) => e === void 0 || e === "yes" || e === "no") && (!e.image || e.underline !== "yes" && e.strike !== "yes"));
 }
 function Ba(e) {
+	return e === void 0 || e === "start" || e === "center" || e === "end";
+}
+function Va(e) {
 	return Array.isArray(e) && e.every((e) => {
 		if (!Ra(e, [
 			"type",
 			"segments",
-			"rows"
-		]) || !za(e.segments ?? [])) return !1;
+			"rows",
+			"align"
+		]) || !za(e.segments ?? []) || !Ba(e.align)) return !1;
 		let t = e.rows ?? [];
-		return Array.isArray(t) && ((e.type ?? "paragraph") === "table" || t.length === 0) && t.every((e) => Ra(e, ["cells"]) && Array.isArray(e.cells ?? []) && (e.cells ?? []).every((e) => Ra(e, ["header", "segments"]) && za(e.segments ?? [])));
+		return Array.isArray(t) && ((e.type ?? "paragraph") === "table" || t.length === 0) && t.every((e) => Ra(e, ["cells"]) && Array.isArray(e.cells ?? []) && (e.cells ?? []).every((e) => Ra(e, [
+			"header",
+			"segments",
+			"align"
+		]) && Ba(e.align) && za(e.segments ?? [])));
 	});
 }
-function Va(e, t, n, r) {
+function Ha(e, t, n, r) {
 	let i = [];
 	return {
 		mount(a, o, s) {
@@ -3152,7 +3160,7 @@ function Va(e, t, n, r) {
 					return;
 				}
 				let i = a.blocks ?? [];
-				if (!Ba(i)) {
+				if (!Va(i)) {
 					f.value = "This content cannot yet be edited visually. Use the structured controls.";
 					return;
 				}
@@ -3195,7 +3203,7 @@ function Va(e, t, n, r) {
 	};
 }
 // admin-src/builder/history.ts
-var Ha = class {
+var Ua = class {
 	snapshots;
 	position = 0;
 	lastField = null;
@@ -3220,8 +3228,8 @@ var Ha = class {
 	}
 };
 // admin-src/builder/history-controls.ts
-function Ua(e, t, n) {
-	let r = new Ha(t), i = /* @__PURE__ */ zt(0);
+function Wa(e, t, n) {
+	let r = new Ua(t), i = /* @__PURE__ */ zt(0);
 	function a(t) {
 		let a = r.step(t);
 		a !== null && (i.value++, n(a), cn(() => {
@@ -3251,10 +3259,10 @@ function Ua(e, t, n) {
 	};
 }
 // admin-src/builder/layout-editor.ts
-function Wa(e) {
+function Ga(e) {
 	return JSON.parse(e);
 }
-function Ga(e, t) {
+function Ka(e, t) {
 	return e instanceof Error && !(e instanceof SyntaxError) ? e.message : t;
 }
 (() => {
@@ -3262,7 +3270,7 @@ function Ga(e, t) {
 	if (!e) return;
 	let t = e.closest("form");
 	if (!t) return;
-	let n = t.elements.namedItem("csrf"), r = t.getAttribute("action") || window.location.href, i = Wa(e.dataset.layout), a = Number(e.dataset.maxEmbeddedDepth), o = JSON.stringify(i), s = Wa(e.dataset.widgets), c = Wa(e.dataset.media), l = Wa(e.dataset.presets || "[]"), u = Object.entries(s).filter(([, e]) => !e.disabled), d = e.querySelector("[data-add-row]"), f = e.querySelector("[data-rows]"), p = document.createElement("input");
+	let n = t.elements.namedItem("csrf"), r = t.getAttribute("action") || window.location.href, i = Ga(e.dataset.layout), a = Number(e.dataset.maxEmbeddedDepth), o = JSON.stringify(i), s = Ga(e.dataset.widgets), c = Ga(e.dataset.media), l = Ga(e.dataset.presets || "[]"), u = Object.entries(s).filter(([, e]) => !e.disabled), d = e.querySelector("[data-add-row]"), f = e.querySelector("[data-rows]"), p = document.createElement("input");
 	p.type = "hidden", p.name = "layout", t.append(p);
 	let m = () => Array.from(crypto.getRandomValues(/* @__PURE__ */ new Uint8Array(16)), (e) => e.toString(16).padStart(2, "0")).join(""), h = [
 		[100],
@@ -3295,8 +3303,8 @@ function Ga(e, t) {
 		}
 		return t;
 	}
-	let _ = Ua(e.querySelector("[data-builder-history]"), o, (e) => {
-		i = Wa(e), j();
+	let _ = Wa(e.querySelector("[data-builder-history]"), o, (e) => {
+		i = Ga(e), j();
 	}), v = ya(t, e.querySelector("[data-autosave]"), e.querySelector("[data-layout-status]"), p, o, r), y = ba(e, t, r);
 	function b() {
 		let e = JSON.stringify(i);
@@ -3333,7 +3341,7 @@ function Ga(e, t) {
 					}
 					i = o.layout, x(), j(), S.value = "", w.textContent = "Layout replaced. Save your draft to keep it, or enable autosave.";
 				} catch (e) {
-					w.textContent = Ga(e, "The server could not validate the layout.");
+					w.textContent = Ka(e, "The server could not validate the layout.");
 				} finally {
 					S.disabled = !1, C.disabled = (S.files?.length ?? 0) === 0;
 				}
@@ -3362,7 +3370,7 @@ function Ga(e, t) {
 			if (JSON.stringify(i) !== e) throw Error("The layout changed. Retry to replace it.");
 			i = c.layout, x(), j(), T.textContent = "Layout replaced. Save the draft to keep it.";
 		} catch (e) {
-			T.textContent = Ga(e, "The server could not load the layout.");
+			T.textContent = Ka(e, "The server could not load the layout.");
 		} finally {
 			te.disabled = !1;
 		}
@@ -3422,7 +3430,7 @@ function Ga(e, t) {
 			});
 		}
 	}
-	let fe = Da(window.Sortable, A, j), pe = Va(() => import(
+	let fe = Da(window.Sortable, A, j), pe = Ha(() => import(
 		/* @vite-ignore */
 		"./tiptap-editor.js"
 ), c.filter((e) => e.kind === "image"), x, b);

@@ -25,3 +25,5 @@ Structured text segments may contain an image source and alternative text instea
 A table is a structured content block containing up to 20 rectangular rows of up to 10 cells. Each cell stores up to 20 existing text or inline-image segments and a header flag. The server validates dimensions, segment constraints and managed-image references; rendering escapes content and emits table and header elements. Tiptap supports insertion and row/column changes while rejecting merged cells, nested blocks and unsupported cell attributes rather than discarding them. The new rows field is conditional on the table block type: inactive raw values remain untouched for compatibility and are not silently converted by the visual editor. Existing content needs no migration. Merged cells and richer table semantics remain future work.
 
 Text segments support optional underline and strike flags. They default to no and can combine with existing emphasis and links. Image segments cannot use these marks.
+
+Rich text alignment uses start, center and end values with a start default. Public output and the visual editor share stylesheet classes, so no inline styles are required.

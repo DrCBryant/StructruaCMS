@@ -2544,6 +2544,10 @@ try {
       await editorPage.keyboard.press('End');
       await editorPage.keyboard.press('Enter');
       await editorPage.keyboard.type('visual addition');
+      await visualWidget.getByRole('button', { name: 'Align center', exact: true }).click();
+      const alignedBlock = visualText.locator('.rich-align-center').filter({ hasText: 'visual addition' });
+      assert.equal(await alignedBlock.evaluate(node => getComputedStyle(node).textAlign), 'center');
+
       await editorPage.keyboard.press('Control+Shift+ArrowLeft');
       await visualWidget.getByRole('button', { name: 'Bold', exact: true }).click();
       await visualWidget.getByRole('button', { name: 'Underline', exact: true }).click();
@@ -2571,13 +2575,13 @@ try {
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const visualPreview = visualPage.location.replace('route=admin', 'route=preview');
       const visualDraft = (await request(visualPreview)).body;
-      assert.match(visualDraft, /visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
+      assert.match(visualDraft, /class="copy rich-align-center">visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
       assert.match(visualDraft, /<strong>Our &lt;mission&gt;<\/strong>/);
       assert.match(visualDraft, /<a href="\/story"><em>our story<\/em><\/a>/);
       assert.match(visualDraft, new RegExp('<img src="\\?media=' + inlineImageId + '" alt="Visual &lt;image&gt;"'));
       assert.doesNotMatch((await request('index.php?page=visual-editor-page')).body, /visual addition/);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
-      assert.match((await request('index.php?page=visual-editor-page')).body, /visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
+      assert.match((await request('index.php?page=visual-editor-page')).body, /class="copy rich-align-center">visual <a href="\/contact"><s><u><strong>addition<\/strong><\/u><\/s><\/a>/);
       await editorPage.goto(new URL(visualPage.location, base).href);
       await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
       assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('img[src]').getAttribute('alt'), 'Visual <image>');

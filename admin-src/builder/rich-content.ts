@@ -1,8 +1,9 @@
 import type { JSONContent } from '@tiptap/core';
 
 export type Segment = { text: string; format?: string; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
-export type TableCell = { header?: string; segments?: Segment[] };
-export type TextBlock = { type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
+export type Alignment = 'start' | 'center' | 'end';
+export type TableCell = { align?: Alignment; header?: string; segments?: Segment[] };
+export type TextBlock = { align?: Alignment; type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
 
 const byteLength = (value: string): number => new TextEncoder().encode(value).length;
 
@@ -43,19 +44,19 @@ function toInline(segments: Segment[]): JSONContent[] {
   return inline;
 }
 
-function paragraph(segments: Segment[]): JSONContent {
+function paragraph(segments: Segment[], align?: Alignment): JSONContent {
   const content = toInline(segments);
-  return { type: 'paragraph', ...(content.length ? { content } : {}) };
+  return { type: 'paragraph', ...(align && align !== 'start' ? { attrs: { align } } : {}), ...(content.length ? { content } : {}) };
 }
 
 export function toTiptap(blocks: TextBlock[]): JSONContent {
   const content: JSONContent[] = [];
   for (const block of blocks) {
     const type = block.type ?? 'paragraph';
-    const para = paragraph(block.segments ?? []);
+    const para = paragraph(block.segments ?? [], block.align);
     if (type === 'table') {
-      content.push({ type: 'table', content: (block.rows ?? []).map(row => ({ type: 'tableRow',
-        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', content: [paragraph(cell.segments ?? [])] })) })) });
+      content.push({ type: 'table', ...(para.attrs ? { attrs: para.attrs } : {}), content: (block.rows ?? []).map(row => ({ type: 'tableRow',
+        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', content: [paragraph(cell.segments ?? [], cell.align)] })) })) });
     } else if (type === 'bullet' || type === 'numbered') {
       const listType = type === 'bullet' ? 'bulletList' : 'orderedList';
       let list = content.at(-1);
@@ -64,7 +65,7 @@ export function toTiptap(blocks: TextBlock[]): JSONContent {
     } else if (type === 'quote') {
       content.push({ type: 'blockquote', content: [para] });
     } else if (/^heading[2-6]$/.test(type)) {
-      content.push({ type: 'heading', attrs: { level: Number(type.at(-1)) }, ...(para.content ? { content: para.content } : {}) });
+      content.push({ type: 'heading', attrs: { ...para.attrs, level: Number(type.at(-1)) }, ...(para.content ? { content: para.content } : {}) });
     } else content.push(para);
   }
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
@@ -112,12 +113,18 @@ function readSegments(node: JSONContent): Segment[] | null {
   return segments.length <= 20 ? segments : null;
 }
 
+function readAlignment(node: JSONContent): Alignment | null {
+  const alignment: unknown = node.attrs?.align ?? 'start';
+  return alignment === 'start' || alignment === 'center' || alignment === 'end' ? alignment : null;
+}
+
 export function fromTiptap(doc: JSONContent): TextBlock[] | null {
   const output: TextBlock[] = [];
   const add = (type: string, node: JSONContent): boolean => {
     const segments = readSegments(node);
-    if (segments === null || output.length >= 40) return false;
-    output.push({ type, segments });
+    const align = readAlignment(node);
+    if (segments === null || align === null || output.length >= 40) return false;
+    output.push({ type, segments, ...(align === 'start' ? {} : { align }) });
     return true;
   };
   if (doc.type !== 'doc') return null;
@@ -146,12 +153,15 @@ export function fromTiptap(doc: JSONContent): TextBlock[] | null {
             || (cell.attrs?.rowspan ?? 1) !== 1 || cell.attrs?.colwidth != null
             || cell.content?.length !== 1 || cell.content[0].type !== 'paragraph') return null;
           const segments = readSegments(cell.content[0]);
-          if (segments === null) return null;
-          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments });
+          const align = readAlignment(cell.content[0]);
+          if (segments === null || align === null) return null;
+          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments, ...(align === 'start' ? {} : { align }) });
         }
         rows.push({ cells });
       }
-      output.push({ type: 'table', segments: [], rows });
+      const align = readAlignment(node);
+      if (align === null) return null;
+      output.push({ type: 'table', segments: [], rows, ...(align === 'start' ? {} : { align }) });
     } else return null;
   }
   return output;

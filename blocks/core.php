@@ -291,32 +291,36 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return $content;
     };
 
+    $richAlignment = ['type' => 'select', 'label' => 'Text alignment', 'default' => 'start', 'options' => ['start', 'center', 'end']];
+    $alignmentClass = static fn (array $item): string => $item['align'] === 'start' ? '' : ' rich-align-' . $item['align'];
     $registry->register('core/editor', 'Editor', 'Content', 1, [
         'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
             'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
                 'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered', 'table']],
+            'align' => $richAlignment,
             'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
             'rows' => ['type' => 'repeater', 'label' => 'Table rows', 'default' => [], 'maxItems' => 20, 'when' => ['field' => 'type', 'equals' => 'table'], 'fields' => [
                 'cells' => ['type' => 'repeater', 'label' => 'Table cells', 'default' => [], 'maxItems' => 10, 'fields' => [
                     'header' => ['type' => 'select', 'label' => 'Header cell', 'default' => 'no', 'options' => ['no', 'yes']],
+                    'align' => $richAlignment,
                     'segments' => ['type' => 'repeater', 'label' => 'Cell segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
                 ]],
             ]],
         ]],
-    ], static function (array $settings) use ($renderRichSegments): string {
+    ], static function (array $settings) use ($renderRichSegments, $alignmentClass): string {
         $output = '';
         $list = '';
         foreach ($settings['blocks'] as $block) {
             if ($block['type'] === 'table') {
                 if ($list !== '') { $output .= '</' . $list . '>'; $list = ''; }
-                $output .= '<table><tbody>';
+                $output .= '<table' . ($block['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($block)) . '"') . '><tbody>';
                 foreach ($block['rows'] as $rowIndex => $row) {
                     $output .= '<tr>';
                     foreach ($row['cells'] as $columnIndex => $cell) {
                         $header = $cell['header'] === 'yes';
                         $tag = $header ? 'th' : 'td';
                         $scope = !$header ? '' : ($rowIndex === 0 ? ' scope="col"' : ($columnIndex === 0 ? ' scope="row"' : ''));
-                        $output .= '<' . $tag . $scope . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
+                        $output .= '<' . $tag . $scope . ($cell['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($cell)) . '"') . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
                     }
                     $output .= '</tr>';
                 }
@@ -332,13 +336,13 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 $list = $nextList;
             }
             if ($list !== '') {
-                $output .= '<li class="copy">' . $content . '</li>';
+                $output .= '<li class="copy' . $alignmentClass($block) . '">' . $content . '</li>';
             } else {
                 $tag = match ($block['type']) {
                     'heading2' => 'h2', 'heading3' => 'h3', 'heading4' => 'h4',
                     'heading5' => 'h5', 'heading6' => 'h6', 'quote' => 'blockquote', default => 'p',
                 };
-                $output .= '<' . $tag . ' class="copy">' . $content . '</' . $tag . '>';
+                $output .= '<' . $tag . ' class="copy' . $alignmentClass($block) . '">' . $content . '</' . $tag . '>';
             }
         }
         if ($list !== '') $output .= '</' . $list . '>';

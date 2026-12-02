@@ -272,3 +272,6 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 
 .widget-editor table, .tiptap table { border-collapse: collapse; max-inline-size: 100%; }
 .widget-editor th, .widget-editor td, .tiptap th, .tiptap td { border: 1px solid #68727e; padding: .5rem; min-inline-size: 3rem; vertical-align: top; }
+
+.rich-align-center { text-align: center; }
+.rich-align-end { text-align: end; }

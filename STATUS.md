@@ -1,5 +1,7 @@
 # Status
 
+The Editor supports start, center and end alignment for rich text blocks and table cell content.
+
 The structured and visual Editor support underlining and strikethrough alongside bold, italic and links.
 
 Columns support optional phone and tablet weights. Blank fields inherit the base width, and stacking still takes precedence.

@@ -16867,24 +16867,26 @@ function Wv(e) {
 	}
 	return t;
 }
-function Gv(e) {
-	let t = Wv(e);
+function Gv(e, t) {
+	let n = Wv(e);
 	return {
 		type: "paragraph",
-		...t.length ? { content: t } : {}
+		...t && t !== "start" ? { attrs: { align: t } } : {},
+		...n.length ? { content: n } : {}
 	};
 }
 function Kv(e) {
 	let t = [];
 	for (let n of e) {
-		let e = n.type ?? "paragraph", r = Gv(n.segments ?? []);
+		let e = n.type ?? "paragraph", r = Gv(n.segments ?? [], n.align);
 		if (e === "table") t.push({
 			type: "table",
+			...r.attrs ? { attrs: r.attrs } : {},
 			content: (n.rows ?? []).map((e) => ({
 				type: "tableRow",
 				content: (e.cells ?? []).map((e) => ({
 					type: e.header === "yes" ? "tableHeader" : "tableCell",
-					content: [Gv(e.segments ?? [])]
+					content: [Gv(e.segments ?? [], e.align)]
 				}))
 			}))
 		});
@@ -16902,7 +16904,10 @@ function Kv(e) {
 			content: [r]
 		}) : /^heading[2-6]$/.test(e) ? t.push({
 			type: "heading",
-			attrs: { level: Number(e.at(-1)) },
+			attrs: {
+				...r.attrs,
+				level: Number(e.at(-1))
+			},
 			...r.content ? { content: r.content } : {}
 		}) : t.push(r);
 	}
@@ -16964,11 +16969,16 @@ function qv(e) {
 	return t.length <= 20 ? t : null;
 }
 function Jv(e) {
+	let t = e.attrs?.align ?? "start";
+	return t === "start" || t === "center" || t === "end" ? t : null;
+}
+function Yv(e) {
 	let t = [], n = (e, n) => {
-		let r = qv(n);
-		return r === null || t.length >= 40 ? !1 : (t.push({
+		let r = qv(n), i = Jv(n);
+		return r === null || i === null || t.length >= 40 ? !1 : (t.push({
 			type: e,
-			segments: r
+			segments: r,
+			...i === "start" ? {} : { align: i }
 		}), !0);
 	};
 	if (e.type !== "doc") return null;
@@ -16990,25 +17000,29 @@ function Jv(e) {
 			let r = [];
 			for (let e of t.content) {
 				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || (e.attrs?.colspan ?? 1) !== 1 || (e.attrs?.rowspan ?? 1) !== 1 || e.attrs?.colwidth != null || e.content?.length !== 1 || e.content[0].type !== "paragraph") return null;
-				let t = qv(e.content[0]);
-				if (t === null) return null;
+				let t = qv(e.content[0]), n = Jv(e.content[0]);
+				if (t === null || n === null) return null;
 				r.push({
 					header: e.type === "tableHeader" ? "yes" : "no",
-					segments: t
+					segments: t,
+					...n === "start" ? {} : { align: n }
 				});
 			}
 			e.push({ cells: r });
 		}
+		let i = Jv(r);
+		if (i === null) return null;
 		t.push({
 			type: "table",
 			segments: [],
-			rows: e
+			rows: e,
+			...i === "start" ? {} : { align: i }
 		});
 	} else return null;
 	return t;
 }
 // admin-src/builder/rich-editor.ts
-function Yv(e, t, n, r) {
+function Xv(e, t, n, r) {
 	let i = document.createElement("div");
 	i.className = "rich-editor-toolbar";
 	let a = document.createElement("div"), o = document.createElement("p");
@@ -17019,10 +17033,26 @@ function Yv(e, t, n, r) {
 		name: "structuraContentGuard",
 		addProseMirrorPlugins() {
 			return [new D({ filterTransaction(e) {
-				return e.docChanged ? Jv(e.doc.toJSON()) === null ? (o.textContent = "This change exceeds the supported content limits or nesting.", !1) : (o.textContent = "", !0) : !0;
+				return e.docChanged ? Yv(e.doc.toJSON()) === null ? (o.textContent = "This change exceeds the supported content limits or nesting.", !1) : (o.textContent = "", !0) : !0;
 			} })];
 		}
-	}), l = new ap({
+	}), l = G.create({
+		name: "structuraAlignment",
+		addGlobalAttributes() {
+			return [{
+				types: [
+					"paragraph",
+					"heading",
+					"table"
+				],
+				attributes: { align: {
+					default: "start",
+					parseHTML: (e) => e.classList.contains("rich-align-center") ? "center" : e.classList.contains("rich-align-end") ? "end" : "start",
+					renderHTML: ({ align: e }) => e === "center" || e === "end" ? { class: "rich-align-" + e } : {}
+				} }
+			}];
+		}
+	}), u = new ap({
 		element: a,
 		injectCSS: !1,
 		extensions: [
@@ -17046,6 +17076,7 @@ function Yv(e, t, n, r) {
 					isAllowedUri: Hv
 				}
 			}),
+			l,
 			C1.configure({
 				inline: !0,
 				allowBase64: !1
@@ -17060,32 +17091,32 @@ function Yv(e, t, n, r) {
 			"aria-multiline": "true"
 		} },
 		onUpdate: ({ editor: e }) => {
-			let t = Jv(e.getJSON());
+			let t = Yv(e.getJSON());
 			t !== null && n(t);
 		}
 	});
-	if (Jv(l.getJSON()) === null) throw l.destroy(), Error("This content cannot yet be edited visually. Use the structured controls.");
-	let u = (e, t) => {
+	if (Yv(u.getJSON()) === null) throw u.destroy(), Error("This content cannot yet be edited visually. Use the structured controls.");
+	let d = (e, t) => {
 		let n = document.createElement("button");
 		return n.type = "button", n.textContent = e, n.addEventListener("mousedown", (e) => e.preventDefault()), n.addEventListener("click", t), n;
-	}, d = document.createElement("input");
-	d.type = "text", d.maxLength = 2048, d.setAttribute("aria-label", "Visual image URL");
-	let f = document.createElement("input");
-	f.type = "text", f.maxLength = 500, f.setAttribute("aria-label", "Visual image alternative text");
-	let p = document.createElement("select");
-	p.setAttribute("aria-label", "Choose inline image from Media");
-	let m = document.createElement("option");
-	m.value = "", m.textContent = "Choose an image", p.append(m);
+	}, f = document.createElement("input");
+	f.type = "text", f.maxLength = 2048, f.setAttribute("aria-label", "Visual image URL");
+	let p = document.createElement("input");
+	p.type = "text", p.maxLength = 500, p.setAttribute("aria-label", "Visual image alternative text");
+	let m = document.createElement("select");
+	m.setAttribute("aria-label", "Choose inline image from Media");
+	let h = document.createElement("option");
+	h.value = "", h.textContent = "Choose an image", m.append(h);
 	for (let e of r) {
 		let t = document.createElement("option");
-		t.value = e.url, t.textContent = e.title, p.append(t);
+		t.value = e.url, t.textContent = e.title, m.append(t);
 	}
-	p.addEventListener("change", () => {
-		let e = r.find((e) => e.url === p.value);
-		e && (d.value = e.url, f.value ||= e.alt);
+	m.addEventListener("change", () => {
+		let e = r.find((e) => e.url === m.value);
+		e && (f.value = e.url, p.value ||= e.alt);
 	});
-	let h = document.createElement("select");
-	h.setAttribute("aria-label", "Text style");
+	let g = document.createElement("select");
+	g.setAttribute("aria-label", "Text style");
 	for (let [e, t] of [
 		["paragraph", "Paragraph"],
 		["2", "Heading 2"],
@@ -17095,42 +17126,42 @@ function Yv(e, t, n, r) {
 		["6", "Heading 6"]
 	]) {
 		let n = document.createElement("option");
-		n.value = e, n.textContent = t, h.append(n);
+		n.value = e, n.textContent = t, g.append(n);
 	}
-	h.addEventListener("change", () => {
-		h.value === "paragraph" ? l.chain().focus().setParagraph().run() : l.chain().focus().setHeading({ level: Number(h.value) }).run();
+	g.addEventListener("change", () => {
+		g.value === "paragraph" ? u.chain().focus().setParagraph().run() : u.chain().focus().setHeading({ level: Number(g.value) }).run();
 	});
-	let g = [
-		["bold", u("Bold", () => {
-			l.chain().focus().toggleBold().run();
+	let _ = [
+		["bold", d("Bold", () => {
+			u.chain().focus().toggleBold().run();
 		})],
-		["italic", u("Italic", () => {
-			l.chain().focus().toggleItalic().run();
+		["italic", d("Italic", () => {
+			u.chain().focus().toggleItalic().run();
 		})],
-		["underline", u("Underline", () => {
-			l.chain().focus().toggleUnderline().run();
+		["underline", d("Underline", () => {
+			u.chain().focus().toggleUnderline().run();
 		})],
-		["strike", u("Strikethrough", () => {
-			l.chain().focus().toggleStrike().run();
+		["strike", d("Strikethrough", () => {
+			u.chain().focus().toggleStrike().run();
 		})],
-		["blockquote", u("Quote", () => {
-			l.chain().focus().toggleBlockquote().run();
+		["blockquote", d("Quote", () => {
+			u.chain().focus().toggleBlockquote().run();
 		})],
-		["bulletList", u("Bulleted list", () => {
-			l.chain().focus().toggleBulletList().run();
+		["bulletList", d("Bulleted list", () => {
+			u.chain().focus().toggleBulletList().run();
 		})],
-		["orderedList", u("Numbered list", () => {
-			l.chain().focus().toggleOrderedList().run();
+		["orderedList", d("Numbered list", () => {
+			u.chain().focus().toggleOrderedList().run();
 		})]
-	], _ = [
+	], ee = [
 		[
 			"Insert table",
-			() => l.can().insertTable({
+			() => u.can().insertTable({
 				rows: 2,
 				cols: 2,
 				withHeaderRow: !0
 			}),
-			() => l.chain().focus().insertTable({
+			() => u.chain().focus().insertTable({
 				rows: 2,
 				cols: 2,
 				withHeaderRow: !0
@@ -17138,57 +17169,63 @@ function Yv(e, t, n, r) {
 		],
 		[
 			"Add table row",
-			() => l.can().addRowAfter(),
-			() => l.chain().focus().addRowAfter().run()
+			() => u.can().addRowAfter(),
+			() => u.chain().focus().addRowAfter().run()
 		],
 		[
 			"Add table column",
-			() => l.can().addColumnAfter(),
-			() => l.chain().focus().addColumnAfter().run()
+			() => u.can().addColumnAfter(),
+			() => u.chain().focus().addColumnAfter().run()
 		],
 		[
 			"Delete table row",
-			() => l.can().deleteRow(),
-			() => l.chain().focus().deleteRow().run()
+			() => u.can().deleteRow(),
+			() => u.chain().focus().deleteRow().run()
 		],
 		[
 			"Delete table column",
-			() => l.can().deleteColumn(),
-			() => l.chain().focus().deleteColumn().run()
+			() => u.can().deleteColumn(),
+			() => u.chain().focus().deleteColumn().run()
 		],
 		[
 			"Delete table",
-			() => l.can().deleteTable(),
-			() => l.chain().focus().deleteTable().run()
+			() => u.can().deleteTable(),
+			() => u.chain().focus().deleteTable().run()
 		]
 	].map(([e, t, n]) => ({
-		button: u(e, () => {
+		button: d(e, () => {
 			n();
 		}),
 		canRun: t
+	})), v = [
+		"start",
+		"center",
+		"end"
+	].map((e) => d("Align " + e, () => {
+		u.chain().focus().updateAttributes("paragraph", { align: e }).updateAttributes("heading", { align: e }).run();
 	}));
-	i.append(h, ...g.map(([, e]) => e), s, u("Set link", () => {
-		!s.value || !Hv(s.value) ? o.textContent = "Enter a valid site path or HTTP(S) URL." : l.chain().focus().extendMarkRange("link").setLink({ href: s.value }).run();
-	}), u("Remove link", () => {
-		l.chain().focus().extendMarkRange("link").unsetLink().run();
-	}), ..._.map((e) => e.button), p, d, f, u("Insert image", () => {
-		!Uv(d.value) || new TextEncoder().encode(f.value).length > 500 ? o.textContent = "Choose an image or enter a valid site path or HTTPS image URL." : l.chain().focus().setImage({
-			src: d.value,
-			alt: f.value
+	i.append(g, ...v, ..._.map(([, e]) => e), s, d("Set link", () => {
+		!s.value || !Hv(s.value) ? o.textContent = "Enter a valid site path or HTTP(S) URL." : u.chain().focus().extendMarkRange("link").setLink({ href: s.value }).run();
+	}), d("Remove link", () => {
+		u.chain().focus().extendMarkRange("link").unsetLink().run();
+	}), ...ee.map((e) => e.button), m, f, p, d("Insert image", () => {
+		!Uv(f.value) || new TextEncoder().encode(p.value).length > 500 ? o.textContent = "Choose an image or enter a valid site path or HTTPS image URL." : u.chain().focus().setImage({
+			src: f.value,
+			alt: p.value
 		}).run();
 	}));
-	let ee = () => {
-		for (let [e, t] of g) t.setAttribute("aria-pressed", String(l.isActive(e)));
-		for (let e of _) e.button.disabled = !e.canRun();
+	let y = () => {
+		for (let [e, t] of _) t.setAttribute("aria-pressed", String(u.isActive(e)));
+		for (let e of ee) e.button.disabled = !e.canRun();
 		let e = [
 			2,
 			3,
 			4,
 			5,
 			6
-		].find((e) => l.isActive("heading", { level: e }));
-		h.value = e ? String(e) : "paragraph";
+		].find((e) => u.isActive("heading", { level: e }));
+		g.value = e ? String(e) : "paragraph";
 	};
-	return l.on("selectionUpdate", ee), l.on("transaction", ee), ee(), e.append(i, a, o), { destroy: () => l.destroy() };
+	return u.on("selectionUpdate", y), u.on("transaction", y), y(), e.append(i, a, o), { destroy: () => u.destroy() };
 }
-export { Yv as mountRichEditor };
+export { Xv as mountRichEditor };

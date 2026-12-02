@@ -17,14 +17,19 @@ function segmentsKnown(value: unknown): boolean {
     && (!segment.image || (segment.underline !== 'yes' && segment.strike !== 'yes')));
 }
 
+function alignmentKnown(value: unknown): boolean {
+  return value === undefined || value === 'start' || value === 'center' || value === 'end';
+}
+
 function canEdit(value: unknown): value is TextBlock[] {
   return Array.isArray(value) && value.every(item => {
-    if (!known(item, ['type', 'segments', 'rows']) || !segmentsKnown(item.segments ?? [])) return false;
+    if (!known(item, ['type', 'segments', 'rows', 'align']) || !segmentsKnown(item.segments ?? [])) return false;
+    if (!alignmentKnown(item.align)) return false;
     const rows = item.rows ?? [];
     return Array.isArray(rows) && ((item.type ?? 'paragraph') === 'table' || rows.length === 0)
       && rows.every(row => known(row, ['cells']) && Array.isArray(row.cells ?? [])
         && ((row.cells ?? []) as unknown[]).every(cell =>
-          known(cell, ['header', 'segments']) && segmentsKnown(cell.segments ?? [])));
+          known(cell, ['header', 'segments', 'align']) && alignmentKnown(cell.align) && segmentsKnown(cell.segments ?? [])));
   });
 }
 

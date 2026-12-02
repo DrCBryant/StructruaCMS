@@ -1,5 +1,7 @@
 # Roadmap
 
+Editor text alignment is available. Rich content colors, merged cells and other inline media remain pending.
+
 Underline and strikethrough are available in the Editor. Additional rich content capabilities remain pending.
 
 Phone and tablet column weights are available. Continue with the remaining responsive and rich editor requirements.
