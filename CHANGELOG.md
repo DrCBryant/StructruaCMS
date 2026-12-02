@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a consent-based Google Maps share-embed widget.
+
 - Protect category filters in saved widgets and nested layouts from category deletion.
 
 - Stream managed media responses and support single HTTP byte-range requests.

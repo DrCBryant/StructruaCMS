@@ -1,5 +1,7 @@
 # Roadmap
 
+Google Maps share embeds and OpenStreetMap embeds are available with visitor-controlled loading. API-based map configuration, multiple independently managed markers and design controls remain pending.
+
 Category deletion protects core collection-query filters across page history and widget libraries. External links and plugin-specific references remain outside this dependency check.
 
 Managed media now streams with single byte-range support for images, WAV audio and PDF downloads. Additional audio and video formats and upload capabilities remain pending.
@@ -55,7 +57,7 @@ Collection metadata and entries now use separate documents, with old-format migr
 Contact forms collect required name, email and message plus up to 12 configurable text, multiline, email, select and checkbox fields in a bounded private administrator inbox. Submissions use separate private records with legacy migration and backup recovery. Fully configurable base fields, additional field types, email delivery, retention and stronger spam controls remain pending.
 
 
-An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.
+An initial OpenStreetMap widget loads a validated provider embed after visitor action. Additional providers, independently managed markers and design controls remain pending.
 
 
 Blog, Recent Posts and Post Carousel can display a selected managed image field from published collection entries. Post Carousel uses the shared slider, category filtering and title sorting. Visual field selection, additional media and responsive item counts remain pending.

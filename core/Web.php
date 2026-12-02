@@ -88,7 +88,8 @@ function render(string $template, array $data): void
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
             in_array('./assets/widget-map.js', $layout['scripts'], true),
-            in_array('./assets/widget-external-video.js', $layout['scripts'], true));
+            in_array('./assets/widget-external-video.js', $layout['scripts'], true),
+            in_array('./assets/widget-google-map.js', $layout['scripts'], true));
     }
     if ($template === 'collection' && ($data['entry'] ?? null) !== null) {
         $data['media'] = $data['store']->locked(function () use ($data): array {
@@ -116,7 +117,8 @@ function render(string $template, array $data): void
         $layout = Layout::render($saved['layout'], $registry, $data['preview'] ?? false);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, false, false, in_array('./assets/widget-map.js', $layout['scripts'], true),
-            in_array('./assets/widget-external-video.js', $layout['scripts'], true));
+            in_array('./assets/widget-external-video.js', $layout['scripts'], true),
+            in_array('./assets/widget-google-map.js', $layout['scripts'], true));
     }
     $publicTheme = in_array($template, ['page', 'collection', 'search', 'contact-form'], true);
     extract($data, EXTR_SKIP);
@@ -149,12 +151,13 @@ function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array 
     return $registry;
 }
 
-function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false, bool $allowFrame = false, bool $allowMap = false, bool $allowVideo = false): void
+function securityPolicy(?string $styleNonce = null, bool $allowEmbedding = false, bool $allowFrame = false, bool $allowMap = false, bool $allowVideo = false, bool $allowGoogleMap = false): void
 {
     $style = $styleNonce === null ? "'self'" : "'self' 'nonce-" . $styleNonce . "'";
     $ancestors = $allowEmbedding ? "'self'" : "'none'";
     $frames = implode(' ', array_filter([$allowFrame ? "'self'" : '', $allowMap ? 'https://www.openstreetmap.org' : '',
-        $allowVideo ? 'https://www.youtube-nocookie.com https://player.vimeo.com' : ''])) ?: "'none'";
+        $allowVideo ? 'https://www.youtube-nocookie.com https://player.vimeo.com' : '',
+        $allowGoogleMap ? 'https://www.google.com' : ''])) ?: "'none'";
     header("Content-Security-Policy: default-src 'none'; style-src " . $style
         . "; script-src 'self'; connect-src 'self'; img-src 'self' https:; media-src 'self'; form-action 'self'; base-uri 'none'"
         . "; frame-src " . $frames . "; frame-ancestors " . $ancestors);

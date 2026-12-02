@@ -1500,6 +1500,32 @@ try {
   const mapMarkup = await mapResponse.text();
   assert.match(mapMarkup, /data-map-load hidden/);
   assert.doesNotMatch(mapMarkup, /<iframe/);
+  const googleMapUrl = 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d2471.1356128109287!2d0.46728361606282975!3d51.73055487967229!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x78ed18f8c3b1b0cd!2zNTHCsDQzJzUwLjgiTiAwwrAyOCcxMC4yIkU!5e0!3m2!1sen!2suk!4v1668157845687!5m2!1sen!2suk';
+  const googleLayout = JSON.stringify({ rows: [{ id: 'google-row', columns: [{ id: 'google-column', width: 100, blocks: [
+    { id: 'google-map', type: 'core/google-map', version: 1, attributes: { source: googleMapUrl, title: 'Campus <Google>' } },
+  ] }] }] });
+  const googleForm = { title: 'Google map', slug: 'google-map-page', version: '0', layout: googleLayout, action: 'publish' };
+  assert.equal((await request(admin, googleForm, true)).status, 403);
+  for (const bad of [googleMapUrl.replace('www.google.com', 'evil.example'), googleMapUrl.replace('https:', 'http:'),
+    googleMapUrl.replace('www.google.com', 'www.google.com.evil.example'), googleMapUrl + '&next=https://evil.example',
+    googleMapUrl.replace('/maps/embed?', '/maps/other?'), googleMapUrl + '%ZZ', googleMapUrl + '#fragment']) {
+    assert.equal((await request(admin, { ...googleForm, layout: googleLayout.replace(googleMapUrl, bad) })).status, 422);
+  }
+  const googlePage = await request(admin, googleForm);
+  assert.equal(googlePage.status, 303);
+  const googleResponse = await fetch(new URL('index.php?page=google-map-page', base));
+  assert.match(googleResponse.headers.get('content-security-policy'), /frame-src https:\/\/www\.google\.com/);
+  assert.doesNotMatch(googleResponse.headers.get('content-security-policy'), /openstreetmap/);
+  const googleMarkup = await googleResponse.text();
+  assert.match(googleMarkup, /data-title="Campus &lt;Google&gt;"/);
+  assert.match(googleMarkup, /widget-google-map\.js/);
+  assert.doesNotMatch(googleMarkup, /<iframe/);
+  const mixedMaps = JSON.parse(mapLayout);
+  mixedMaps.rows[0].columns[0].blocks.push(JSON.parse(googleLayout).rows[0].columns[0].blocks[0]);
+  assert.equal((await request(admin, { ...mapForm, slug: 'mixed-maps', layout: JSON.stringify(mixedMaps) })).status, 303);
+  const mixedPolicy = (await fetch(new URL('index.php?page=mixed-maps', base))).headers.get('content-security-policy');
+  assert.match(mixedPolicy, /https:\/\/www\.openstreetmap\.org/);
+  assert.match(mixedPolicy, /https:\/\/www\.google\.com/);
   const noMapResponse = await fetch(new URL('index.php?page=builder', base));
   assert.match(noMapResponse.headers.get('content-security-policy'), /frame-src 'none'/);
   const globalRoute = 'index.php?route=global-blocks';
@@ -2482,6 +2508,31 @@ try {
       const externalEditor = editorPage.getByRole('group', { name: 'Video Player', exact: true }).first();
       assert.equal(await externalEditor.getByLabel('Video provider').inputValue(), 'youtube');
       assert.equal(await externalEditor.getByLabel('YouTube or Vimeo video ID').inputValue(), 'M7lc1UVf-VE');
+      let googleRequests = 0;
+      let resolveGoogleIntercept;
+      const googleIntercepted = new Promise(resolve => { resolveGoogleIntercept = resolve; });
+      await editorPage.route('https://www.google.com/maps/embed**', route => { googleRequests++; resolveGoogleIntercept(); return route.abort(); });
+      await editorPage.goto(new URL('index.php?page=google-map-page', base).href);
+      assert.equal(googleRequests, 0);
+      assert.equal(await editorPage.locator('[data-google-map] iframe').count(), 0);
+      const googleRequested = editorPage.waitForRequest(request => request.url().startsWith('https://www.google.com/maps/embed?'));
+      await editorPage.getByRole('button', { name: 'Load map' }).click();
+      await googleRequested;
+      await googleIntercepted;
+      assert.equal(googleRequests, 1);
+      assert.equal(await editorPage.locator('[data-google-map] iframe').getAttribute('src'), googleMapUrl);
+      assert.equal(await editorPage.locator('[data-google-map] iframe').getAttribute('title'), 'Campus <Google>');
+      await editorPage.unroute('https://www.google.com/maps/embed**');
+      const googleFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await googleFallback.newPage();
+        await page.goto(new URL('index.php?page=google-map-page', base).href);
+        assert.equal(await page.getByRole('link', { name: 'Open map on Google Maps' }).getAttribute('href'), googleMapUrl);
+        assert.equal(await page.locator('iframe').count(), 0);
+      } finally { await googleFallback.close(); }
+      await editorPage.goto(new URL(googlePage.location, base).href);
+      const googleEditor = editorPage.getByRole('group', { name: 'Google Maps', exact: true });
+      assert.equal(await googleEditor.getByLabel('Google Maps embed URL (from the iframe src)').inputValue(), googleMapUrl);
       await editorPage.goto(new URL(mapPage.location, base).href);
       const mapEditor = editorPage.getByRole('group', { name: 'OpenStreetMap', exact: true });
       assert.equal(await mapEditor.getByLabel('OpenStreetMap embed URL').inputValue(), mapUrl);
@@ -3069,6 +3120,7 @@ try {
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
   assert.match((await request(categoryAdmin)).body, /Gamma revised/);
+  assert.match((await request('index.php?page=google-map-page')).body, /data-google-map/);
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);

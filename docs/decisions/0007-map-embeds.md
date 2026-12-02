@@ -8,3 +8,10 @@ Reference: https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML
 ## External video embeds
 
 The Video Player accepts validated YouTube and Vimeo IDs rather than arbitrary iframe URLs. Vimeo unlisted videos may include a validated privacy hash. The server constructs fixed provider URLs and adds only those frame origins to pages that render external videos. A visitor must select Load video before the sandboxed iframe is created; direct provider links remain available without JavaScript. Existing self-hosted video remains the default. Provider availability, playback behavior and unlisted-video access remain controlled by the provider and video owner.
+
+
+## Google Maps share embeds
+
+A separate Google Maps widget accepts only HTTPS share iframe URLs on the exact www.google.com/maps/embed path with one bounded pb parameter. It does not accept arbitrary iframe markup, API keys, redirect parameters or other hosts. A visitor must select Load map before the sandboxed frame is created; a direct link remains available without JavaScript. Only pages rendering this widget allow the Google frame origin. API-driven configuration and independent marker editing remain future work.
+
+Reference: https://support.google.com/maps/answer/7101463

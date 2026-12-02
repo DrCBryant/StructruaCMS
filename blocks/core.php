@@ -1020,6 +1020,18 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<a href="' . escape($settings['source']) . '" rel="noopener noreferrer">Open map on OpenStreetMap</a></div>';
     }, static fn (array $settings): array => ['./assets/widget-map.js']);
 
+    $registry->register('core/google-map', 'Google Maps', 'Content', 1, [
+        'source' => ['type' => 'google-map-embed', 'label' => 'Google Maps embed URL (from the iframe src)', 'default' => '', 'maxLength' => 2048],
+        'title' => ['type' => 'text', 'label' => 'Map title', 'default' => 'Location map', 'maxLength' => 200],
+    ], static function (array $settings): string {
+        if ($settings['source'] === '') return '';
+        $title = trim($settings['title']) ?: 'Location map';
+        return '<div class="widget-map" data-google-map data-source="' . escape($settings['source'])
+            . '" data-title="' . escape($title) . '"><p>Google Maps may receive your connection details.</p>'
+            . '<button type="button" data-map-load hidden>Load map</button> '
+            . '<a href="' . escape($settings['source']) . '" rel="noopener noreferrer">Open map on Google Maps</a></div>';
+    }, static fn (array $settings): array => $settings['source'] === '' ? [] : ['./assets/widget-google-map.js']);
+
     $registry->register('core/contact-form', 'Contact Form', 'Interactive', 1, [
         'heading' => ['type' => 'text', 'label' => 'Form heading', 'default' => 'Contact us', 'maxLength' => 200],
         'button' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Contact us', 'maxLength' => 100],

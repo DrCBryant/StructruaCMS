@@ -1,5 +1,7 @@
 # Status
 
+Google Maps supports share-generated map embed URLs through a separate widget. The browser loads the sandboxed frame only after visitor action, and a provider link remains available without JavaScript. API-based configuration, multiple independently managed markers and design controls remain pending.
+
 Deleting a collection category is also blocked when a core collection-query widget references it in page drafts, publications, revisions, nested layouts, reusable layouts, global blocks or presets. External links and plugin-specific filters are not tracked.
 
 Managed media responses stream from an opened file and support single byte ranges, including suffix requests, for browser seeking and downloads. Invalid or multi-range requests fall back to full responses; unsatisfiable ranges return 416. Conditional ranges without a matching validator receive the full file.
@@ -73,7 +75,7 @@ Collections migrate on their next administrative change into separate metadata a
 Contact Form provides a published-widget link to a CSRF-protected name, email and message form, with bounded private inbox storage and administrator deletion. Email delivery, custom fields, export, retention controls and broader spam protection remain pending.
 
 
-The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Google Maps integration, multiple markers and design controls remain pending.
+The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Additional providers, multiple independently managed markers and design controls remain pending.
 
 
 Blog displays published collection titles and excerpts. Blog, Collection List and Post Carousel support collection-local category filtering, title sorting and limits through a shared query. Post Carousel has manual navigation. Recent Posts uses recorded first-publication dates and supports optional date display; older entries without a recorded date sort after dated entries. Pagination, additional media and responsive item counts remain pending.
