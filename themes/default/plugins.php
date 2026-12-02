@@ -12,7 +12,11 @@
 <?php foreach ($active as $id): if (isset($plugins[$id])) continue; ?><section><h2><?= escape($id) ?></h2><p>Unavailable</p>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="deactivate">Deactivate <?= escape($id) ?></button></form></section><?php endforeach; ?>
 <?php foreach ($plugins as $id => $plugin): $enabled = in_array($id, $active, true); ?><section><h2><?= escape($plugin['name']) ?></h2>
-<p>Version <?= escape($plugin['version']) ?> - <?= $enabled ? 'Active' : 'Inactive' ?><?= $plugin['compatible'] ? '' : ' - Incompatible PHP version' ?></p>
+<p>Version <?= escape($plugin['version']) ?> - <?= $enabled ? (isset($issues[$id]) ? 'Unavailable' : 'Active') : 'Inactive' ?><?= $plugin['compatible'] ? '' : ' - Incompatible PHP version' ?></p>
+<?php if (isset($issues[$id]) && $plugin['compatible']): ?><p><?= escape($issues[$id]) ?></p><?php endif; ?>
+<?php if ($plugin['requires'] !== []): ?><ul aria-label="Plugin dependencies">
+<?php foreach ($plugin['requires'] as $dependency => $minimum): ?><li><?= escape($dependency) ?> <?= escape($minimum) ?> or newer</li><?php endforeach; ?>
+</ul><?php endif; ?>
 <?php if (!$plugin['compatible']): ?><p>Incompatible with this PHP version.</p><?php endif; ?>
 <?php if ($enabled || $plugin['compatible']): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="<?= $enabled ? 'deactivate' : 'activate' ?>"><?= $enabled ? 'Deactivate ' : 'Activate ' ?><?= escape($plugin['name']) ?></button></form><?php endif; ?>
 <?php if (!$enabled && Plugins::isManaged($plugin)): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="remove">Remove <?= escape($plugin['name']) ?></button></form><?php endif; ?>

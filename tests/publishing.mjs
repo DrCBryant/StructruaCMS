@@ -2084,16 +2084,16 @@ try {
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
   if (execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("zip");']).toString() === '1') {
     const archivePath = join(storage, 'plugin-fixture.zip');
-    const makePlugin = async (minPhp, id = 'packaged-notice') => {
+    const makePlugin = async (minPhp, id = 'packaged-notice', minNotice = '1.0.0') => {
       await rm(archivePath, { force: true });
       execFileSync(php, [...phpArgs, '-r', `
         $zip = new ZipArchive();
         if ($zip->open($argv[1], ZipArchive::CREATE) !== true) exit(1);
-        $zip->addFromString('plugin.json', json_encode(['id' => $argv[2], 'name' => 'Packaged Notice', 'version' => '1.0.0', 'minPhp' => $argv[3]]));
+        $zip->addFromString('plugin.json', json_encode(['id' => $argv[2], 'name' => 'Packaged Notice', 'version' => '1.0.0', 'minPhp' => $argv[3], 'requires' => $argv[2] === 'notice' ? [] : ['notice' => $argv[4]]]));
         $zip->addFromString('plugin.php', '<?php return require __DIR__ . "/parts/notice.php";');
         $zip->addFromString('parts/notice.php', str_replace("notice/notice", "packaged-notice/notice", file_get_contents("plugins/notice/plugin.php")));
         if (!$zip->close()) exit(1);
-      `, archivePath, id, minPhp]);
+      `, archivePath, id, minPhp, minNotice]);
       return readFile(archivePath);
     };
     const version = await pluginVersion();
@@ -2116,8 +2116,19 @@ try {
     assert.equal((await request('plugin-packages/packaged-notice/plugin.php')).status, 404);
     const changePlugin = async (action, plugin = 'packaged-notice') => request(pluginsRoute, { action, version: await pluginVersion(), plugin });
     assert.match((await request(pluginsRoute)).body, /Activate Packaged Notice/);
+    assert.match((await request(pluginsRoute)).body, /notice 1\.0\.0 or newer/);
+    assert.equal((await changePlugin('deactivate', 'notice')).status, 303);
+    const missingDependency = await changePlugin('activate');
+    assert.equal(missingDependency.status, 422);
+    assert.match(missingDependency.body, /Requires active plugin notice version 1\.0\.0 or newer/);
+    assert.equal((await changePlugin('activate', 'notice')).status, 303);
+
     assert.equal((await changePlugin('activate')).status, 303);
     assert.equal((await changePlugin('remove')).status, 422);
+    const blockedDeactivation = await changePlugin('deactivate', 'notice');
+    assert.equal(blockedDeactivation.status, 422);
+    assert.match(blockedDeactivation.body, /Deactivate dependent plugin Packaged Notice first/);
+
     const packagedPage = await request(admin, { action: 'publish', version: '0', title: 'Packaged widget', slug: 'packaged-widget',
       layout: pluginLayout.replace('notice/notice', 'packaged-notice/notice') });
     assert.equal(packagedPage.status, 303);
@@ -2130,6 +2141,19 @@ try {
     assert.doesNotMatch((await request('index.php?page=packaged-widget')).body, /Open today/);
     assert.match((await request(packagedPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: packaged-notice\/notice/);
     assert.equal((await request(packagedPage.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+    const tooNewDependency = await makePlugin('8.2.0', 'new-notice', '99.0.0');
+    const unmetForm = new FormData();
+    unmetForm.set('csrf', csrf);
+    unmetForm.set('action', 'install');
+    unmetForm.set('version', await pluginVersion());
+    unmetForm.set('package', new Blob([tooNewDependency], { type: 'application/zip' }), 'plugin.zip');
+    const installedUnmet = await fetch(new URL(pluginsRoute, base), { method: 'POST', headers: { cookie }, body: unmetForm, redirect: 'manual' });
+    assert.equal(installedUnmet.status, 303);
+    const unmetVersion = await changePlugin('activate', 'new-notice');
+    assert.equal(unmetVersion.status, 422);
+    assert.match(unmetVersion.body, /version 99\.0\.0 or newer/);
+    assert.equal((await changePlugin('remove', 'new-notice')).status, 303);
+
     await rm(archivePath);
   } else {
     assert.match((await request(pluginsRoute)).body, /Enable the PHP ZIP extension/);

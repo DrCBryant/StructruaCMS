@@ -32,8 +32,16 @@ if ($post) {
                 if (!isset($installed[$id]) || !$installed[$id]['compatible']) throw new DomainException('The plugin is unavailable or incompatible.');
                 if (in_array($id, $active, true)) throw new DomainException('The plugin is already active.');
                 $active[] = $id;
+                [, $issues] = Plugins::resolve($installed, $active);
+                if (isset($issues[$id])) throw new DomainException($issues[$id]);
             } else {
                 if (!in_array($id, $active, true)) throw new DomainException('The plugin is not active.');
+                [$running] = Plugins::resolve($installed, $active);
+                foreach ($running as $dependent) {
+                    if (isset($dependent['requires'][$id])) {
+                        throw new DomainException('Deactivate dependent plugin ' . $dependent['name'] . ' first.');
+                    }
+                }
                 $active = array_values(array_diff($active, [$id]));
             }
             Plugins::validate($active, $site['pluginVersion'] ?? 0);
@@ -58,4 +66,5 @@ $site = $store->locked(fn () => $store->read('site'));
 $plugins = Plugins::discover();
 $active = $site['activePlugins'] ?? [];
 Plugins::validate($active, $site['pluginVersion'] ?? 0);
-render('plugins', compact('site', 'plugins', 'active', 'problem'));
+[, $issues] = Plugins::resolve($plugins, $active);
+render('plugins', compact('site', 'plugins', 'active', 'issues', 'problem'));

@@ -1,5 +1,7 @@
 # Status
 
+Plugin manifests can declare minimum versions of required plugins. Activation verifies the dependency graph, dependencies register first, and the dashboard protects required active plugins from deactivation.
+
 Administrators can install compatible trusted plugin ZIPs, activate or deactivate the installed plugin, and remove inactive dashboard packages. Plugin widgets retain their stored layout data across deactivation and removal.
 
 Pages can select a template declared by the active theme. Draft and live preview use the selection, and publication keeps it with the page snapshot. Changing or removing a theme falls back to the active theme’s regular page template.

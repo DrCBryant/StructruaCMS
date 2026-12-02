@@ -4,7 +4,7 @@ Plugins are trusted PHP application code. Operator-deployed plugins live under `
 
 The authenticated Plugins dashboard activates and deactivates discovered compatible plugins. Activation checks registration before saving; deactivation stops registering its widgets without deleting their saved layout data. Unknown widgets remain in stored layouts and are identified in draft preview. Search and public rendering use active registrations. A backup stores active plugin IDs but does not include plugin code; missing or incompatible plugins are skipped until installed or deactivated.
 
-Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates, dependency resolution, and extension points beyond widget registration and the hooks below remain pending.
+Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates and extension points beyond widget registration and the hooks below remain pending.
 
 ## Actions and filters
 
@@ -22,3 +22,7 @@ Callbacks execute synchronously. Exceptions stop dispatch and propagate to the c
 With PHP ZIP enabled, sign in as an administrator and upload the package from Plugins. Place `plugin.json` and `plugin.php` at the ZIP root. Entry names and limits follow the theme ZIP format. A package ID cannot replace an installed ID, and its minimum PHP version must be compatible. Installation and activation are separate actions.
 
 Deactivate a dashboard-installed plugin before removing its package. Removing a package preserves page content. Reinstalling and activating compatible code for the same widget types restores their rendering.
+
+## Dependencies
+
+Declare minimum plugin versions in an optional `requires` object. For example, `"requires": {"notice": "1.0.0"}` requires Notice 1.0.0 or newer. Install packages in any order, then activate prerequisites before dependents. Prerequisites register before dependent plugins. Cyclic chains and unmet requirements prevent activation. If a restored configuration refers to a missing or incompatible prerequisite, affected plugins appear unavailable and their registrations are skipped until the dependency chain is restored.

@@ -71,11 +71,50 @@ final class Plugins
             || !is_string($data['name'] ?? null) || trim($data['name']) === '' || strlen($data['name']) > 100
             || preg_match('//u', $data['name']) !== 1) return null;
         foreach (['version', 'minPhp'] as $key) {
-            if (!is_string($data[$key] ?? null) || strlen($data[$key]) > 32
-                || !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $data[$key])) return null;
+            if (!self::validVersion($data[$key] ?? null)) return null;
+        }
+        $requires = $data['requires'] ?? [];
+        if (!is_array($requires) || count($requires) > 32) return null;
+        foreach ($requires as $id => $minimum) {
+            if (!self::validId($id) || $id === $data['id'] || !self::validVersion($minimum)) return null;
         }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>=')];
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires];
+    }
+
+    private static function validVersion(mixed $version): bool
+    {
+        return is_string($version) && strlen($version) <= 32 && preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $version) === 1;
+    }
+
+    public static function resolve(array $installed, array $active): array
+    {
+        $enabled = array_fill_keys($active, true);
+        $ordered = $errors = $visiting = [];
+        $visit = static function (string $id) use (&$visit, &$ordered, &$errors, &$visiting, $installed, $enabled): ?string {
+            if (isset($ordered[$id])) return null;
+            if (isset($errors[$id])) return $errors[$id];
+            if (isset($visiting[$id])) return 'Plugin dependencies contain a cycle.';
+            $plugin = $installed[$id] ?? null;
+            if ($plugin === null || !$plugin['compatible']) return $errors[$id] = 'The plugin is unavailable or incompatible.';
+            $visiting[$id] = true;
+            try {
+                foreach ($plugin['requires'] as $dependency => $minimum) {
+                    $required = $installed[$dependency] ?? null;
+                    if (!isset($enabled[$dependency]) || $required === null || version_compare($required['version'], $minimum, '<')) {
+                        return $errors[$id] = "Requires active plugin $dependency version $minimum or newer.";
+                    }
+                    $issue = $visit($dependency);
+                    if ($issue !== null) return $errors[$id] = $issue;
+                }
+                $ordered[$id] = $plugin;
+                return null;
+            } finally {
+                unset($visiting[$id]);
+            }
+        };
+        foreach ($active as $id) $visit($id);
+        return [$ordered, $errors];
     }
 
     public static function isManaged(array $plugin): bool
@@ -107,10 +146,9 @@ final class Plugins
     {
         $active = $site['activePlugins'] ?? [];
         self::validate($active, $site['pluginVersion'] ?? 0);
-        $installed = self::discover();
-        foreach ($active as $id) {
-            if (!isset($installed[$id]) || !$installed[$id]['compatible']) continue;
-            $path = $installed[$id]['directory'] . '/plugin.php';
+        [$ordered] = self::resolve(self::discover(), $active);
+        foreach ($ordered as $plugin) {
+            $path = $plugin['directory'] . '/plugin.php';
             if (is_link($path) || !is_file($path)) continue;
             $register = require $path;
             if (!$register instanceof Closure) throw new RuntimeException('Plugin entry must return a registration closure.');
