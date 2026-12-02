@@ -18,3 +18,8 @@ The Editor widget offers an opt-in Tiptap view of the existing structured blocks
 ## Inline images
 
 Structured text segments may contain an image source and alternative text instead of text. Images can use the existing site-root, managed-image or HTTPS source policy and optional safe links. Text and image content cannot coexist in one segment. Tiptap represents these as inline image nodes and rejects invalid URLs, incompatible marks and unsupported image attributes. Managed image types are checked on save and backup restore, while reference tracking protects their blobs. Existing segments require no migration. Tables, additional media types and richer image controls remain future work.
+
+
+## Structured tables
+
+A table is a structured content block containing up to 20 rectangular rows of up to 10 cells. Each cell stores up to 20 existing text or inline-image segments and a header flag. The server validates dimensions, segment constraints and managed-image references; rendering escapes content and emits table and header elements. Tiptap supports insertion and row/column changes while rejecting merged cells, nested blocks and unsupported cell attributes rather than discarding them. The new rows field is conditional on the table block type: inactive raw values remain untouched for compatibility and are not silently converted by the visual editor. Existing content needs no migration. Merged cells and richer table semantics remain future work.

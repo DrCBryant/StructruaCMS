@@ -2000,6 +2000,29 @@ try {
   const inlineMarkup = (await request('index.php?page=inline-image-page')).body;
   assert.match(inlineMarkup, new RegExp('<a href="/gallery"><img src="\\?media=' + inlineImageId + '" alt="Picture &lt;alt&gt;"'));
   assert.equal((await request(mediaRoute, { action: 'delete', id: inlineImageId, confirm: 'yes' })).status, 422);
+  const tableLayout = structuredClone(richLayout);
+  tableLayout.rows[0].columns[0].blocks[0].attributes.blocks = [{ type: 'table', rows: [
+    { cells: [{ header: 'yes', segments: [{ text: 'Name', format: 'bold' }] }, { header: 'yes', segments: [{ text: 'Photo' }] }] },
+    { cells: [{ segments: [{ text: 'Ada', link: '/ada' }] }, { segments: [{ image: '?media=' + inlineImageId, alt: 'Portrait' }] }] },
+  ] }];
+  const tableForm = { ...richForm, title: 'Table editor page', slug: 'table-editor-page', layout: JSON.stringify(tableLayout) };
+  assert.equal((await request(admin, tableForm, true)).status, 403);
+  const invalidTable = structuredClone(tableLayout);
+  invalidTable.rows[0].columns[0].blocks[0].attributes.blocks[0].rows[1].cells.pop();
+  assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidTable) })).status, 422);
+  const invalidTableImage = structuredClone(tableLayout);
+  invalidTableImage.rows[0].columns[0].blocks[0].attributes.blocks[0].rows[1].cells[1].segments[0].image = '?media=' + pdfId;
+  assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidTableImage) })).status, 422);
+  const tablePage = await request(admin, tableForm);
+  assert.equal(tablePage.status, 303);
+  const tablePublic = (await request('index.php?page=table-editor-page')).body;
+  assert.match(tablePublic, /<table><tbody><tr><th scope="col"><strong>Name<\/strong><\/th><th scope="col">Photo<\/th><\/tr>/);
+  assert.match(tablePublic, /<td><a href="\/ada">Ada<\/a><\/td><td><img[^>]+alt="Portrait"/);
+  const legacyExtraLayout = structuredClone(richLayout);
+  legacyExtraLayout.rows[0].columns[0].blocks[0].attributes.blocks[0].rows = 'legacy opaque data';
+  const legacyExtraPage = await request(admin, { ...richForm, title: 'Legacy editor data', slug: 'legacy-editor-data', layout: JSON.stringify(legacyExtraLayout), action: 'save' });
+  assert.equal(legacyExtraPage.status, 303);
+  assert.match((await request(legacyExtraPage.location)).body, /legacy opaque data/);
   const inlineCarousel = { rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [{
     id: 'carousel', type: 'core/anything-carousel', version: 1, attributes: { slides: [{ blocks: [
       { type: 'paragraph', segments: [{ image: '?media=' + inlineImageId, alt: 'Carousel image' }] },
@@ -2486,6 +2509,35 @@ try {
       await editorPage.goto(new URL(visualPage.location, base).href);
       await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
       assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('img[src]').getAttribute('alt'), 'Visual <image>');
+      await editorPage.goto(new URL(tablePage.location, base).href);
+      const tableWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      await tableWidget.getByRole('button', { name: 'Edit visually' }).click();
+      const visualTable = tableWidget.getByRole('textbox', { name: 'Visual text editor' });
+      await visualTable.locator('table').waitFor();
+      assert.equal(await visualTable.locator('tr').count(), 2);
+      assert.equal(await visualTable.locator('th').count(), 2);
+      assert.equal(await visualTable.locator('img[src]').getAttribute('alt'), 'Portrait');
+      await visualTable.locator('td').first().click();
+      await tableWidget.getByRole('button', { name: 'Add table row' }).click();
+      assert.equal(await visualTable.locator('tr').count(), 3);
+      await tableWidget.getByRole('button', { name: 'Add table column' }).click();
+      assert.equal(await visualTable.locator('tr').first().locator('th,td').count(), 3);
+      await tableWidget.getByRole('button', { name: 'Use structured controls' }).click();
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      const tablePreview = tablePage.location.replace('route=admin', 'route=preview');
+      assert.equal(((await request(tablePreview)).body.match(/<tr>/g) || []).length, 3);
+      assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 2);
+      await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
+      assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 3);
+      await editorPage.goto(new URL(tablePage.location, base).href);
+      await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
+      await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('table').waitFor();
+      assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('tr').count(), 3);
+      await editorPage.goto(new URL(legacyExtraPage.location, base).href);
+      const legacyEditor = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      await legacyEditor.getByRole('button', { name: 'Edit visually' }).click();
+      assert.equal(await legacyEditor.getByText('This content cannot yet be edited visually. Use the structured controls.').isVisible(), true);
+      assert.match(await editorPage.locator('input[name="layout"]').inputValue(), /legacy opaque data/);
       await editorPage.goto(new URL(articlesAdmin, base).href);
       await editorPage.getByLabel('Category name').fill('Arts');
       await editorPage.getByLabel('Category slug').fill('arts');
@@ -3306,6 +3358,7 @@ try {
   assert.match((await request('index.php?page=blog-page')).body, /widget-recent-posts[\s\S]*A second story[\s\S]*Community story/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
   assert.match((await request('index.php?page=inline-image-page')).body, new RegExp('src="\\?media=' + inlineImageId + '"'));
+  assert.match((await request('index.php?page=table-editor-page')).body, /alt="Portrait"/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: inlineImageId, confirm: 'yes' })).status, 422);
   const restoredVideo = await fetch(new URL('index.php?media=' + videoId, base));
   assert.equal(restoredVideo.headers.get('content-type'), 'video/webm');

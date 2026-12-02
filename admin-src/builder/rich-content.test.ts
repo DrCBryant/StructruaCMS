@@ -22,6 +22,19 @@ describe('structured rich content', () => {
     expect(fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: 'http://example.test/a.png', alt: '' } }] }] })).toBeNull();
     expect(fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: '/image.png', alt: 'x'.repeat(501) } }] }] })).toBeNull();
   });
+  it('round trips tables with headers, formatted text and images', () => {
+    const table = { type: 'table', segments: [], rows: [
+      { cells: [{ header: 'yes', segments: [{ text: 'Name', format: 'bold', link: '' }] }, { header: 'yes', segments: [{ text: 'Photo', format: 'normal', link: '' }] }] },
+      { cells: [{ header: 'no', segments: [{ text: 'Ada', format: 'italic', link: '/ada' }] }, { header: 'no', segments: [{ text: '', format: 'normal', link: '', image: '?media=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', alt: 'Portrait' }] }] },
+    ] };
+    expect(fromTiptap(toTiptap([table]))).toEqual([table]);
+    const merged = toTiptap([table]);
+    merged.content![0].content![0].content![0].attrs = { colspan: 2 };
+    expect(fromTiptap(merged)).toBeNull();
+    const uneven = toTiptap([table]);
+    uneven.content![0].content![1].content!.pop();
+    expect(fromTiptap(uneven)).toBeNull();
+  });
   it('rejects unsupported nesting and oversized content', () => {
     expect(fromTiptap({ type: 'doc', content: [{ type: 'table' }] })).toBeNull();
     const split = fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a'.repeat(4001) }] }] });

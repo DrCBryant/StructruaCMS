@@ -1,7 +1,8 @@
 import type { JSONContent } from '@tiptap/core';
 
 export type Segment = { text: string; format?: string; link?: string; image?: string; alt?: string };
-export type TextBlock = { type?: string; segments?: Segment[] };
+export type TableCell = { header?: string; segments?: Segment[] };
+export type TextBlock = { type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
 
 const byteLength = (value: string): number => new TextEncoder().encode(value).length;
 
@@ -21,81 +22,96 @@ export function validImageSource(value: string): boolean {
   try { return new URL(value).protocol === 'https:'; } catch { return false; }
 }
 
+function toInline(segments: Segment[]): JSONContent[] {
+  const inline: JSONContent[] = [];
+  for (const segment of segments) {
+    if (segment.image) {
+      const image: JSONContent = { type: 'image', attrs: { src: segment.image, alt: segment.alt ?? '' } };
+      if (segment.link) image.marks = [{ type: 'link', attrs: { href: segment.link } }];
+      inline.push(image);
+      continue;
+    }
+    if (!segment.text) continue;
+    const marks: NonNullable<JSONContent['marks']> = [];
+    if (segment.format === 'bold' || segment.format === 'bold-italic') marks.push({ type: 'bold' });
+    if (segment.format === 'italic' || segment.format === 'bold-italic') marks.push({ type: 'italic' });
+    if (segment.link) marks.push({ type: 'link', attrs: { href: segment.link } });
+    inline.push({ type: 'text', text: segment.text, ...(marks.length ? { marks } : {}) });
+  }
+  return inline;
+}
+
+function paragraph(segments: Segment[]): JSONContent {
+  const content = toInline(segments);
+  return { type: 'paragraph', ...(content.length ? { content } : {}) };
+}
+
 export function toTiptap(blocks: TextBlock[]): JSONContent {
   const content: JSONContent[] = [];
   for (const block of blocks) {
     const type = block.type ?? 'paragraph';
-    const inline: JSONContent[] = [];
-    for (const segment of block.segments ?? []) {
-      if (segment.image) {
-        const image: JSONContent = { type: 'image', attrs: { src: segment.image, alt: segment.alt ?? '' } };
-        if (segment.link) image.marks = [{ type: 'link', attrs: { href: segment.link } }];
-        inline.push(image);
-        continue;
-      }
-      if (!segment.text) continue;
-      const marks: NonNullable<JSONContent['marks']> = [];
-      if (segment.format === 'bold' || segment.format === 'bold-italic') marks.push({ type: 'bold' });
-      if (segment.format === 'italic' || segment.format === 'bold-italic') marks.push({ type: 'italic' });
-      if (segment.link) marks.push({ type: 'link', attrs: { href: segment.link } });
-      inline.push({ type: 'text', text: segment.text, ...(marks.length ? { marks } : {}) });
-    }
-    const paragraph: JSONContent = { type: 'paragraph', ...(inline.length ? { content: inline } : {}) };
-    if (type === 'bullet' || type === 'numbered') {
+    const para = paragraph(block.segments ?? []);
+    if (type === 'table') {
+      content.push({ type: 'table', content: (block.rows ?? []).map(row => ({ type: 'tableRow',
+        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', content: [paragraph(cell.segments ?? [])] })) })) });
+    } else if (type === 'bullet' || type === 'numbered') {
       const listType = type === 'bullet' ? 'bulletList' : 'orderedList';
       let list = content.at(-1);
       if (list?.type !== listType) { list = { type: listType, content: [] }; content.push(list); }
-      list.content!.push({ type: 'listItem', content: [paragraph] });
+      list.content!.push({ type: 'listItem', content: [para] });
     } else if (type === 'quote') {
-      content.push({ type: 'blockquote', content: [paragraph] });
+      content.push({ type: 'blockquote', content: [para] });
     } else if (/^heading[2-6]$/.test(type)) {
-      content.push({ type: 'heading', attrs: { level: Number(type.at(-1)) }, ...(inline.length ? { content: inline } : {}) });
-    } else {
-      content.push(paragraph);
-    }
+      content.push({ type: 'heading', attrs: { level: Number(type.at(-1)) }, ...(para.content ? { content: para.content } : {}) });
+    } else content.push(para);
   }
   return { type: 'doc', content: content.length ? content : [{ type: 'paragraph' }] };
+}
+
+function readSegments(node: JSONContent): Segment[] | null {
+  const segments: Segment[] = [];
+  for (const item of node.content ?? []) {
+    if (item.type === 'image') {
+      const source = item.attrs?.src;
+      const alt = item.attrs?.alt ?? '';
+      if (typeof source !== 'string' || !validImageSource(source) || typeof alt !== 'string' || byteLength(alt) > 500
+        || item.attrs?.title != null || item.attrs?.width != null || item.attrs?.height != null) return null;
+      let link = '';
+      for (const mark of item.marks ?? []) {
+        if (mark.type !== 'link' || link || typeof mark.attrs?.href !== 'string' || !validLink(mark.attrs.href)) return null;
+        link = mark.attrs.href;
+      }
+      segments.push({ text: '', format: 'normal', link, image: source, alt });
+      continue;
+    }
+    if (item.type !== 'text' || typeof item.text !== 'string') return null;
+    let bold = false, italic = false, link = '';
+    for (const mark of item.marks ?? []) {
+      if (mark.type === 'bold' && !bold) bold = true;
+      else if (mark.type === 'italic' && !italic) italic = true;
+      else if (mark.type === 'link' && !link && typeof mark.attrs?.href === 'string' && validLink(mark.attrs.href)) link = mark.attrs.href;
+      else return null;
+    }
+    const format = bold ? (italic ? 'bold-italic' : 'bold') : (italic ? 'italic' : 'normal');
+    let chunk = '', size = 0;
+    for (const character of item.text) {
+      const point = character.codePointAt(0)!;
+      if (point >= 0xd800 && point <= 0xdfff) return null;
+      const length = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
+      if (size + length > 4000) { segments.push({ text: chunk, format, link }); chunk = ''; size = 0; }
+      chunk += character;
+      size += length;
+    }
+    if (chunk) segments.push({ text: chunk, format, link });
+  }
+  return segments.length <= 20 ? segments : null;
 }
 
 export function fromTiptap(doc: JSONContent): TextBlock[] | null {
   const output: TextBlock[] = [];
   const add = (type: string, node: JSONContent): boolean => {
-    const segments: Segment[] = [];
-    for (const item of node.content ?? []) {
-      if (item.type === 'image') {
-        const source = item.attrs?.src;
-        const alt = item.attrs?.alt ?? '';
-        if (typeof source !== 'string' || !validImageSource(source) || typeof alt !== 'string' || byteLength(alt) > 500
-          || item.attrs?.title != null || item.attrs?.width != null || item.attrs?.height != null) return false;
-        let link = '';
-        for (const mark of item.marks ?? []) {
-          if (mark.type !== 'link' || link || typeof mark.attrs?.href !== 'string' || !validLink(mark.attrs.href)) return false;
-          link = mark.attrs.href;
-        }
-        segments.push({ text: '', format: 'normal', link, image: source, alt });
-        continue;
-      }
-      if (item.type !== 'text' || typeof item.text !== 'string') return false;
-      let bold = false, italic = false, link = '';
-      for (const mark of item.marks ?? []) {
-        if (mark.type === 'bold' && !bold) bold = true;
-        else if (mark.type === 'italic' && !italic) italic = true;
-        else if (mark.type === 'link' && !link && typeof mark.attrs?.href === 'string' && validLink(mark.attrs.href)) link = mark.attrs.href;
-        else return false;
-      }
-      const format = bold ? (italic ? 'bold-italic' : 'bold') : (italic ? 'italic' : 'normal');
-      let chunk = '', size = 0;
-      for (const character of item.text) {
-        const point = character.codePointAt(0)!;
-        if (point >= 0xd800 && point <= 0xdfff) return false;
-        const length = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
-        if (size + length > 4000) { segments.push({ text: chunk, format, link }); chunk = ''; size = 0; }
-        chunk += character;
-        size += length;
-      }
-      if (chunk) segments.push({ text: chunk, format, link });
-    }
-    if (segments.length > 20 || output.length >= 40) return false;
+    const segments = readSegments(node);
+    if (segments === null || output.length >= 40) return false;
     output.push({ type, segments });
     return true;
   };
@@ -112,6 +128,25 @@ export function fromTiptap(doc: JSONContent): TextBlock[] | null {
         if (item.type !== 'listItem' || item.content?.length !== 1 || item.content[0].type !== 'paragraph'
           || !add(node.type === 'bulletList' ? 'bullet' : 'numbered', item.content[0])) return null;
       }
+    } else if (node.type === 'table') {
+      if (output.length >= 40 || !node.content?.length || node.content.length > 20) return null;
+      const rows: { cells: TableCell[] }[] = [];
+      let width = 0;
+      for (const row of node.content) {
+        if (row.type !== 'tableRow' || !row.content?.length || row.content.length > 10 || (width && row.content.length !== width)) return null;
+        width = row.content.length;
+        const cells: TableCell[] = [];
+        for (const cell of row.content) {
+          if (!['tableCell', 'tableHeader'].includes(cell.type ?? '') || (cell.attrs?.colspan ?? 1) !== 1
+            || (cell.attrs?.rowspan ?? 1) !== 1 || cell.attrs?.colwidth != null
+            || cell.content?.length !== 1 || cell.content[0].type !== 'paragraph') return null;
+          const segments = readSegments(cell.content[0]);
+          if (segments === null) return null;
+          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments });
+        }
+        rows.push({ cells });
+      }
+      output.push({ type: 'table', segments: [], rows });
     } else return null;
   }
   return output;

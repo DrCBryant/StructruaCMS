@@ -235,48 +235,90 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
-    $validateRichContent = static function (array $settings): void {
+    $richSegments = [
+        'text' => ['type' => 'textarea', 'label' => 'Segment text', 'default' => '', 'maxLength' => 4000],
+        'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
+            'options' => ['normal', 'bold', 'italic', 'bold-italic']],
+        'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+        'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
+        'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
+    ];
+    $validateRichSegments = static function (array $segments): void {
+        foreach ($segments as $segment) {
+            if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal')) {
+                throw new DomainException('An image segment cannot also contain text or emphasis.');
+            }
+            if ($segment['image'] === '' && $segment['alt'] !== '') throw new DomainException('Alternative text needs an image.');
+        }
+    };
+    $validateRichContent = static function (array $settings) use ($validateRichSegments): void {
         foreach ($settings['blocks'] as $block) {
-            foreach ($block['segments'] as $segment) {
-                if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal')) {
-                    throw new DomainException('An image segment cannot also contain text or emphasis.');
-                }
-                if ($segment['image'] === '' && $segment['alt'] !== '') throw new DomainException('Alternative text needs an image.');
+            $validateRichSegments($block['segments']);
+            if ($block['type'] !== 'table') {
+                if ($block['rows'] !== []) throw new DomainException('Only table blocks can contain table rows.');
+                continue;
+            }
+            if ($block['segments'] !== [] || $block['rows'] === []) throw new DomainException('A table needs rows and cannot contain separate text segments.');
+            $width = null;
+            foreach ($block['rows'] as $row) {
+                $count = count($row['cells']);
+                if ($count === 0 || ($width !== null && $count !== $width)) throw new DomainException('Table rows need the same number of cells.');
+                $width = $count;
+                foreach ($row['cells'] as $cell) $validateRichSegments($cell['segments']);
             }
         }
+    };
+    $renderRichSegments = static function (array $segments): string {
+        $content = '';
+        foreach ($segments as $segment) {
+            if ($segment['image'] !== '') {
+                $text = '<img src="' . escape($segment['image']) . '" alt="' . escape($segment['alt'])
+                    . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+            } else {
+                if ($segment['text'] === '') continue;
+                $text = escape($segment['text']);
+                if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
+                if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+            }
+            if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
+            $content .= $text;
+        }
+        return $content;
     };
 
     $registry->register('core/editor', 'Editor', 'Content', 1, [
         'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
             'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
-                'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered']],
-            'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => [
-                'text' => ['type' => 'textarea', 'label' => 'Segment text', 'default' => '', 'maxLength' => 4000],
-                'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
-                    'options' => ['normal', 'bold', 'italic', 'bold-italic']],
-                'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
-                'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
-                'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
+                'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered', 'table']],
+            'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
+            'rows' => ['type' => 'repeater', 'label' => 'Table rows', 'default' => [], 'maxItems' => 20, 'when' => ['field' => 'type', 'equals' => 'table'], 'fields' => [
+                'cells' => ['type' => 'repeater', 'label' => 'Table cells', 'default' => [], 'maxItems' => 10, 'fields' => [
+                    'header' => ['type' => 'select', 'label' => 'Header cell', 'default' => 'no', 'options' => ['no', 'yes']],
+                    'segments' => ['type' => 'repeater', 'label' => 'Cell segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
+                ]],
             ]],
         ]],
-    ], static function (array $settings): string {
+    ], static function (array $settings) use ($renderRichSegments): string {
         $output = '';
         $list = '';
         foreach ($settings['blocks'] as $block) {
-            $content = '';
-            foreach ($block['segments'] as $segment) {
-                if ($segment['image'] !== '') {
-                    $text = '<img src="' . escape($segment['image']) . '" alt="' . escape($segment['alt'])
-                        . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
-                } else {
-                    if ($segment['text'] === '') continue;
-                    $text = escape($segment['text']);
-                    if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
-                    if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+            if ($block['type'] === 'table') {
+                if ($list !== '') { $output .= '</' . $list . '>'; $list = ''; }
+                $output .= '<table><tbody>';
+                foreach ($block['rows'] as $rowIndex => $row) {
+                    $output .= '<tr>';
+                    foreach ($row['cells'] as $columnIndex => $cell) {
+                        $header = $cell['header'] === 'yes';
+                        $tag = $header ? 'th' : 'td';
+                        $scope = !$header ? '' : ($rowIndex === 0 ? ' scope="col"' : ($columnIndex === 0 ? ' scope="row"' : ''));
+                        $output .= '<' . $tag . $scope . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
+                    }
+                    $output .= '</tr>';
                 }
-                if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
-                $content .= $text;
+                $output .= '</tbody></table>';
+                continue;
             }
+            $content = $renderRichSegments($block['segments']);
             if ($content === '') continue;
             $nextList = match ($block['type']) { 'bullet' => 'ul', 'numbered' => 'ol', default => '' };
             if ($list !== $nextList) {

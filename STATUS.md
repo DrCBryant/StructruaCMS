@@ -1,8 +1,10 @@
 # Status
 
-The structured Editor and Tiptap view support inline images with alternative text, optional links, managed-image selection and HTTPS or site-root sources. Managed inline images are type-checked, protected from deletion and validated in backups. Tables, other inline media and richer editing remain pending.
+The structured Editor and Tiptap view support bounded rectangular tables with header cells, inline formatting and images. Editors can insert tables and add or delete rows and columns; merged cells and richer table features remain pending. Existing text layouts require no migration.
 
-The Editor widget has an opt-in Tiptap visual editor for paragraphs, headings, single-level lists, quotes, bold, italic and links. It converts to the existing structured format and retains the structured controls. Tables, other inline media, nested rich content and the broader Vue builder migration remain pending.
+The structured Editor and Tiptap view support inline images with alternative text, optional links, managed-image selection and HTTPS or site-root sources. Managed inline images are type-checked, protected from deletion and validated in backups. Other inline media and richer editing remain pending.
+
+The Editor widget has an opt-in Tiptap visual editor for paragraphs, headings, single-level lists, quotes, bold, italic and links. It converts to the existing structured format and retains the structured controls. Other inline media, nested rich content and the broader Vue builder migration remain pending.
 
 The Page Builder migration has begun: a Vue 3 and TypeScript history controller now provides the existing undo/redo behavior through a checked-in Vite-built asset. The structural editor, autosave and persistence remain in the existing implementation. Full Vue migration, Tiptap, recursive editing and the remaining builder requirements are not complete.
 

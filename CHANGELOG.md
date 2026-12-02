@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add structured and Tiptap table editing with bounded rows and columns.
+
 - Add validated inline images to structured and Tiptap editor content.
 
 - Add an opt-in Tiptap visual editor for the existing structured Editor widget.

@@ -314,6 +314,7 @@ import { createBuilderHistory } from './builder-history.js';
   function insertFields(card, attributes, fields, focusId) {
     const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
+      if (field.when && (attributes[field.when.field] ?? fields[field.when.field].default) !== field.when.equals) continue;
       if (field.type === 'layout') {
         const container = document.createElement('fieldset');
         const legend = document.createElement('legend');
@@ -412,7 +413,8 @@ import { createBuilderHistory } from './builder-history.js';
         control.addEventListener('change', () => {
           attributes[key] = field.options[control.selectedIndex];
           remember();
-          sync();
+          if (Object.values(fields).some(candidate => candidate.when?.field === key)) refresh(focusId);
+          else sync();
         });
       } else if (field.type === 'number') {
         control = document.createElement('input');
@@ -580,8 +582,13 @@ import { createBuilderHistory } from './builder-history.js';
                 const content = block.attributes.blocks ?? [];
                 const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
                   && Object.keys(object).every(key => keys.includes(key));
-                if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments'])
-                  || !Array.isArray(item.segments ?? []) || (item.segments ?? []).some(segment => !known(segment, ['text', 'format', 'link', 'image', 'alt'])))) {
+                const segmentsKnown = segments => Array.isArray(segments)
+                  && segments.every(segment => known(segment, ['text', 'format', 'link', 'image', 'alt']));
+                if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments', 'rows'])
+                  || !segmentsKnown(item.segments ?? []) || !Array.isArray(item.rows ?? [])
+                  || ((item.type ?? 'paragraph') !== 'table' && (item.rows ?? []).length > 0)
+                  || (item.rows ?? []).some(row => !known(row, ['cells']) || !Array.isArray(row.cells ?? [])
+                    || (row.cells ?? []).some(cell => !known(cell, ['header', 'segments']) || !segmentsKnown(cell.segments ?? []))))) {
                   visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
                   return;
                 }

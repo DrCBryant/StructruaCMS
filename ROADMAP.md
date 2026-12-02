@@ -1,8 +1,10 @@
 # Roadmap
 
-The structured and Tiptap editors support inline images, including managed media and alternative text. Tables, other inline media and richer content remain pending.
+Tiptap and the structured Editor support bounded rectangular tables with header cells and row/column controls. Merged cells, richer table structure and remaining Page Builder work remain pending.
 
-Tiptap now edits the existing structured Editor widget format for paragraphs, headings, single-level lists, quotes, emphasis and links. Tables, other inline media, nested content and broader Page Builder integration remain required.
+The structured and Tiptap editors support inline images, including managed media and alternative text. Other inline media and richer content remain pending.
+
+Tiptap now edits the existing structured Editor widget format for paragraphs, headings, single-level lists, quotes, emphasis and links. Other inline media, nested content and broader Page Builder integration remain required.
 
 The builder now uses Vue 3 and TypeScript for its undo/redo controller, with a reproducible Vite build and Vitest coverage. Migrate the remaining builder functionality and integrate Tiptap while preserving existing layouts and editing behavior.
 

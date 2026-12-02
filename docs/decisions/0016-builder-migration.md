@@ -7,3 +7,5 @@ Vite builds the administrative asset with its public-directory copying disabled.
 The Tiptap visual editor is lazy-loaded for the existing Editor widget and writes the same structured blocks through the existing history and save path. Its first scope is bounded by the current server schema; the rest of the builder remains on the existing implementation.
 
 The Tiptap Editor now supports inline images via a typed extension of the existing structured segment model. The server remains authoritative for source validation, media type and backup checks.
+
+Tiptap tables use the same structured block contract as the server, with bounded rectangular rows, cells and existing segments. Unsupported merged or nested content is rejected rather than flattened.

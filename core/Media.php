@@ -204,7 +204,11 @@ final class Media
                 default => [],
             };
             foreach ($items as $item) foreach ($item['blocks'] ?? [] as $textBlock) {
-                foreach ($textBlock['segments'] ?? [] as $segment) {
+                $groups = [$textBlock['segments'] ?? []];
+                if (($textBlock['type'] ?? 'paragraph') === 'table') {
+                    foreach ($textBlock['rows'] ?? [] as $row) foreach ($row['cells'] ?? [] as $cell) $groups[] = $cell['segments'] ?? [];
+                }
+                foreach ($groups as $segments) foreach ($segments as $segment) {
                     $image = $segment['image'] ?? '';
                     if (is_string($image) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $image, $match)) $ids[$match[1]] = true;
                 }

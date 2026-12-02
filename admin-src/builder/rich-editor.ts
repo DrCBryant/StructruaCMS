@@ -2,6 +2,7 @@ import { Editor, Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Image from '@tiptap/extension-image';
+import { TableKit } from '@tiptap/extension-table';
 import { fromTiptap, toTiptap, validImageSource, validLink, type TextBlock } from './rich-content';
 
 type ImageChoice = { url: string; title: string; alt: string };
@@ -40,7 +41,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       strike: false, underline: false, trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), Image.configure({ inline: true, allowBase64: false }), guard],
+    }), Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -98,13 +99,24 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     ['bulletList', action('Bulleted list', () => { editor.chain().focus().toggleBulletList().run(); })],
     ['orderedList', action('Numbered list', () => { editor.chain().focus().toggleOrderedList().run(); })],
   ] as const;
+  const tableActions = [
+    ['Insert table', () => editor.can().insertTable({ rows: 2, cols: 2, withHeaderRow: true }), () => editor.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: true }).run()],
+    ['Add table row', () => editor.can().addRowAfter(), () => editor.chain().focus().addRowAfter().run()],
+    ['Add table column', () => editor.can().addColumnAfter(), () => editor.chain().focus().addColumnAfter().run()],
+    ['Delete table row', () => editor.can().deleteRow(), () => editor.chain().focus().deleteRow().run()],
+    ['Delete table column', () => editor.can().deleteColumn(), () => editor.chain().focus().deleteColumn().run()],
+    ['Delete table', () => editor.can().deleteTable(), () => editor.chain().focus().deleteTable().run()],
+  ].map(([label, canRun, run]) => {
+    const button = action(label as string, () => { (run as () => boolean)(); });
+    return { button, canRun: canRun as () => boolean };
+  });
   toolbar.append(blockType, ...toggles.map(([, button]) => button), link,
     action('Set link', () => {
       if (!link.value || !validLink(link.value)) { status.textContent = 'Enter a valid site path or HTTP(S) URL.'; return; }
       editor.chain().focus().extendMarkRange('link').setLink({ href: link.value }).run();
     }),
     action('Remove link', () => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); }),
-    imagePicker, imageSource, imageAlt,
+    ...tableActions.map(item => item.button), imagePicker, imageSource, imageAlt,
     action('Insert image', () => {
       if (!validImageSource(imageSource.value) || new TextEncoder().encode(imageAlt.value).length > 500) {
         status.textContent = 'Choose an image or enter a valid site path or HTTPS image URL.';
@@ -115,6 +127,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
   );
   const updateControls = () => {
     for (const [type, button] of toggles) button.setAttribute('aria-pressed', String(editor.isActive(type)));
+    for (const item of tableActions) item.button.disabled = !item.canRun();
     const heading = [2, 3, 4, 5, 6].find(level => editor.isActive('heading', { level }));
     blockType.value = heading ? String(heading) : 'paragraph';
   };

@@ -50,6 +50,13 @@ final class BlockRegistry
     {
         $values = [];
         foreach ($fields as $key => $field) {
+            if (isset($field['when'])) {
+                $dependency = $field['when']['field'];
+                if (($attributes[$dependency] ?? $fields[$dependency]['default']) !== $field['when']['equals']) {
+                    $values[$key] = $field['default'];
+                    continue;
+                }
+            }
             $value = $attributes[$key] ?? $field['default'];
             if ($field['type'] === 'layout') {
                 if (!is_array($value)) throw new DomainException('Invalid nested layout.');
