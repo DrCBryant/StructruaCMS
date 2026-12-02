@@ -1128,6 +1128,69 @@ try {
   assert.match((await request(galleryEntryUrl)).body, new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel"'));
   assert.match((await request(bookingUrl)).body, /Public Person<\/a>/);
 
+  const beforeLoopMedia = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const loopTemplateMediaId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeLoopMedia.has(id));
+  assert.ok(loopTemplateMediaId);
+  const loopTemplate = { rows: [{ id: 'loop-template-row', columns: [{ id: 'loop-template-col', width: 100, blocks: [
+    { id: 'loop-template-heading', type: 'core/heading', version: 1, attributes: { text: 'Card marker' } },
+    { id: 'loop-template-title', type: 'core/entry-title', version: 1, attributes: { level: 3, link: 'yes' } },
+    { id: 'loop-template-body', type: 'core/post-content', version: 1, attributes: {} },
+    { id: 'loop-template-budget', type: 'core/entry-field', version: 1, attributes: { key: 'budget' } },
+    { id: 'loop-template-photo', type: 'core/entry-field', version: 1, attributes: { key: 'photo', showLabel: 'no' } },
+    { id: 'loop-template-person', type: 'core/entry-field', version: 1, attributes: { key: 'person' } },
+    { id: 'loop-template-image', type: 'core/image', version: 1, attributes: { source: '?media=' + loopTemplateMediaId, alt: 'Template picture' } },
+    { id: 'loop-template-tabs', type: 'core/tabs', version: 1, attributes: { label: 'Entry details', panels: [
+      { heading: 'Overview', content: 'Overview content' }, { heading: 'More', content: 'More content' },
+    ] } },
+  ] }] }] };
+  const templateLoopLayout = { rows: [{ id: 'template-loop-row', columns: [{ id: 'template-loop-col', width: 100, blocks: [
+    { id: 'articles-template-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'articles', heading: 'Article cards', template: loopTemplate } },
+    { id: 'projects-template-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'projects', heading: 'Project cards', template: loopTemplate } },
+    { id: 'gallery-template-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'gallery-entries', heading: 'Gallery cards', template: loopTemplate } },
+    { id: 'bookings-template-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'bookings', heading: 'Booking cards', template: loopTemplate } },
+  ] }] }] };
+  const templateLoopForm = { action: 'publish', version: '0', title: 'Template loop page', slug: 'template-loop-page', layout: JSON.stringify(templateLoopLayout) };
+  assert.equal((await request(admin, templateLoopForm, true)).status, 403);
+  const badTemplateLoop = structuredClone(templateLoopLayout);
+  badTemplateLoop.rows[0].columns[0].blocks[0].attributes.template.rows[0].columns[0].blocks[0].type = 'core/post-loop';
+  assert.equal((await request(admin, { ...templateLoopForm, layout: JSON.stringify(badTemplateLoop) })).status, 422);
+  badTemplateLoop.rows[0].columns[0].blocks[0].attributes.template.rows[0].columns[0].blocks[0].type = 'core/global-block';
+  assert.equal((await request(admin, { ...templateLoopForm, layout: JSON.stringify(badTemplateLoop) })).status, 422);
+  const recursiveEmbed = structuredClone(nestedPageLayout);
+  recursiveEmbed.rows[0].columns[0].blocks[0].attributes.layout.rows[0].columns[0].blocks[0] = templateLoopLayout.rows[0].columns[0].blocks[0];
+  assert.equal((await request(admin, { ...nestedForm, slug: 'recursive-template', layout: JSON.stringify(recursiveEmbed) })).status, 422);
+  const templateLoopPage = await request(admin, templateLoopForm);
+  assert.equal(templateLoopPage.status, 303);
+  const loopTemplateResponse = await fetch(new URL('index.php?page=template-loop-page', base));
+  assert.match(loopTemplateResponse.headers.get('content-security-policy'), /style-src 'self' 'nonce-/);
+  const templateLoopPublic = await loopTemplateResponse.text();
+  assert.match(templateLoopPublic, /Article cards[\s\S]*<h3><a href="[^\"]*collection=articles&amp;entry=[^\"]*">Community story<\/a><\/h3>/);
+  assert.match(templateLoopPublic, /Project cards[\s\S]*<strong>Budget<\/strong>[\s\S]*1250\.50/);
+  assert.match(templateLoopPublic, new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel"'));
+  assert.match(templateLoopPublic, /Booking cards[\s\S]*<strong>Person<\/strong>[\s\S]*Public Person<\/a>/);
+  assert.doesNotMatch(templateLoopPublic, /Private gallery edit|Draft only gallery|Unpublished rename/);
+  assert.equal(new Set(Array.from(templateLoopPublic.matchAll(/id="(widget-tabs-nested-[a-f0-9]+-0-tab)"/g), match => match[1])).size, 5);
+  assert.equal((templateLoopPublic.match(/src="\.\/assets\/widget-tabs\.js"/g) || []).length, 1);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: loopTemplateMediaId, confirm: 'yes' })).status, 422);
+  assert.match((await request('index.php?search=Overview%20content')).body, /template-loop-page/);
+  assert.equal((await request(peopleAdmin, { action: 'unpublish-entry', id: personId, version: '5' })).status, 303);
+  assert.doesNotMatch((await request('index.php?page=template-loop-page')).body, /Public Person/);
+  assert.equal((await request(peopleAdmin, { action: 'publish-entry', id: personId, version: '6', title: 'Public Person', body: 'Published profile' })).status, 303);
+  const linkedEntryTemplate = JSON.parse(entryTemplateLayout);
+  linkedEntryTemplate.rows[0].columns[0].blocks[0].attributes.link = 'yes';
+  const linkedTemplateSource = await request(admin, { action: 'save', version: '0', title: 'Linked entry source', slug: 'linked-entry-source', layout: JSON.stringify(linkedEntryTemplate) });
+  assert.equal(linkedTemplateSource.status, 303);
+  assert.equal((await request(layoutsRoute, { action: 'save', page: new URL(linkedTemplateSource.location, base).searchParams.get('id'),
+    pageVersion: '1', libraryVersion: await libraryVersion(), title: 'Linked entry template' })).status, 303);
+  const linkedTemplateId = (await request(layoutsRoute)).body.match(/<h2>Linked entry template<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(linkedTemplateId);
+  const currentProjectVersion = async () => (await request(projectsAdmin)).body.match(/name="version" value="(\d+)"/)[1];
+  assert.equal((await request(projectsAdmin, { action: 'set-entry-layout', version: await currentProjectVersion(), libraryVersion: await libraryVersion(), layoutId: linkedTemplateId })).status, 303);
+  assert.match((await request(projectUrl)).body, /<h1><a href="[^\"]*collection=projects&amp;entry=[^\"]*">Renovation<\/a><\/h1>/);
+  assert.match((await request(projectPreview)).body, /<h1><a href="[^\"]*route=collection-preview&amp;collection=projects&amp;entry=[^\"]*">Renovation<\/a><\/h1>/);
+  assert.equal((await request(projectsAdmin, { action: 'set-entry-layout', version: await currentProjectVersion(), libraryVersion: await libraryVersion(), layoutId: templateId })).status, 303);
+
   assert.match((await request(mediaRoute)).body, /In use by 1 page/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: mediaId, confirm: 'yes' })).status, 422);
   const orphanedLayout = JSON.parse(builtForm.layout);
@@ -1186,7 +1249,7 @@ try {
 
   const widgets = 'index.php?route=widgets';
   assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
-  assert.match((await request(widgets + '&q=heading')).body, /In use: 6 draft instances and 6 published instances/);
+  assert.match((await request(widgets + '&q=heading')).body, /In use: 10 draft instances and 10 published instances/);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading', csrf: 'bad' })).status, 403);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/nonexistent' })).status, 422);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
@@ -1203,6 +1266,7 @@ try {
   assert.match((await request('index.php?page=builder')).body, /Heading edited in the builder/);
   assert.equal((await request(admin, { ...nestedForm, slug: 'disabled-nested' })).status, 422);
   assert.equal((await request(admin, { ...layoutSliderForm, slug: 'disabled-layout-slider' })).status, 422);
+  assert.equal((await request(admin, { ...templateLoopForm, slug: 'disabled-template-loop' })).status, 422);
   assert.equal((await request(nestedPage.location, { ...nestedForm, action: 'save', version: '1' })).status, 303);
   assert.equal((await request(widgets, { action: 'enable', widget: 'core/heading' })).status, 303);
   assert.doesNotMatch((await request(admin)).body, /&quot;disabled&quot;:true/);
@@ -1875,6 +1939,20 @@ try {
       await firstNestedTabs.getByRole('tab', { name: 'Second nested' }).click();
       assert.equal(await embeddedInstances.first().getByText('Second content').isVisible(), true);
       assert.equal(await embeddedInstances.nth(1).getByText('First content').isVisible(), true);
+      await editorPage.goto(new URL('index.php?page=template-loop-page', base).href);
+      const firstEntryCard = editorPage.locator('.widget-post-loop').first().locator('article').first();
+      await firstEntryCard.getByRole('tab', { name: 'More' }).click();
+      assert.equal(await firstEntryCard.getByText('More content').isVisible(), true);
+      const secondEntryCard = editorPage.locator('.widget-post-loop').first().locator('article').nth(1);
+      assert.equal(await secondEntryCard.getByText('Overview content').isVisible(), true);
+      await editorPage.goto(new URL(templateLoopPage.location, base).href);
+      const loopTemplateEditor = editorPage.getByRole('group', { name: 'Post Loop', exact: true }).first();
+      await loopTemplateEditor.getByLabel('Reusable layout to embed').selectOption(templateId);
+      await loopTemplateEditor.getByRole('button', { name: 'Copy reusable layout' }).click();
+      await editorPage.waitForFunction(() => document.querySelector('input[name="layout"]').value.includes('entry-budget'));
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.doesNotMatch((await request(templateLoopPage.location.replace('route=admin', 'route=preview'))).body.match(/<section class="widget-post-loop">[\s\S]*?<\/section>/)[0], /Template picture/);
+      assert.match((await request('index.php?page=template-loop-page')).body, /Template picture/);
       await editorPage.goto(new URL('index.php?page=layout-slider-page', base).href);
       const layoutCarousel = editorPage.getByRole('region', { name: 'Layout stories' });
       assert.equal(await layoutCarousel.getByRole('heading', { name: 'Embedded <heading>' }).isVisible(), true);
@@ -2651,6 +2729,8 @@ try {
   assert.match((await request('index.php?page=rich-page')).body, /our story/);
   assert.match((await request('index.php?page=nested-layouts')).body, /Embedded &lt;heading&gt;/);
   assert.match((await request('index.php?page=layout-slider-page')).body, /Second slide heading/);
+  assert.match((await request('index.php?page=template-loop-page')).body, /Template picture/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: loopTemplateMediaId, confirm: 'yes' })).status, 422);
   assert.equal((await request(mediaRoute, { action: 'delete', id: nestedMediaId, confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?page=post-loop-page')).body, /<strong>Budget<\/strong>[\s\S]*Renovation/);
   assert.match((await request('index.php?page=community-carousel')).body, /First &lt;story&gt;[\s\S]*Second story/);

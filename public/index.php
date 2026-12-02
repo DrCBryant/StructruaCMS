@@ -124,7 +124,7 @@ try {
             }
             $archiveEntries = $archive['entries'];
         }
-        render('collection', compact('site', 'collection', 'entry', 'slug', 'category', 'collections', 'store', 'archiveEntries', 'pageNumber', 'pageCount'));
+        render('collection', compact('site', 'collection', 'entry', 'entryId', 'slug', 'category', 'collections', 'store', 'archiveEntries', 'pageNumber', 'pageCount'));
         return;
     }
 

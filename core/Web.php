@@ -107,7 +107,9 @@ function render(string $template, array $data): void
         if ($saved === null) throw new RuntimeException('Collection entry template unavailable.');
         $store = $data['store'];
         $context = ['entry' => $data['entry'], 'collection' => $data['collection'],
-            'collections' => $data['collections'], 'media' => $data['media']];
+            'collections' => $data['collections'], 'media' => $data['media'],
+            'url' => url(($data['preview'] ?? false ? ['route' => 'collection-preview'] : [])
+                + ['collection' => $data['slug'], 'entry' => $data['entryId']])];
         $registry = blockRegistry($data['site'], static fn (string $mediaId): ?array =>
             $store->locked(fn () => $store->read('media/' . $mediaId)), $data['collections'], null, $context);
         $layout = Layout::render($saved['layout'], $registry, $data['preview'] ?? false);
@@ -122,7 +124,8 @@ function render(string $template, array $data): void
 function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null): BlockRegistry
 {
     $registry = new BlockRegistry();
-    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext, $author);
+    $contextRegistry = static fn (array $context): BlockRegistry => blockRegistry($site, $mediaMetadata, $collections, null, $context);
+    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext, $author, $contextRegistry);
     Plugins::register($registry, $site);
     $globals = $site['globalBlocks'] ?? [];
     GlobalBlocks::validate($globals, $site['globalBlocksVersion'] ?? 0);

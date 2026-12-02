@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add reusable-layout snapshots as contextual Post Loop entry templates.
+
 - Add Layout Slider with independent reusable-layout slides.
 
 - Add embedded reusable-layout snapshots with isolated styles and interactive widgets.

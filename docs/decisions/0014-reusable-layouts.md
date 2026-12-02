@@ -19,3 +19,7 @@ Layout Builder copies a saved reusable layout into its widget attributes, so edi
 ## Layout Slider snapshots
 
 Layout Slider stores up to 20 independent embedded-layout snapshots and uses the shared slider controller. Each slide receives its own style and widget ID scope, and its assets propagate to the page. The same one-level restrictions, hierarchical disabled-widget checks, recursive media tracking and backup validation apply to each slide. Slide reordering while a contained widget is disabled is currently rejected when it changes the widget path. Direct layout editing, deeper nesting and richer slider behavior remain pending.
+
+## Post Loop entry template snapshots
+
+Post Loop can copy a reusable layout into its own attributes and render it against each selected published entry. Its nested layouts use the same one-level validation, media tracking, widget authorization and asset scoping as other embedded snapshots. Template content does not change when its source library item changes or is deleted. Recursive post loops and deeper embedded layouts are rejected.

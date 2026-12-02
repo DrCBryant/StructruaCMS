@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null): void
+function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null, ?Closure $contextRegistry = null): void
 {
     $registry->register('core/author-box', 'Author Box', 'Collections', 1, [
         'showAvatar' => ['type' => 'select', 'label' => 'Show avatar', 'default' => 'yes', 'options' => ['yes', 'no']],
@@ -19,10 +19,13 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
 
     $registry->register('core/entry-title', 'Entry Title', 'Collections', 1, [
         'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 1, 'options' => [1, 2, 3, 4, 5, 6]],
+        'link' => ['type' => 'select', 'label' => 'Link to entry', 'default' => 'no', 'options' => ['no', 'yes']],
     ], static function (array $settings) use ($entryContext): string {
         if ($entryContext === null) return '';
         $tag = 'h' . $settings['level'];
-        return '<' . $tag . '>' . escape($entryContext['entry']['title']) . '</' . $tag . '>';
+        $title = escape($entryContext['entry']['title']);
+        if ($settings['link'] === 'yes' && isset($entryContext['url'])) $title = '<a href="' . escape($entryContext['url']) . '">' . $title . '</a>';
+        return '<' . $tag . '>' . $title . '</' . $tag . '>';
     });
     $registry->register('core/post-content', 'Post Content', 'Collections', 1, [],
         static function (array $settings) use ($entryContext): string {
@@ -800,6 +803,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $registry->register('core/post-loop', 'Post Loop', 'Collections', 1, $collectionQueryFields + [
         'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
         'columns' => ['type' => 'select', 'label' => 'Columns', 'default' => 1, 'options' => [1, 2, 3, 4]],
+        'template' => ['type' => 'layout', 'label' => 'Reusable entry template (optional)', 'default' => ['rows' => []]],
         'elements' => ['type' => 'repeater', 'label' => 'Entry template', 'maxItems' => 12,
             'default' => [['type' => 'title'], ['type' => 'body']], 'fields' => [
                 'type' => ['type' => 'select', 'label' => 'Element', 'default' => 'title', 'options' => ['title', 'body', 'field']],
@@ -807,12 +811,30 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
                 'level' => ['type' => 'select', 'label' => 'Title heading level', 'default' => 3, 'options' => [2, 3, 4, 5, 6]],
             ]],
-    ], static function (array $settings) use ($publishedCollectionEntries, $collections, $mediaMetadata, $renderEntryField, &$loopMediaCache): string {
+    ], static function (array $settings, ?string $widgetId) use ($publishedCollectionEntries, $collections, $mediaMetadata, $renderEntryField, $contextRegistry, $registry, &$loopMediaCache): string {
         $items = '';
         foreach ($publishedCollectionEntries($settings) as $id => $entry) {
             $content = '';
             $collection = $collections[$settings['collection']];
-            foreach ($settings['elements'] as $element) {
+            if ($settings['template']['rows'] !== []) {
+                if ($contextRegistry === null) throw new RuntimeException('Entry template rendering is unavailable.');
+                $media = [];
+                foreach ($entry['fields'] ?? [] as $key => $value) {
+                    if (($collection['fields'][$key]['type'] ?? '') !== 'image' || $mediaMetadata === null
+                        || !preg_match('/\A\?media=([a-f0-9]{32})\z/', $value, $match)) continue;
+                    if (!array_key_exists($match[1], $loopMediaCache)) $loopMediaCache[$match[1]] = $mediaMetadata($match[1]);
+                    $asset = $loopMediaCache[$match[1]];
+                    if ($asset !== null && ($asset['kind'] ?? 'image') === 'image') $media[$match[1]] = $asset;
+                }
+                $context = ['entry' => $entry, 'collection' => $collection, 'collections' => $collections,
+                    'media' => $media, 'url' => url(['collection' => $settings['collection'], 'entry' => $id])];
+                $child = $contextRegistry($context);
+                $scope = substr(hash('sha256', ($widgetId ?? 'post-loop') . ':' . $id), 0, 24);
+                $rendered = Layout::render($settings['template'], $child, false, $scope);
+                $registry->addEmbeddedAssets($rendered);
+                $content = $rendered['body'];
+            }
+            foreach ($settings['template']['rows'] === [] ? $settings['elements'] : [] as $element) {
                 if ($element['type'] === 'title') {
                     $tag = 'h' . $element['level'];
                     $content .= '<' . $tag . '><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id]))
@@ -838,6 +860,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<section class="widget-post-loop">'
             . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
             . '<div class="widget-post-loop-grid widget-post-loop-columns-' . $settings['columns'] . '">' . $items . '</div></section>';
+    }, null, static function (array $settings) use ($validateEmbeddedLayout): void {
+        $validateEmbeddedLayout($settings['template']);
+        foreach (Layout::blocks($settings['template']) as $block) {
+            if ($block['type'] === 'core/post-loop') throw new DomainException('Post loop templates cannot contain post loops.');
+        }
     });
 
     $imageQueryFields = $collectionQueryFields + [

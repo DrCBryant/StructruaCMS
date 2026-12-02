@@ -2,9 +2,9 @@
 
 Layout Slider supports copied reusable-layout slides with manual navigation. Direct editing, deeper nesting, backgrounds, autoplay and transitions remain pending.
 
-Layout Builder embeds an independent copy of a saved reusable layout with scoped styles and scripts. Direct nested editing, deeper nesting, global blocks and and contact forms inside embedded layouts remain pending.
+Layout Builder embeds an independent copy of a saved reusable layout with scoped styles and scripts. Direct nested editing, deeper nesting, global blocks and contact forms inside embedded layouts remain pending.
 
-Post Loop provides a bounded published-entry query with ordered title, body and typed-field template elements and responsive columns. Arbitrary reusable-layout templates, pagination and advanced queries remain pending.
+Post Loop provides a bounded published-entry query with ordered title, body and typed-field elements or a copied reusable-layout template. Pagination, deeper template nesting and advanced queries remain pending.
 
 Anything Carousel provides repeatable structured-text slides through the shared slider. Nested layouts, autoplay, responsive visible counts and additional design controls remain pending.
 
