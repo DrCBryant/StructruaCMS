@@ -12,6 +12,11 @@ if ($post) {
             if ($action === 'save') {
                 $design = [];
                 foreach (array_keys(Design::DEFAULTS) as $key) $design[$key] = field($_POST, $key);
+                foreach (Design::TOKENS as $key => $_) {
+                    if (array_key_exists($key, $_POST) && !is_string($_POST[$key])) throw new DomainException('Choose a valid design token.');
+                    $value = array_key_exists($key, $_POST) ? field($_POST, $key) : ($site['design'][$key] ?? '');
+                    if ($value !== '') $design[$key] = $value;
+                }
                 Design::validate($design, 0);
             }
             if ($design === null) unset($site['design']);

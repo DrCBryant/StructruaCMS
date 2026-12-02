@@ -1,6 +1,6 @@
 body { background: var(--site-background, #f7f5ef); color: var(--site-text, #252a32); font-family: var(--site-font, Georgia, serif); }
 a { color: var(--site-link, #17477a); }
 .bar { background: var(--site-bar, #17324d); }
-.panel { border-color: #ded8ca; border-radius: 0; box-shadow: 0 .25rem 1.25rem rgb(27 40 53 / .06); }
+.panel { border-color: #ded8ca; border-radius: var(--site-panel-radius, 0); box-shadow: var(--site-panel-shadow, 0 .25rem 1.25rem rgb(27 40 53 / .06)); }
 h1, h2, h3 { letter-spacing: -.02em; }
 button { background: #eef2f7; color: #17324d; border-color: #17324d; }

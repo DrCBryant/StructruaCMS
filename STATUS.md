@@ -1,5 +1,7 @@
 # Status
 
+Site design now supports bounded text size, layout gap, phone gap, panel corner and shadow controls.
+
 Live preview can focus widgets inside embedded layouts, slides and entry template snapshots.
 
 Live preview edit buttons focus the matching top-level widget in the canvas. Nested widget targeting is available.

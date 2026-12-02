@@ -1,5 +1,7 @@
 # Changelog
 
+Added shared typography, responsive spacing, corner and shadow tokens to Site Design.
+
 Extended live preview editing shortcuts to nested widgets.
 
 Added live preview shortcuts to top-level widget controls.
