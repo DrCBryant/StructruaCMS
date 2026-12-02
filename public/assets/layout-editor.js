@@ -2736,6 +2736,18 @@ function Da(e, t, n, r) {
 					r.value === "" ? delete i[e] : i[e] = r.valueAsNumber, n(r);
 				}
 			})]));
+			if (e.columns.length > 1) for (let [e, t] of [["phoneOrder", "Phone visual order"], ["tabletOrder", "Tablet visual order"]]) s.push(Q("label", [t, Q("input", {
+				type: "number",
+				min: 1,
+				max: 12,
+				step: 1,
+				value: i[e],
+				placeholder: String(r + 1),
+				onInput: (t) => {
+					let r = t.currentTarget;
+					r.value === "" ? delete i[e] : i[e] = r.valueAsNumber, n(r);
+				}
+			})]));
 			let c = e.columns[r + 1];
 			if (c) {
 				let n = i.id + "-resize", a = () => (i.width ?? 0) + (c.width ?? 0), o = () => e.columns.every((e) => e.width !== null && e.width >= 1) && e.columns.reduce((e, t) => e + (t.width ?? 0), 0) === 100, l = (e) => {

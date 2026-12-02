@@ -1,6 +1,8 @@
 # Roadmap
 
-Adjacent column resizing is implemented. Responsive ordering, saved row presets and contextual preview editing remain open.
+Responsive visual column ordering is implemented. Saved row presets and contextual preview editing remain open.
+
+Adjacent column resizing is implemented. Saved row presets and contextual preview editing remain open.
 
 ## Architectural closure and beta
 

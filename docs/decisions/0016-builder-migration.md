@@ -41,3 +41,5 @@ Vue owns the visual Editor controls and lifecycle. Tiptap remains a lazy-loaded 
 Vite now builds the complete Page Builder entry point as layout-editor.js. History and other controllers are internal modules. Tiptap stays a separate lazy-loaded asset.
 
 Column phoneWidth and tabletWidth are optional integer grid weights from 1 to 100. Missing values fall back to the base width. Device visibility filters the tracks and row stacking takes precedence.
+
+Optional phoneOrder and tabletOrder values from 1 to 12 set visual priority. Ties follow document order. The renderer reorders visible grid tracks with their columns and preserves HTML reading and tab order.

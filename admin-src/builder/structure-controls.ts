@@ -2,7 +2,7 @@ import { h, render, type VNode } from 'vue';
 
 type Widget = { id: string; type: string };
 type WidgetColumn = { id: string; blocks: Widget[] };
-type Column = WidgetColumn & { width: number | null; phoneWidth?: number; tabletWidth?: number };
+type Column = WidgetColumn & { width: number | null; phoneWidth?: number; tabletWidth?: number; phoneOrder?: number; tabletOrder?: number };
 type Row = { id: string; columns: Column[] };
 
 export function createStructureControls(id: () => string, commit: (focus?: string) => void,
@@ -70,6 +70,19 @@ export function createStructureControls(id: () => string, commit: (focus?: strin
             editWidth(input);
           },
         })]));
+      }
+      if (row.columns.length > 1) {
+        for (const [key, label] of [['phoneOrder', 'Phone visual order'], ['tabletOrder', 'Tablet visual order']] as const) {
+          controls.push(h('label', [label, h('input', {
+            type: 'number', min: 1, max: 12, step: 1, value: column[key], placeholder: String(index + 1),
+            onInput: (event: Event) => {
+              const input = event.currentTarget as HTMLInputElement;
+              if (input.value === '') delete column[key];
+              else column[key] = input.valueAsNumber;
+              editWidth(input);
+            },
+          })]));
+        }
       }
       const next = row.columns[index + 1];
       if (next) {

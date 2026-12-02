@@ -48,6 +48,12 @@ final class Layout
                         throw new DomainException('Device column weights must be whole numbers from 1 to 100.');
                     }
                 }
+                foreach (['phoneOrder', 'tabletOrder'] as $key) {
+                    if (!array_key_exists($key, $column)) continue;
+                    if (!is_int($column[$key]) || $column[$key] < 1 || $column[$key] > 12) {
+                        throw new DomainException('Device column order must be a whole number from 1 to 12.');
+                    }
+                }
                 $blocks = $column['blocks'] ?? null;
                 if (!is_array($blocks) || !array_is_list($blocks) || count($blocks) > 50) {
                     throw new DomainException('A column can contain up to 50 widgets.');
@@ -214,11 +220,23 @@ final class Layout
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
             foreach (self::DEVICE_QUERIES as $device => $query) {
                 $visible = [];
-                foreach ($row['columns'] as $column) {
+                $ordered = [];
+                $orderCss = '';
+                foreach ($row['columns'] as $position => $column) {
                     if (self::hiddenDevice($column) === $device) continue;
+                    $priority = $device === 'desktop' ? $position + 1 : ($column[$device . 'Order'] ?? $position + 1);
                     $weight = $device === 'desktop' ? $column['width'] : ($column[$device . 'Width'] ?? $column['width']);
-                    $visible[] = 'minmax(0,' . $weight . 'fr)';
+                    $ordered[] = [$priority, $position, $weight];
                 }
+                sort($ordered);
+                foreach ($ordered as [$priority, $position, $weight]) $visible[] = 'minmax(0,' . $weight . 'fr)';
+                if ($device !== 'desktop' && array_column($ordered, 1) !== array_keys(array_filter($row['columns'],
+                    static fn (array $column): bool => self::hiddenDevice($column) !== $device))) {
+                    foreach ($ordered as $index => [$_, $position]) {
+                        $orderCss .= '.' . $class . '>.layout-column:nth-child(' . ($position + 1) . '){order:' . ($index + 1) . '}';
+                    }
+                }
+                if ($orderCss !== '') $styles[] = '@media ' . $query . '{' . $orderCss . '}';
                 if ($visible !== $tracks) {
                     $styles[] = '@media ' . $query . '{.' . $class . '{grid-template-columns:'
                         . ($visible === [] ? 'none' : implode(' ', $visible)) . '}}';

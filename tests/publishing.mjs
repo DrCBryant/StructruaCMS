@@ -2698,6 +2698,7 @@ try {
       await editorPage.goto(new URL(responsivePage.location, base).href);
       await editorPage.locator('#layout-responsive-left').getByLabel('Tablet column weight').fill('75');
       await editorPage.locator('#layout-responsive-right').getByLabel('Tablet column weight').fill('25');
+      await editorPage.locator('#layout-responsive-left').getByLabel('Tablet visual order').fill('3');
       await editorPage.locator('#layout-responsive-right').getByLabel('Device visibility').selectOption('phone');
       await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -2707,9 +2708,12 @@ try {
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), true);
       await editorPage.setViewportSize({ width: 800, height: 800 });
       assert.equal(await editorPage.getByText('Responsive sample', { exact: true }).isVisible(), false);
+      const visualOrder = await editorPage.locator('.layout-row').first().locator(':scope > .layout-column').evaluateAll(nodes =>
+        nodes.map(node => getComputedStyle(node).order));
+      assert.deepEqual(visualOrder, ['2', '1']);
       const measuredWeights = await editorPage.locator('.layout-row').first().evaluate(node =>
         getComputedStyle(node).gridTemplateColumns.split(' ').map(parseFloat));
-      assert.ok(Math.abs(measuredWeights[0] / measuredWeights[1] - 3) < 0.03);
+      assert.ok(Math.abs(measuredWeights[1] / measuredWeights[0] - 3) < 0.03);
       await editorPage.setViewportSize({ width: 1280, height: 800 });
       const desktopWeights = await editorPage.locator('.layout-row').first().evaluate(node =>
         getComputedStyle(node).gridTemplateColumns.split(' ').map(parseFloat));
