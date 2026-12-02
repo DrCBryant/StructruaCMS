@@ -1,5 +1,7 @@
 # Roadmap
 
+Google Maps share embeds have an opt-in live browser check in addition to offline validation and consent tests.
+
 Google Maps share embeds and OpenStreetMap embeds are available with visitor-controlled loading. API-based map configuration, multiple independently managed markers and design controls remain pending.
 
 Category deletion protects core collection-query filters across page history and widget libraries. External links and plugin-specific references remain outside this dependency check.

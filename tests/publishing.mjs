@@ -2523,6 +2523,13 @@ try {
       assert.equal(await editorPage.locator('[data-google-map] iframe').getAttribute('src'), googleMapUrl);
       assert.equal(await editorPage.locator('[data-google-map] iframe').getAttribute('title'), 'Campus <Google>');
       await editorPage.unroute('https://www.google.com/maps/embed**');
+      if (process.env.STRUCTURA_LIVE_GOOGLE_MAPS === '1') {
+        await editorPage.goto(new URL('index.php?page=google-map-page', base).href);
+        const realGoogleResponse = editorPage.waitForResponse(response => response.url().startsWith('https://www.google.com/maps/embed?'), { timeout: 30000 });
+        await editorPage.getByRole('button', { name: 'Load map' }).click();
+        assert.equal((await realGoogleResponse).status(), 200);
+        await editorPage.frameLocator('[data-google-map] iframe').locator('.gm-style').first().waitFor({ timeout: 30000 });
+      }
       const googleFallback = await browser.newContext({ javaScriptEnabled: false });
       try {
         const page = await googleFallback.newPage();

@@ -1,5 +1,7 @@
 # Status
 
+An opt-in live Chrome integration check opens the published Google Maps widget, selects Load map and waits for Google to render its map container. This check requires network access to Google.
+
 Google Maps supports share-generated map embed URLs through a separate widget. The browser loads the sandboxed frame only after visitor action, and a provider link remains available without JavaScript. API-based configuration, multiple independently managed markers and design controls remain pending.
 
 Deleting a collection category is also blocked when a core collection-query widget references it in page drafts, publications, revisions, nested layouts, reusable layouts, global blocks or presets. External links and plugin-specific filters are not tracked.

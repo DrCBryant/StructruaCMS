@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add an opt-in live Google Maps browser integration check.
+
 - Add a consent-based Google Maps share-embed widget.
 
 - Protect category filters in saved widgets and nested layouts from category deletion.

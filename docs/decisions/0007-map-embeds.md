@@ -15,3 +15,5 @@ The Video Player accepts validated YouTube and Vimeo IDs rather than arbitrary i
 A separate Google Maps widget accepts only HTTPS share iframe URLs on the exact www.google.com/maps/embed path with one bounded pb parameter. It does not accept arbitrary iframe markup, API keys, redirect parameters or other hosts. A visitor must select Load map before the sandboxed frame is created; a direct link remains available without JavaScript. Only pages rendering this widget allow the Google frame origin. API-driven configuration and independent marker editing remain future work.
 
 Reference: https://support.google.com/maps/answer/7101463
+
+The publishing integration suite can exercise the live provider with STRUCTURA_LIVE_GOOGLE_MAPS=1 and a configured Playwright browser. This check requires external network access and waits for Google to render the map container after visitor action.
