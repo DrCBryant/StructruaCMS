@@ -2493,25 +2493,27 @@ function da() {
 	return ua ||= Tr(la);
 }
 var fa = ((...e) => {
+	da().render(...e);
+}), pa = ((...e) => {
 	let t = da().createApp(...e), { mount: n } = t;
 	return t.mount = (e) => {
-		let r = ma(e);
+		let r = ha(e);
 		if (!r) return;
 		let i = t._component;
 		h(i) || i.render || i.template || (i.template = r.innerHTML), r.nodeType === 1 && (r.textContent = "");
-		let a = n(r, !1, pa(r));
+		let a = n(r, !1, ma(r));
 		return r instanceof Element && (r.removeAttribute("v-cloak"), r.setAttribute("data-v-app", "")), a;
 	}, t;
 });
-function pa(e) {
+function ma(e) {
 	if (e instanceof SVGElement) return "svg";
 	if (typeof MathMLElement == "function" && e instanceof MathMLElement) return "mathml";
 }
-function ma(e) {
+function ha(e) {
 	return g(e) ? document.querySelector(e) : e;
 }
 // admin-src/builder/history.ts
-var ha = class {
+var ga = class {
 	snapshots;
 	position = 0;
 	lastField = null;
@@ -2536,7 +2538,7 @@ var ha = class {
 	}
 };
 // admin-src/builder/autosave.ts
-function ga(e, t, n, r, i, a) {
+function _a(e, t, n, r, i, a) {
 	let o = e.elements.namedItem("version"), s = e.elements.namedItem("csrf"), c = /* @__PURE__ */ Bt("");
 	Tn(c, (e) => {
 		n.textContent = e;
@@ -2578,7 +2580,7 @@ function ga(e, t, n, r, i, a) {
 	}, !0), { sync: m };
 }
 // admin-src/builder/live-preview.ts
-function _a(e, t, n) {
+function va(e, t, n) {
 	let r = e.querySelector("[data-live-preview]"), i = r.querySelector("iframe"), a = r.querySelector("[data-preview-width]"), o = "", s;
 	function c() {
 		clearTimeout(s), r.open && (s = setTimeout(() => {
@@ -2612,7 +2614,7 @@ function _a(e, t, n) {
 	} };
 }
 // admin-src/builder/canvas-navigation.ts
-function va(e, t, n) {
+function ya(e, t, n) {
 	let r = /* @__PURE__ */ Vt([]), i, a;
 	function o(e) {
 		return i !== e && (i = e, a = e, r.value = []), a ?? e;
@@ -2624,7 +2626,7 @@ function va(e, t, n) {
 	function c() {
 		a = r.value.at(-1), r.value = r.value.slice(0, -1), n(), sn(() => (e.querySelector("button") ?? e.closest("section")?.querySelector("[data-add-row]"))?.focus());
 	}
-	return fa({ setup: () => () => r.value.length === 0 ? null : Si("button", {
+	return pa({ setup: () => () => r.value.length === 0 ? null : Si("button", {
 		type: "button",
 		onClick: c
 	}, r.value.length === 1 ? "Back to page layout" : "Back to parent layout") }).mount(e), {
@@ -2635,9 +2637,48 @@ function va(e, t, n) {
 		}
 	};
 }
+// admin-src/builder/responsive-controls.ts
+var ba = [
+	["", "Show everywhere"],
+	["phone", "Hide on phone"],
+	["tablet", "Hide on tablet"],
+	["desktop", "Hide on desktop"]
+], xa = [
+	["phone", "Phone"],
+	["tablet", "Tablet"],
+	["never", "Never"]
+];
+function Sa(e) {
+	let t = [];
+	function n(n, r, i, a) {
+		let o = document.createElement("div");
+		return fa(Si("label", [n, Si("select", {
+			value: i,
+			onChange: (t) => {
+				let n = t.currentTarget.value, i = r.find(([e]) => e === n);
+				i && (a(i[0]), e());
+			}
+		}, r.map(([e, t]) => Si("option", { value: e }, t)))]), o), t.push(o), o;
+	}
+	return {
+		visibility(e) {
+			return n("Device visibility", ba, e.hiddenOn ?? "", (t) => {
+				t === "" ? delete e.hiddenOn : e.hiddenOn = t;
+			});
+		},
+		stacking(e) {
+			return n("Stack columns at", xa, e.stackAt ?? "phone", (t) => {
+				e.stackAt = t;
+			});
+		},
+		clear() {
+			for (let e of t.splice(0)) fa(null, e);
+		}
+	};
+}
 // admin-src/builder/history-controls.ts
-function ya(e, t, n) {
-	let r = new ha(t), i = /* @__PURE__ */ Vt(0);
+function Ca(e, t, n) {
+	let r = new ga(t), i = /* @__PURE__ */ Vt(0);
 	function a(t) {
 		let a = r.step(t);
 		a !== null && (i.value++, n(a), sn(() => {
@@ -2645,7 +2686,7 @@ function ya(e, t, n) {
 			(n?.disabled ? r : n)?.focus();
 		}));
 	}
-	return fa({ setup() {
+	return pa({ setup() {
 		return () => (i.value, [Si("button", {
 			type: "button",
 			"data-undo": "",
@@ -2666,4 +2707,4 @@ function ya(e, t, n) {
 		}
 	};
 }
-export { ga as createBuilderAutosave, ya as createBuilderHistory, va as createCanvasNavigation, _a as createLivePreview };
+export { _a as createBuilderAutosave, Ca as createBuilderHistory, ya as createCanvasNavigation, va as createLivePreview, Sa as createResponsiveControls };

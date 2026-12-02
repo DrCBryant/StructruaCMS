@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated Page Builder responsive selectors to Vue and TypeScript.
+
 Migrated nested Page Builder canvas navigation to Vue and TypeScript.
 
 Page Builder columns and widgets can be hidden on phone, tablet or desktop widths.

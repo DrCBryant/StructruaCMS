@@ -2625,7 +2625,7 @@ try {
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
       await editorPage.goto(new URL(responsivePage.location, base).href);
-      await editorPage.locator('#layout-responsive-right > label').filter({ hasText: 'Device visibility' }).locator('select').selectOption('phone');
+      await editorPage.locator('#layout-responsive-right').getByLabel('Device visibility').selectOption('phone');
       await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       await editorPage.goto(new URL('index.php?page=responsive-row', base).href);

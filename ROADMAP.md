@@ -1,5 +1,7 @@
 # Roadmap
 
+Responsive selectors now use Vue and TypeScript. Structural row, column and widget editing remains to be migrated.
+
 Nested canvas navigation has moved to Vue and TypeScript. Continue migrating row, column and widget editing.
 
 Direct editing is available for the existing embedded layout level. Layout Builder supports three embedded levels with parent canvas navigation.

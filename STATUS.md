@@ -1,5 +1,7 @@
 # Status
 
+Page Builder row stacking and column and widget visibility controls now render through Vue and TypeScript.
+
 Nested canvas navigation now runs in Vue and TypeScript. Undo, redo and layout replacement reopen the page canvas.
 
 Editors can directly edit rows, columns and widgets in embedded layouts using the same Page Builder canvas and undo history. Layout Builder supports up to three embedded levels.

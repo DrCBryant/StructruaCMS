@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -178,18 +178,10 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
   rows.before(navigationHost);
   const navigation = createCanvasNavigation(navigationHost, maxEmbeddedDepth, refresh);
 
-  function visibilityControl(node) {
-    const control = select([['', 'Show everywhere'], ['phone', 'Hide on phone'],
-      ['tablet', 'Hide on tablet'], ['desktop', 'Hide on desktop']]);
-    control.value = node.hiddenOn ?? '';
-    control.addEventListener('change', () => {
-      if (control.value === '') delete node.hiddenOn;
-      else node.hiddenOn = control.value;
-      remember();
-      sync();
-    });
-    return labeled('Device visibility', control);
-  }
+  const responsive = createResponsiveControls(() => {
+    remember();
+    sync();
+  });
 
   function createInserter(column, selectedLayout) {
     const search = document.createElement('input');
@@ -470,6 +462,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
   }
 
   function refresh(focusId) {
+    responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
     sync();
@@ -512,14 +505,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
         }, row.columns.some(column => column.blocks.length > 0)),
       );
 
-      const stackAt = select([['phone', 'Phone'], ['tablet', 'Tablet'], ['never', 'Never']]);
-      stackAt.value = row.stackAt ?? 'phone';
-      stackAt.addEventListener('change', () => {
-        row.stackAt = stackAt.value;
-        remember();
-        sync();
-      });
-      rowBox.append(labeled('Stack columns at', stackAt));
+      rowBox.append(responsive.stacking(row));
       row.columns.forEach((column, columnIndex) => {
         const columnBox = document.createElement('fieldset');
         columnBox.id = 'layout-' + column.id;
@@ -537,7 +523,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
           remember(width);
           sync();
         });
-        columnBox.append(label, labeled('Width (%)', width), visibilityControl(column));
+        columnBox.append(label, labeled('Width (%)', width), responsive.visibility(column));
         if (row.columns.length > 1) {
           columnBox.append(button('Remove empty column', () => {
             const removed = row.columns.splice(columnIndex, 1)[0];
@@ -557,7 +543,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
           caption.textContent = definition?.version === block.version
             ? definition.title : 'Unavailable widget: ' + block.type;
           caption.append(grip('widget-grip'));
-          card.append(caption, visibilityControl(block));
+          card.append(caption, responsive.visibility(block));
           if (definition?.version === block.version) {
             if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
             if (block.type === 'core/editor') {

@@ -17,3 +17,5 @@ Rows optionally store a validated stackAt value: phone (the legacy 42rem default
 The opt-in live preview posts the current layout and page text to an authenticated, CSRF-protected rendering action without writing a draft. It validates layout, media references, disabled widgets and author restrictions against the current saved layout. The preview uses a script-capable frame with an opaque sandbox origin and no form permission. Desktop, tablet and phone frame widths share the saved-preview styles.
 
 Nested canvas navigation uses a Vue component and a TypeScript stack of parent canvases. The stack references the current document only. Replacing the document clears the stack, including when undo or redo restores a snapshot.
+
+Responsive selectors render Vue controls inside the existing canvas. They write to the same layout nodes and use the existing history, autosave and live preview paths. The controls unmount before the canvas is rebuilt.
