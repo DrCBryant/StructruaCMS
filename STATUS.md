@@ -1,6 +1,6 @@
 # Status
 
-Editors can directly edit rows, columns and widgets in embedded layouts using the same Page Builder canvas and undo history. The existing one-level server limit remains in effect.
+Editors can directly edit rows, columns and widgets in embedded layouts using the same Page Builder canvas and undo history. Layout Builder supports up to three embedded levels.
 
 An opt-in live layout preview renders the current editor layout, title, body and template without saving them. Desktop, tablet and phone widths use the public renderer in a restricted frame; saved-draft preview remains separate. Full builder migration and direct nested editing remain pending.
 

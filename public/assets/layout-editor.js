@@ -7,6 +7,8 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   const editorUrl = form.getAttribute('action') || window.location.href;
   let layout = JSON.parse(editor.dataset.layout);
   let activePath = [];
+  const parentPaths = [];
+  const maxEmbeddedDepth = Number(editor.dataset.maxEmbeddedDepth);
   const saved = JSON.stringify(layout);
   const definitions = JSON.parse(editor.dataset.widgets);
   const mediaChoices = JSON.parse(editor.dataset.media);
@@ -35,6 +37,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   const history = createBuilderHistory(editor.querySelector('[data-builder-history]'), saved, snapshot => {
     layout = JSON.parse(snapshot);
     activePath = [];
+    parentPaths.length = 0;
     refresh();
   });
   const autosave = createBuilderAutosave(form, editor.querySelector('[data-autosave]'),
@@ -189,15 +192,16 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     const selected = activePath.reduce((node, key) => node?.[key], layout);
     if (selected && Array.isArray(selected.rows)) return selected;
     activePath = [];
+    parentPaths.length = 0;
     return layout;
   }
 
-  const nestedForbidden = new Set(['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form']);
+  const nestedForbidden = new Set(['core/layout-slider', 'core/global-block', 'core/contact-form']);
   const nestedHosts = new Set(['core/layout-builder', 'core/layout-slider', 'core/post-loop', 'core/anything-carousel']);
   const backToPage = document.createElement('button');
   backToPage.type = 'button';
   backToPage.textContent = 'Back to page layout';
-  backToPage.addEventListener('click', () => { activePath = []; refresh(); });
+  backToPage.addEventListener('click', () => { activePath = parentPaths.pop() ?? []; refresh(); });
   rows.before(backToPage);
 
   function createInserter(column, selectedLayout) {
@@ -223,6 +227,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
       widgets.replaceChildren();
       for (const [type, widget] of insertable) {
         if (activePath.length && nestedForbidden.has(type)) continue;
+        if (type === 'core/layout-builder' && parentPaths.length >= maxEmbeddedDepth) continue;
         const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
         if ((favorites.checked && !widget.favorite) || !terms.every(term => searchable.includes(term))) continue;
         if (!groups.has(widget.category)) {
@@ -330,7 +335,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           });
           container.append(labeled('Reusable layout to embed', picker), insert);
         }
-        if (activePath.length === 0 && nestedHosts.has(ownerType)) {
+        if (parentPaths.length < maxEmbeddedDepth && (ownerType === 'core/layout-builder' || (activePath.length === 0 && nestedHosts.has(ownerType)))) {
           const edit = document.createElement('button');
           edit.type = 'button';
           edit.textContent = 'Edit embedded layout';
@@ -341,6 +346,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
             }
             const path = findPath(layout, current);
             if (path === null) return;
+            parentPaths.push(activePath);
             activePath = path;
             refresh();
             backToPage.focus();
@@ -486,6 +492,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     sync();
     const selectedLayout = activeLayout();
     backToPage.hidden = activePath.length === 0;
+    backToPage.textContent = parentPaths.length > 1 ? 'Back to parent layout' : 'Back to page layout';
     rows.replaceChildren();
     const columns = selectedLayout.rows.flatMap(row => row.columns);
     selectedLayout.rows.forEach((row, rowIndex) => {

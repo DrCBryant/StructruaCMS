@@ -1,5 +1,7 @@
 # Changelog
 
+Layout Builder now supports three embedded levels with parent canvas navigation.
+
 Added direct Page Builder editing for embedded layout snapshots.
 
 Page Builder: add an opt-in live preview for unsaved layout and page content with desktop, tablet and phone widths.

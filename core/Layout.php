@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 final class Layout
 {
+    public const MAX_EMBEDDED_DEPTH = 3;
     public static function validate(array $layout): void
     {
         self::validateDepth($layout, 0);
@@ -10,6 +11,9 @@ final class Layout
 
     private static function validateDepth(array $layout, int $depth, bool $allowLoop = true): void
     {
+        if ($depth > self::MAX_EMBEDDED_DEPTH) {
+            throw new DomainException('Layouts can be embedded up to three levels deep.');
+        }
         if (!is_array($layout['rows'] ?? null) || !array_is_list($layout['rows']) || count($layout['rows']) > 50) {
             throw new DomainException('A layout can contain up to 50 rows.');
         }
@@ -43,8 +47,8 @@ final class Layout
                         || !is_array($block['attributes'] ?? null)) {
                         throw new DomainException('Invalid widget document.');
                     }
-                    if ($depth > 0 && in_array($block['type'], ['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
-                        throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
+                    if ($depth > 0 && in_array($block['type'], ['core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
+                        throw new DomainException('Nested layouts cannot contain layout sliders, global blocks or contact forms.');
                     }
                     $embedded = self::embeddedLayouts($block);
                     if ($depth > 0 && $block['type'] === 'core/post-loop' && (!$allowLoop || $embedded !== [])) {
@@ -54,7 +58,7 @@ final class Layout
                         throw new DomainException('Nested carousels cannot contain embedded layouts.');
                     }
                     foreach ($embedded as $nested) {
-                        self::validateDepth($nested, $depth + 1, $block['type'] !== 'core/post-loop');
+                        self::validateDepth($nested, $depth + 1, $allowLoop && $block['type'] !== 'core/post-loop');
                     }
                 }
             }

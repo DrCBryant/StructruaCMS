@@ -1,6 +1,6 @@
 # Roadmap
 
-Direct editing is available for the existing embedded layout level. Extend server validation and canvas navigation for bounded deeper nesting.
+Direct editing is available for the existing embedded layout level. Layout Builder supports three embedded levels with parent canvas navigation.
 
 The Page Builder offers an opt-in live preview of unsaved layout, title, body and template changes at desktop, tablet and phone widths. Expand the editing experience, recursive structures and remaining responsive settings.
 

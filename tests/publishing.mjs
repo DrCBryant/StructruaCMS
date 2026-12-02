@@ -1233,11 +1233,20 @@ try {
   ] }] }] };
   const nestedForm = { action: 'publish', version: '0', title: 'Nested layouts', slug: 'nested-layouts', layout: JSON.stringify(nestedPageLayout) };
   assert.equal((await request(admin, nestedForm, true)).status, 403);
-  for (const forbiddenType of ['core/layout-builder', 'core/global-block', 'core/contact-form']) {
+  for (const forbiddenType of ['core/global-block', 'core/contact-form']) {
     const invalidNested = structuredClone(nestedPageLayout);
     invalidNested.rows[0].columns[0].blocks[0].attributes.layout.rows[0].columns[0].blocks[0].type = forbiddenType;
     assert.equal((await request(admin, { ...nestedForm, layout: JSON.stringify(invalidNested) })).status, 422);
   }
+  const wrapLayout = (inner, index) => ({ rows: [{ id: 'row-' + index, columns: [
+    { id: 'col-' + index, width: 100, blocks: [{ id: 'host-' + index, type: 'core/layout-builder', version: 1, attributes: { layout: inner } }] },
+  ] }] });
+  const deepLayout = wrapLayout(wrapLayout(wrapLayout({ rows: [{ id: 'deep-row', columns: [{ id: 'deep-column', width: 100, blocks: [] }] }] }, 3), 2), 1);
+  const deepForm = { ...nestedForm, title: 'Deep layout', slug: 'deep-layout' };
+  assert.equal((await request(admin, { ...deepForm, layout: JSON.stringify(wrapLayout(deepLayout, 0)) })).status, 422);
+  const deepPage = await request(admin, { ...deepForm, layout: JSON.stringify(deepLayout) });
+  assert.equal(deepPage.status, 303);
+  assert.equal(((await request('index.php?page=deep-layout')).body.match(/class="widget-layout-builder"/g) || []).length, 3);
   const invalidNestedField = structuredClone(nestedPageLayout);
   invalidNestedField.rows[0].columns[0].blocks[0].attributes.layout.rows[0].columns[0].blocks[0].attributes.level = 9;
   assert.equal((await request(admin, { ...nestedForm, layout: JSON.stringify(invalidNestedField) })).status, 422);
@@ -2413,6 +2422,11 @@ try {
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.match((await request(layoutSliderPage.location.replace('route=admin', 'route=preview'))).body, /Heading edited in the builder/);
       assert.doesNotMatch((await request('index.php?page=layout-slider-page')).body, /Heading edited in the builder/);
+      await editorPage.goto(new URL(deepPage.location, base).href);
+      for (let level = 0; level < 3; level++) await editorPage.getByRole('button', { name: 'Edit embedded layout' }).click();
+      assert.equal(await editorPage.locator('.widget-inserter option[value="core/layout-builder"]').count(), 0);
+      await editorPage.getByRole('button', { name: 'Back to parent layout' }).click();
+      assert.equal(await editorPage.getByRole('button', { name: 'Edit embedded layout' }).count(), 1);
       await editorPage.goto(new URL(nestedPage.location, base).href);
       const nestedEditor = editorPage.getByRole('group', { name: 'Layout Builder', exact: true }).first();
       await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
@@ -2424,7 +2438,7 @@ try {
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
       const embeddedNewRow = editorPage.locator('[data-rows] > fieldset').nth(1);
       const embeddedWidgetSelector = embeddedNewRow.locator('.widget-inserter select').first();
-      assert.equal(await embeddedWidgetSelector.locator('option[value="core/layout-builder"]').count(), 0);
+      assert.equal(await embeddedWidgetSelector.locator('option[value="core/layout-builder"]').count(), 1);
       assert.equal(await embeddedWidgetSelector.locator('option[value="core/contact-form"]').count(), 0);
       await embeddedWidgetSelector.selectOption('core/heading');
       await embeddedNewRow.getByRole('button', { name: 'Add widget', exact: true }).click();

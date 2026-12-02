@@ -131,7 +131,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
     foreach ($site['blockPresets'] ?? [] as $presetId => $preset) $presetChoices[] = ['id' => $presetId, 'title' => $preset['title']];
 }
 ?>
-<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" data-presets="<?= escape(json_encode($presetChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
+<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-max-embedded-depth="<?= Layout::MAX_EMBEDDED_DEPTH ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" data-presets="<?= escape(json_encode($presetChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
 <h2 id="layout-heading">Page layout</h2>
 <div class="actions">
 <span class="actions" data-builder-history></span>

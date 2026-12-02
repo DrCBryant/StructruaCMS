@@ -57,8 +57,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     };
     $validateEmbeddedLayout = static function (array $nested) use ($registry): void {
         foreach (Layout::blocks($nested) as $block) {
-            if (in_array($block['type'], ['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
-                throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
+            if (in_array($block['type'], ['core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
+                throw new DomainException('Nested layouts cannot contain layout sliders, global blocks or contact forms.');
             }
             $registry->attributes($block);
         }
