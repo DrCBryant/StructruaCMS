@@ -1,5 +1,7 @@
 # Roadmap
 
+The widget inserter is in Vue and TypeScript. Continue migrating widget fields, canvas rendering and drag lifecycle.
+
 Widget structure controls are in Vue and TypeScript. Continue with widget fields, the inserter, canvas rendering and drag lifecycle.
 
 Row and column controls are in Vue and TypeScript. Continue migrating the canvas, widget controls and drag lifecycle.

@@ -3085,6 +3085,13 @@ try {
         await delay(200);
         await editorPage.mouse.up();
       };
+      const widgetSearch = editorPage.getByLabel('Find a widget').first();
+      await widgetSearch.fill('no widget has this name');
+      await editorPage.getByText('No matching widgets.', { exact: true }).waitFor();
+      await widgetSearch.fill('heading');
+      await widgetSearch.press('Enter');
+      assert.equal(await editorPage.locator('.widget-inserter select:focus').count(), 1);
+      await widgetSearch.clear();
       const favoriteFilter = editorPage.getByLabel('Favorites only').first();
       await favoriteFilter.check();
       assert.deepEqual(await editorPage.locator('.widget-inserter select').first().locator('option').allTextContents(), ['Heading']);

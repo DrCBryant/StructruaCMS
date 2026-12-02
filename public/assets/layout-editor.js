@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetInserters } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -183,93 +183,16 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
     sync();
   });
 
-  function createInserter(column, selectedLayout) {
-    const search = document.createElement('input');
-    search.type = 'search';
-    const widgets = document.createElement('select');
-    const favorites = document.createElement('input');
-    favorites.type = 'checkbox';
-    const results = document.createElement('p');
-    results.setAttribute('role', 'status');
-    const add = button('Add widget', () => {
-      const type = widgets.value;
-      const block = { id: id(), type, version: definitions[type].version, attributes: {} };
-      column.blocks.push(block);
-      return block.id;
-    });
+  const inserters = createWidgetInserters(id, widgetId => {
+    remember();
+    refresh(widgetId);
+  });
 
-    function filter() {
-      const selected = widgets.value;
-      const terms = search.value.toLowerCase().trim().split(/\s+/);
-      const groups = new Map();
-      let matches = 0;
-      widgets.replaceChildren();
-      for (const [type, widget] of insertable) {
-        if (navigation.depth && nestedForbidden.has(type)) continue;
-        if (type === 'core/layout-builder' && navigation.depth >= maxEmbeddedDepth) continue;
-        const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
-        if ((favorites.checked && !widget.favorite) || !terms.every(term => searchable.includes(term))) continue;
-        if (!groups.has(widget.category)) {
-          const group = document.createElement('optgroup');
-          group.label = widget.category;
-          groups.set(widget.category, group);
-          widgets.append(group);
-        }
-        groups.get(widget.category).append(new Option(widget.title, type));
-        matches++;
-      }
-      if (Array.from(widgets.options).some(option => option.value === selected)) widgets.value = selected;
-      const full = column.blocks.length >= 50;
-      widgets.disabled = matches === 0 || full;
-      add.disabled = widgets.disabled;
-      results.textContent = full ? 'This column is full.' : matches === 0 ? 'No matching widgets.' : '';
-    }
-
-    search.addEventListener('input', filter);
-    favorites.addEventListener('change', filter);
-    search.addEventListener('keydown', event => {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      if (!widgets.disabled) widgets.focus();
-    });
-    filter();
-    const inserter = document.createElement('div');
-    inserter.className = 'widget-inserter';
-    inserter.append(labeled('Find a widget', search), labeled('Favorites only', favorites), labeled('Widget', widgets), results, add);
-    if (blockPresets.length > 0 && navigation.depth === 0) {
-      const presetSelect = select(blockPresets.map(preset => [preset.id, preset.title]));
-      const presetButton = document.createElement('button');
-      presetButton.type = 'button';
-      presetButton.textContent = 'Insert preset';
-      presetButton.disabled = column.blocks.length >= 50;
-      presetButton.addEventListener('click', async () => {
-        presetButton.disabled = true;
-        results.textContent = '';
-        try {
-          const endpoint = new URL('./index.php', location.href);
-          endpoint.searchParams.set('route', 'block-presets');
-          endpoint.searchParams.set('load', presetSelect.value);
-          const response = await fetch(endpoint);
-          const result = await response.json();
-          if (!response.ok || !result.block) throw new Error(result.error || 'Preset unavailable.');
-          const definition = definitions[result.block.type];
-          if (!definition || definition.disabled || definition.version !== result.block.version) throw new Error('This widget cannot be inserted.');
-          if (!selectedLayout.rows.some(row => row.columns.includes(column)) || column.blocks.length >= 50) throw new Error('The destination changed. Try again.');
-          const block = structuredClone(result.block);
-          block.id = id();
-          column.blocks.push(block);
-          remember();
-          refresh(block.id);
-        } catch (error) {
-          results.textContent = error instanceof SyntaxError ? 'Preset unavailable.' : error.message;
-        } finally {
-          presetButton.disabled = column.blocks.length >= 50;
-        }
-      });
-      inserter.append(labeled('Block preset', presetSelect), presetButton);
-    }
-
-    return inserter;
+  function createInserter(column) {
+    const depth = navigation.depth;
+    const available = insertable.filter(([type]) => !(depth && nestedForbidden.has(type))
+      && !(type === 'core/layout-builder' && depth >= maxEmbeddedDepth));
+    return inserters.mount(column.blocks, available, depth === 0 ? blockPresets : []);
   }
 
   function insertFields(card, attributes, fields, focusId, ownerType) {
@@ -471,6 +394,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
 
   function refresh(focusId) {
     structure.clear();
+    inserters.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
@@ -556,7 +480,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
           blockList.append(card);
         });
 
-        columnBox.append(blockList, createInserter(column, selectedLayout));
+        columnBox.append(blockList, createInserter(column));
         if (window.Sortable) {
           sortables.push(new window.Sortable(blockList, {
             group: 'structura-widgets',

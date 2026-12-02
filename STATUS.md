@@ -1,5 +1,7 @@
 # Status
 
+The widget inserter now runs in Vue and TypeScript, including search, favorites and saved presets.
+
 Widget movement, duplication and removal controls now render through Vue and TypeScript.
 
 Row actions and column width and removal controls now render through Vue and TypeScript.
