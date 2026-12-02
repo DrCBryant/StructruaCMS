@@ -13,3 +13,8 @@ The shared slider accepts an optional three-to-sixty second interval for each wi
 ## Tiptap visual editing
 
 The Editor widget offers an opt-in Tiptap view of the existing structured blocks. It converts paragraphs, headings, single-level lists, quotes, bold, italic and links without storing HTML or changing the server-side format. Transactions that exceed the existing block or segment limits, contain invalid links or introduce unsupported nesting are rejected. The structured controls remain available; content with unrecognized extra fields is not converted. The compiled asset and dependency licenses ship with the application, while Tiptap packages are development-only. Tables, inline media and richer content require an explicitly validated schema extension and migration before visual editing can support them.
+
+
+## Inline images
+
+Structured text segments may contain an image source and alternative text instead of text. Images can use the existing site-root, managed-image or HTTPS source policy and optional safe links. Text and image content cannot coexist in one segment. Tiptap represents these as inline image nodes and rejects invalid URLs, incompatible marks and unsupported image attributes. Managed image types are checked on save and backup restore, while reference tracking protects their blobs. Existing segments require no migration. Tables, additional media types and richer image controls remain future work.

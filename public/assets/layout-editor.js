@@ -581,7 +581,7 @@ import { createBuilderHistory } from './builder-history.js';
                 const known = (object, keys) => object && typeof object === 'object' && !Array.isArray(object)
                   && Object.keys(object).every(key => keys.includes(key));
                 if (!Array.isArray(content) || content.some(item => !known(item, ['type', 'segments'])
-                  || !Array.isArray(item.segments ?? []) || (item.segments ?? []).some(segment => !known(segment, ['text', 'format', 'link'])))) {
+                  || !Array.isArray(item.segments ?? []) || (item.segments ?? []).some(segment => !known(segment, ['text', 'format', 'link', 'image', 'alt'])))) {
                   visualStatus.textContent = 'This content cannot yet be edited visually. Use the structured controls.';
                   return;
                 }
@@ -593,7 +593,7 @@ import { createBuilderHistory } from './builder-history.js';
                     block.attributes.blocks = value;
                     remember(visual);
                     sync();
-                  });
+                  }, mediaChoices.filter(asset => asset.kind === 'image'));
                   richEditors.push(mounted);
                   structured.hidden = true;
                   visualStatus.textContent = '';

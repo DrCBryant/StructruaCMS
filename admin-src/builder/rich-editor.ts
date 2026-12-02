@@ -1,9 +1,12 @@
 import { Editor, Extension } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
-import { fromTiptap, toTiptap, validLink, type TextBlock } from './rich-content';
+import Image from '@tiptap/extension-image';
+import { fromTiptap, toTiptap, validImageSource, validLink, type TextBlock } from './rich-content';
 
-export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void) {
+type ImageChoice = { url: string; title: string; alt: string };
+
+export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: (blocks: TextBlock[]) => void, images: ImageChoice[]) {
   const toolbar = document.createElement('div');
   toolbar.className = 'rich-editor-toolbar';
   const area = document.createElement('div');
@@ -37,7 +40,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
       strike: false, underline: false, trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
-    }), guard],
+    }), Image.configure({ inline: true, allowBase64: false }), guard],
     content: toTiptap(blocks),
     editorProps: { attributes: { 'aria-label': 'Visual text editor', role: 'textbox', 'aria-multiline': 'true' } },
     onUpdate: ({ editor: current }) => {
@@ -57,6 +60,27 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     button.addEventListener('click', command);
     return button;
   };
+  const imageSource = document.createElement('input');
+  imageSource.type = 'text';
+  imageSource.maxLength = 2048;
+  imageSource.setAttribute('aria-label', 'Visual image URL');
+  const imageAlt = document.createElement('input');
+  imageAlt.type = 'text';
+  imageAlt.maxLength = 500;
+  imageAlt.setAttribute('aria-label', 'Visual image alternative text');
+  const imagePicker = document.createElement('select');
+  imagePicker.setAttribute('aria-label', 'Choose inline image from Media');
+  const placeholder = document.createElement('option');
+  placeholder.value = ''; placeholder.textContent = 'Choose an image'; imagePicker.append(placeholder);
+  for (const image of images) {
+    const option = document.createElement('option'); option.value = image.url; option.textContent = image.title; imagePicker.append(option);
+  }
+  imagePicker.addEventListener('change', () => {
+    const selected = images.find(image => image.url === imagePicker.value);
+    if (!selected) return;
+    imageSource.value = selected.url;
+    if (!imageAlt.value) imageAlt.value = selected.alt;
+  });
   const blockType = document.createElement('select');
   blockType.setAttribute('aria-label', 'Text style');
   for (const [value, label] of [['paragraph', 'Paragraph'], ['2', 'Heading 2'], ['3', 'Heading 3'],
@@ -80,6 +104,14 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
       editor.chain().focus().extendMarkRange('link').setLink({ href: link.value }).run();
     }),
     action('Remove link', () => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); }),
+    imagePicker, imageSource, imageAlt,
+    action('Insert image', () => {
+      if (!validImageSource(imageSource.value) || new TextEncoder().encode(imageAlt.value).length > 500) {
+        status.textContent = 'Choose an image or enter a valid site path or HTTPS image URL.';
+        return;
+      }
+      editor.chain().focus().setImage({ src: imageSource.value, alt: imageAlt.value }).run();
+    }),
   );
   const updateControls = () => {
     for (const [type, button] of toggles) button.setAttribute('aria-pressed', String(editor.isActive(type)));

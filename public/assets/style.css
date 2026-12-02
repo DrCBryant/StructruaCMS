@@ -263,3 +263,5 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .rich-editor-toolbar input { min-inline-size: 12rem; }
 .tiptap { min-block-size: 8rem; padding: .75rem; border: 1px solid #68727e; background: #fff; color: #17212b; white-space: pre-wrap; }
 .tiptap:focus-visible { outline: 3px solid #235c96; outline-offset: 2px; }
+
+.widget-editor img, .tiptap img { max-inline-size: 100%; block-size: auto; }

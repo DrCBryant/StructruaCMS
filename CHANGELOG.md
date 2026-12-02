@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add validated inline images to structured and Tiptap editor content.
+
 - Add an opt-in Tiptap visual editor for the existing structured Editor widget.
 
 - Begin the Vue/TypeScript Page Builder migration with the existing undo/redo workflow.

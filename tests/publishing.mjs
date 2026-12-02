@@ -1981,6 +1981,36 @@ try {
   assert.equal((await request(admin, { ...richForm, layout: JSON.stringify(badRichLayout) })).status, 422);
   const richPage = await request(admin, richForm);
   assert.equal(richPage.status, 303);
+  const imageIdsBeforeInline = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const inlineImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !imageIdsBeforeInline.has(id));
+  assert.ok(inlineImageId);
+  const inlineLayout = structuredClone(richLayout);
+  inlineLayout.rows[0].columns[0].blocks[0].attributes.blocks[1].segments.push({ image: '?media=' + inlineImageId, alt: 'Picture <alt>', link: '/gallery' });
+  const inlineForm = { ...richForm, title: 'Inline image page', slug: 'inline-image-page', layout: JSON.stringify(inlineLayout) };
+  const inlineBad = structuredClone(inlineLayout);
+  inlineBad.rows[0].columns[0].blocks[0].attributes.blocks[1].segments.at(-1).text = 'Hidden text';
+  assert.equal((await request(admin, { ...inlineForm, layout: JSON.stringify(inlineBad) })).status, 422);
+  inlineBad.rows[0].columns[0].blocks[0].attributes.blocks[1].segments[2] = { image: 'javascript:alert(1)', alt: 'Bad' };
+  assert.equal((await request(admin, { ...inlineForm, layout: JSON.stringify(inlineBad) })).status, 422);
+  inlineBad.rows[0].columns[0].blocks[0].attributes.blocks[1].segments[2] = { image: '?media=' + pdfId, alt: 'Not an image' };
+  assert.equal((await request(admin, { ...inlineForm, layout: JSON.stringify(inlineBad) })).status, 422);
+  const inlinePage = await request(admin, inlineForm);
+  assert.equal(inlinePage.status, 303);
+  const inlineMarkup = (await request('index.php?page=inline-image-page')).body;
+  assert.match(inlineMarkup, new RegExp('<a href="/gallery"><img src="\\?media=' + inlineImageId + '" alt="Picture &lt;alt&gt;"'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: inlineImageId, confirm: 'yes' })).status, 422);
+  const inlineCarousel = { rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [{
+    id: 'carousel', type: 'core/anything-carousel', version: 1, attributes: { slides: [{ blocks: [
+      { type: 'paragraph', segments: [{ image: '?media=' + inlineImageId, alt: 'Carousel image' }] },
+    ] }] },
+  }] }] }] };
+  const inlineCarouselForm = { ...richForm, title: 'Inline carousel', slug: 'inline-carousel', layout: JSON.stringify(inlineCarousel) };
+  const invalidInlineCarousel = structuredClone(inlineCarousel);
+  invalidInlineCarousel.rows[0].columns[0].blocks[0].attributes.slides[0].blocks[0].segments[0].text = 'Conflicting text';
+  assert.equal((await request(admin, { ...inlineCarouselForm, layout: JSON.stringify(invalidInlineCarousel) })).status, 422);
+  assert.equal((await request(admin, inlineCarouselForm)).status, 303);
+  assert.match((await request('index.php?page=inline-carousel')).body, /alt="Carousel image"/);
   const visualPage = await request(admin, { ...richForm, title: 'Visual editor page', slug: 'visual-editor-page' });
   assert.equal(visualPage.status, 303);
   const richPublic = (await request('index.php?page=rich-page')).body;
@@ -2428,6 +2458,13 @@ try {
       assert.equal(await visualWidget.getByText('Enter a valid site path or HTTP(S) URL.').isVisible(), true);
       await visualWidget.getByLabel('Link destination', { exact: true }).fill('/contact');
       await visualWidget.getByRole('button', { name: 'Set link' }).click();
+      await visualText.locator('ul li').last().click();
+      await editorPage.keyboard.press('End');
+      await visualWidget.getByLabel('Choose inline image from Media').selectOption('?media=' + inlineImageId);
+      assert.equal(await visualWidget.getByLabel('Visual image alternative text', { exact: true }).inputValue(), 'Pixel');
+      await visualWidget.getByLabel('Visual image alternative text', { exact: true }).fill('Visual <image>');
+      await visualWidget.getByRole('button', { name: 'Insert image' }).click();
+      assert.equal(await visualText.locator('img[src]').count(), 1);
       await visualWidget.getByRole('button', { name: 'Use structured controls' }).click();
       const visualSavedLayout = await editorPage.locator('input[name="layout"]').inputValue();
       assert.match(visualSavedLayout, /visual /);
@@ -2442,9 +2479,13 @@ try {
       assert.match(visualDraft, /visual <a href="\/contact"><strong>addition<\/strong><\/a>/);
       assert.match(visualDraft, /<strong>Our &lt;mission&gt;<\/strong>/);
       assert.match(visualDraft, /<a href="\/story"><em>our story<\/em><\/a>/);
+      assert.match(visualDraft, new RegExp('<img src="\\?media=' + inlineImageId + '" alt="Visual &lt;image&gt;"'));
       assert.doesNotMatch((await request('index.php?page=visual-editor-page')).body, /visual addition/);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.match((await request('index.php?page=visual-editor-page')).body, /visual <a href="\/contact"><strong>addition<\/strong><\/a>/);
+      await editorPage.goto(new URL(visualPage.location, base).href);
+      await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
+      assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('img[src]').getAttribute('alt'), 'Visual <image>');
       await editorPage.goto(new URL(articlesAdmin, base).href);
       await editorPage.getByLabel('Category name').fill('Arts');
       await editorPage.getByLabel('Category slug').fill('arts');
@@ -3264,6 +3305,8 @@ try {
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);
   assert.match((await request('index.php?page=blog-page')).body, /widget-recent-posts[\s\S]*A second story[\s\S]*Community story/);
   assert.doesNotMatch((await request('index.php?collection=articles&category=private')).body, /Community story/);
+  assert.match((await request('index.php?page=inline-image-page')).body, new RegExp('src="\\?media=' + inlineImageId + '"'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: inlineImageId, confirm: 'yes' })).status, 422);
   const restoredVideo = await fetch(new URL('index.php?media=' + videoId, base));
   assert.equal(restoredVideo.headers.get('content-type'), 'video/webm');
   assert.deepEqual(Buffer.from(await restoredVideo.arrayBuffer()), managedWebm);

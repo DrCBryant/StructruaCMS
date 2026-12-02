@@ -11,6 +11,17 @@ describe('structured rich content', () => {
     ];
     expect(fromTiptap(toTiptap(blocks))).toEqual(blocks);
   });
+  it('round trips inline images and their optional links', () => {
+    const image = { type: 'paragraph', segments: [
+      { text: 'Before', format: 'normal', link: '' },
+      { text: '', format: 'normal', link: '/gallery', image: '?media=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', alt: 'A picture' },
+      { text: 'After', format: 'italic', link: '' },
+    ] };
+    expect(fromTiptap(toTiptap([image]))).toEqual([image]);
+    expect(fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: 'data:image/png;base64,AAAA', alt: '' } }] }] })).toBeNull();
+    expect(fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: 'http://example.test/a.png', alt: '' } }] }] })).toBeNull();
+    expect(fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: '/image.png', alt: 'x'.repeat(501) } }] }] })).toBeNull();
+  });
   it('rejects unsupported nesting and oversized content', () => {
     expect(fromTiptap({ type: 'doc', content: [{ type: 'table' }] })).toBeNull();
     const split = fromTiptap({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'a'.repeat(4001) }] }] });

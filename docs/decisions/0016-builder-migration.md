@@ -5,3 +5,5 @@ Migrate the existing Page Builder incrementally to Vue 3 and TypeScript, preserv
 Vite builds the administrative asset with its public-directory copying disabled. TypeScript and Vitest cover the history state, and the existing integration suite exercises the actual builder and PHP endpoints. Subsequent slices must migrate the remaining editor and integrate Tiptap without introducing a second persisted layout format or losing existing content.
 
 The Tiptap visual editor is lazy-loaded for the existing Editor widget and writes the same structured blocks through the existing history and save path. Its first scope is bounded by the current server schema; the rest of the builder remains on the existing implementation.
+
+The Tiptap Editor now supports inline images via a typed extension of the existing structured segment model. The server remains authoritative for source validation, media type and backup checks.

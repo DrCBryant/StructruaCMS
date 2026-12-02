@@ -194,6 +194,25 @@ final class Media
         }, true);
     }
 
+    public static function inlineImageReferences(array $layout): array
+    {
+        $ids = [];
+        foreach (Layout::allBlocks($layout) as $block) {
+            $items = match ($block['type']) {
+                'core/editor' => [$block['attributes']],
+                'core/anything-carousel' => $block['attributes']['slides'] ?? [],
+                default => [],
+            };
+            foreach ($items as $item) foreach ($item['blocks'] ?? [] as $textBlock) {
+                foreach ($textBlock['segments'] ?? [] as $segment) {
+                    $image = $segment['image'] ?? '';
+                    if (is_string($image) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $image, $match)) $ids[$match[1]] = true;
+                }
+            }
+        }
+        return array_keys($ids);
+    }
+
     public static function videoReferences(array $layout): array
     {
         $ids = [];

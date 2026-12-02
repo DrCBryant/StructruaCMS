@@ -235,6 +235,17 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
+    $validateRichContent = static function (array $settings): void {
+        foreach ($settings['blocks'] as $block) {
+            foreach ($block['segments'] as $segment) {
+                if ($segment['image'] !== '' && ($segment['text'] !== '' || $segment['format'] !== 'normal')) {
+                    throw new DomainException('An image segment cannot also contain text or emphasis.');
+                }
+                if ($segment['image'] === '' && $segment['alt'] !== '') throw new DomainException('Alternative text needs an image.');
+            }
+        }
+    };
+
     $registry->register('core/editor', 'Editor', 'Content', 1, [
         'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
             'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
@@ -244,6 +255,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
                     'options' => ['normal', 'bold', 'italic', 'bold-italic']],
                 'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+                'image' => ['type' => 'image-url', 'altField' => 'alt', 'label' => 'Inline image URL (optional)', 'default' => '', 'maxLength' => 2048],
+                'alt' => ['type' => 'text', 'label' => 'Inline image alternative text', 'default' => '', 'maxLength' => 500],
             ]],
         ]],
     ], static function (array $settings): string {
@@ -252,10 +265,15 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         foreach ($settings['blocks'] as $block) {
             $content = '';
             foreach ($block['segments'] as $segment) {
-                if ($segment['text'] === '') continue;
-                $text = escape($segment['text']);
-                if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
-                if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+                if ($segment['image'] !== '') {
+                    $text = '<img src="' . escape($segment['image']) . '" alt="' . escape($segment['alt'])
+                        . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+                } else {
+                    if ($segment['text'] === '') continue;
+                    $text = escape($segment['text']);
+                    if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
+                    if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+                }
                 if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
                 $content .= $text;
             }
@@ -278,7 +296,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         }
         if ($list !== '') $output .= '</' . $list . '>';
         return $output === '' ? '' : '<div class="widget-editor">' . $output . '</div>';
-    });
+    }, null, $validateRichContent);
 
     $sliderFields = [
         'autoplay' => ['type' => 'select', 'label' => 'Automatic slide rotation', 'default' => 'no', 'options' => ['no', 'yes']],
@@ -349,8 +367,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         }
         return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel', $settings);
     }, static fn (array $settings): array => ['./assets/widget-slider.js'],
-        static function (array $settings) use ($validateEmbeddedLayout): void {
-            foreach ($settings['slides'] as $slide) $validateEmbeddedLayout($slide['layout']);
+        static function (array $settings) use ($validateEmbeddedLayout, $validateRichContent): void {
+            foreach ($settings['slides'] as $slide) {
+                $validateEmbeddedLayout($slide['layout']);
+                $validateRichContent($slide);
+            }
         });
 
     $registry->register('core/hero', 'Hero Image', 'Images', 1, $sliderFields + [

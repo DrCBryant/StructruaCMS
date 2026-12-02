@@ -71,23 +71,28 @@ final class Backup
         foreach (GlobalBlocks::usage($pages, $site['reusableLayouts'] ?? []) as $id => $_) {
             if (!isset($site['globalBlocks'][$id])) throw new DomainException('A global block reference is missing.');
         }
-        $validateVideoReferences = static function (array $layout) use ($media): void {
+        $validateManagedReferences = static function (array $layout) use ($media): void {
+            foreach (Media::inlineImageReferences($layout) as $id) {
+                if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== 'image') {
+                    throw new DomainException('An editor widget references an unavailable image.');
+                }
+            }
             foreach (Media::videoReferences($layout) as $id) {
                 if (($media[$id]['kind'] ?? null) !== 'video') throw new DomainException('A video widget references an unavailable video.');
             }
         };
-        foreach ($site['reusableLayouts'] ?? [] as $item) $validateVideoReferences($item['layout']);
+        foreach ($site['reusableLayouts'] ?? [] as $item) $validateManagedReferences($item['layout']);
         foreach (['globalBlocks', 'blockPresets'] as $library) {
             foreach ($site[$library] ?? [] as $item) {
                 $block = $item['block'];
                 $block['id'] = 'widget';
-                $validateVideoReferences(['rows' => [['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => [$block]]]]]]);
+                $validateManagedReferences(['rows' => [['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => [$block]]]]]]);
             }
         }
         foreach ($pages as $page) {
             foreach ([$page['draft'], $page['published'], ...array_values($page['revisions'])] as $snapshot) {
                 if ($snapshot !== null) {
-                    $validateVideoReferences($snapshot['layout']);
+                    $validateManagedReferences($snapshot['layout']);
                     foreach (Media::references($snapshot) as $id) {
                         if (!isset($media[$id])) {
                             throw new DomainException('A page references an image that is missing from the backup.');
