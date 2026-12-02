@@ -1065,6 +1065,29 @@ try {
   assert.match(nestedPublic, /nested-row-[a-f0-9]+-0\{grid-template-columns:minmax\(0,30fr\) minmax\(0,70fr\)/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: nestedMediaId, confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?search=First%20content')).body, /nested-layouts/);
+
+  const secondSlideLayout = structuredClone(nestedContent);
+  secondSlideLayout.rows[0].columns[0].blocks[0].attributes.text = 'Second slide heading';
+  const layoutSlider = { rows: [{ id: 'slider-outer-row', columns: [{ id: 'slider-outer-col', width: 100, blocks: [
+    { id: 'layout-slider', type: 'core/layout-slider', version: 1, attributes: { label: 'Layout stories', slides: [
+      { layout: nestedContent }, { layout: secondSlideLayout },
+    ] } },
+  ] }] }] };
+  const layoutSliderForm = { action: 'publish', version: '0', title: 'Layout slider page', slug: 'layout-slider-page', layout: JSON.stringify(layoutSlider) };
+  assert.equal((await request(admin, layoutSliderForm, true)).status, 403);
+  const badLayoutSlider = structuredClone(layoutSlider);
+  badLayoutSlider.rows[0].columns[0].blocks[0].attributes.slides[0].layout.rows[0].columns[0].blocks[0].type = 'core/layout-slider';
+  assert.equal((await request(admin, { ...layoutSliderForm, layout: JSON.stringify(badLayoutSlider) })).status, 422);
+  badLayoutSlider.rows[0].columns[0].blocks[0].attributes.slides = Array(21).fill({ layout: { rows: [] } });
+  assert.equal((await request(admin, { ...layoutSliderForm, layout: JSON.stringify(badLayoutSlider) })).status, 422);
+  const layoutSliderPage = await request(admin, layoutSliderForm);
+  assert.equal(layoutSliderPage.status, 303);
+  const layoutSliderPublic = (await request('index.php?page=layout-slider-page')).body;
+  assert.match(layoutSliderPublic, /aria-label="Layout stories"[\s\S]*Embedded &lt;heading&gt;[\s\S]*Second slide heading/);
+  assert.equal(new Set(Array.from(layoutSliderPublic.matchAll(/id="(widget-tabs-nested-[a-f0-9]+-0-tab)"/g), match => match[1])).size, 2);
+  assert.equal((layoutSliderPublic.match(/src="\.\/assets\/widget-tabs\.js"/g) || []).length, 1);
+  assert.equal((layoutSliderPublic.match(/src="\.\/assets\/widget-slider\.js"/g) || []).length, 1);
+  assert.match((await request('index.php?search=Second%20slide%20heading')).body, /layout-slider-page/);
   const entryTemplateLayout = JSON.stringify({ rows: [{ id: 'template-row', columns: [{ id: 'template-col', width: 100, blocks: [
     { id: 'entry-title', type: 'core/entry-title', version: 1, attributes: {} },
     { id: 'entry-body', type: 'core/post-content', version: 1, attributes: {} },
@@ -1163,7 +1186,7 @@ try {
 
   const widgets = 'index.php?route=widgets';
   assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
-  assert.match((await request(widgets + '&q=heading')).body, /In use: 4 draft instances and 4 published instances/);
+  assert.match((await request(widgets + '&q=heading')).body, /In use: 6 draft instances and 6 published instances/);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading', csrf: 'bad' })).status, 403);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/nonexistent' })).status, 422);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
@@ -1179,6 +1202,7 @@ try {
   assert.equal((await request(builtPage.location, { ...builtForm, action: 'save', version: '2' })).status, 303);
   assert.match((await request('index.php?page=builder')).body, /Heading edited in the builder/);
   assert.equal((await request(admin, { ...nestedForm, slug: 'disabled-nested' })).status, 422);
+  assert.equal((await request(admin, { ...layoutSliderForm, slug: 'disabled-layout-slider' })).status, 422);
   assert.equal((await request(nestedPage.location, { ...nestedForm, action: 'save', version: '1' })).status, 303);
   assert.equal((await request(widgets, { action: 'enable', widget: 'core/heading' })).status, 303);
   assert.doesNotMatch((await request(admin)).body, /&quot;disabled&quot;:true/);
@@ -1851,6 +1875,31 @@ try {
       await firstNestedTabs.getByRole('tab', { name: 'Second nested' }).click();
       assert.equal(await embeddedInstances.first().getByText('Second content').isVisible(), true);
       assert.equal(await embeddedInstances.nth(1).getByText('First content').isVisible(), true);
+      await editorPage.goto(new URL('index.php?page=layout-slider-page', base).href);
+      const layoutCarousel = editorPage.getByRole('region', { name: 'Layout stories' });
+      assert.equal(await layoutCarousel.getByRole('heading', { name: 'Embedded <heading>' }).isVisible(), true);
+      await layoutCarousel.getByRole('button', { name: 'Next slide' }).click();
+      assert.equal(await layoutCarousel.getByRole('heading', { name: 'Second slide heading' }).isVisible(), true);
+      const activeSlide = layoutCarousel.locator(':scope > [data-slide]').nth(1);
+      await activeSlide.getByRole('tab', { name: 'Second nested' }).click();
+      assert.equal(await activeSlide.getByText('Second content').isVisible(), true);
+      const noScriptLayoutSlider = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await noScriptLayoutSlider.newPage();
+        await page.goto(new URL('index.php?page=layout-slider-page', base).href);
+        assert.equal(await page.getByRole('heading', { name: 'Embedded <heading>' }).isVisible(), true);
+        assert.equal(await page.getByRole('heading', { name: 'Second slide heading' }).isVisible(), true);
+      } finally { await noScriptLayoutSlider.close(); }
+      await editorPage.goto(new URL(layoutSliderPage.location, base).href);
+      const layoutSliderEditor = editorPage.getByRole('group', { name: 'Layout Slider', exact: true });
+      const firstLayoutSlide = layoutSliderEditor.getByRole('group', { name: 'Slides', exact: true }).getByRole('group', { name: 'Item 1', exact: true });
+      await firstLayoutSlide.getByLabel('Reusable layout to embed').selectOption(libraryId);
+      await firstLayoutSlide.getByRole('button', { name: 'Copy reusable layout' }).click();
+      await firstLayoutSlide.getByText('1 embedded rows').waitFor();
+      await editorPage.waitForFunction(() => document.querySelector('input[name="layout"]').value.includes('Heading edited in the builder'));
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.match((await request(layoutSliderPage.location.replace('route=admin', 'route=preview'))).body, /Heading edited in the builder/);
+      assert.doesNotMatch((await request('index.php?page=layout-slider-page')).body, /Heading edited in the builder/);
       await editorPage.goto(new URL(nestedPage.location, base).href);
       const nestedEditor = editorPage.getByRole('group', { name: 'Layout Builder', exact: true }).first();
       await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
@@ -2601,6 +2650,7 @@ try {
   assert.match((await request(newsAdmin)).body, /Private update/);
   assert.match((await request('index.php?page=rich-page')).body, /our story/);
   assert.match((await request('index.php?page=nested-layouts')).body, /Embedded &lt;heading&gt;/);
+  assert.match((await request('index.php?page=layout-slider-page')).body, /Second slide heading/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: nestedMediaId, confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?page=post-loop-page')).body, /<strong>Budget<\/strong>[\s\S]*Renovation/);
   assert.match((await request('index.php?page=community-carousel')).body, /First &lt;story&gt;[\s\S]*Second story/);

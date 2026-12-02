@@ -1,6 +1,8 @@
 # Status
 
-Layout Builder can embed an independent snapshot copied from a saved reusable layout. Embedded rows retain their column widths and interactive widget scripts, with isolated styles and instance IDs. One level is supported; embedded layouts cannot contain another Layout Builder, a global block or a contact form. Direct nested editing and deeper nesting remain pending.
+Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, autoplay, backgrounds and transitions remain pending.
+
+Layout Builder can embed an independent snapshot copied from a saved reusable layout. Embedded rows retain their column widths and interactive widget scripts, with isolated styles and instance IDs. One level is supported; embedded layouts cannot contain another Layout Builder, Layout Slider, a global block or a contact form. Direct nested editing and deeper nesting remain pending.
 
 Post Loop queries published collection entries with category, ordering and limit controls. Its ordered template elements render linked titles, entry bodies and typed collection fields, including managed images and published relationship targets. A responsive column setting is available. Arbitrary reusable layouts, widget pagination and richer query controls remain pending.
 

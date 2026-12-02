@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Layout Slider with independent reusable-layout slides.
+
 - Add embedded reusable-layout snapshots with isolated styles and interactive widgets.
 
 - Add Post Loop with ordered entry bindings, collection filters and responsive columns.

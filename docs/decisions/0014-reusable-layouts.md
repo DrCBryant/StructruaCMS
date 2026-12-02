@@ -15,3 +15,7 @@ Store up to 50 named single-widget snapshots in a separate versioned preset libr
 ## Embedded layout snapshots
 
 Layout Builder copies a saved reusable layout into its widget attributes, so editing or deleting the source does not affect a placed instance. Nested row styles and widget IDs are scoped per host widget, and scripts are propagated and deduplicated by the parent renderer. Embedded nodes undergo structural and widget validation, disabled-widget checks use hierarchical identities, and existing recursive media-reference tracking protects assets. The first implementation allows one embedded level and rejects nested layout builders, global blocks and contact forms because their recursion, authorization and public form routing require further work. The editor copies from the reusable library; direct nested editing is pending.
+
+## Layout Slider snapshots
+
+Layout Slider stores up to 20 independent embedded-layout snapshots and uses the shared slider controller. Each slide receives its own style and widget ID scope, and its assets propagate to the page. The same one-level restrictions, hierarchical disabled-widget checks, recursive media tracking and backup validation apply to each slide. Slide reordering while a contained widget is disabled is currently rejected when it changes the widget path. Direct layout editing, deeper nesting and richer slider behavior remain pending.

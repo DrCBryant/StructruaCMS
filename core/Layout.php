@@ -40,12 +40,10 @@ final class Layout
                         || !is_array($block['attributes'] ?? null)) {
                         throw new DomainException('Invalid widget document.');
                     }
-                    if ($depth > 0 && in_array($block['type'], ['core/layout-builder', 'core/global-block', 'core/contact-form'], true)) {
+                    if ($depth > 0 && in_array($block['type'], ['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
                         throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
                     }
-                    if ($block['type'] === 'core/layout-builder') {
-                        $nested = $block['attributes']['layout'] ?? ['rows' => []];
-                        if (!is_array($nested)) throw new DomainException('Invalid nested layout.');
+                    foreach (self::embeddedLayouts($block) as $nested) {
                         self::validateDepth($nested, $depth + 1);
                     }
                 }
@@ -100,10 +98,29 @@ final class Layout
         foreach (self::blocks($layout) as $block) {
             $path = $prefix . '/' . $block['id'];
             yield $path => $block;
-            if ($block['type'] === 'core/layout-builder') {
-                yield from self::blockPaths($block['attributes']['layout'] ?? ['rows' => []], $path);
+            foreach (self::embeddedLayouts($block) as $index => $nested) {
+                $nestedPath = $block['type'] === 'core/layout-builder' ? $path : $path . '/slide-' . $index;
+                yield from self::blockPaths($nested, $nestedPath);
             }
         }
+    }
+
+    private static function embeddedLayouts(array $block): array
+    {
+        if ($block['type'] === 'core/layout-builder') {
+            $nested = $block['attributes']['layout'] ?? ['rows' => []];
+            if (!is_array($nested)) throw new DomainException('Invalid nested layout.');
+            return [$nested];
+        }
+        if ($block['type'] !== 'core/layout-slider') return [];
+        $slides = $block['attributes']['slides'] ?? [];
+        if (!is_array($slides) || !array_is_list($slides) || count($slides) > 20) throw new DomainException('Invalid layout slides.');
+        $layouts = [];
+        foreach ($slides as $slide) {
+            if (!is_array($slide) || !is_array($slide['layout'] ?? ['rows' => []])) throw new DomainException('Invalid layout slide.');
+            $layouts[] = $slide['layout'] ?? ['rows' => []];
+        }
+        return $layouts;
     }
 
     private static function node(mixed $node, array &$ids): void

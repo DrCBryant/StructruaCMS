@@ -45,22 +45,27 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
     ], static fn (array $settings): string => $renderEntryField($settings, $entryContext));
 
-    $registry->register('core/layout-builder', 'Layout Builder', 'Layout', 1, [
-        'layout' => ['type' => 'layout', 'label' => 'Embedded layout', 'default' => ['rows' => []]],
-    ], static function (array $settings, ?string $id) use ($registry): string {
-        if ($settings['layout']['rows'] === []) return '';
-        $scope = substr(hash('sha256', $id ?? 'embedded'), 0, 24);
-        $layout = Layout::render($settings['layout'], $registry, false, $scope);
+    $renderEmbeddedLayout = static function (array $nested, string $instance) use ($registry): string {
+        if ($nested['rows'] === []) return '';
+        $scope = substr(hash('sha256', $instance), 0, 24);
+        $layout = Layout::render($nested, $registry, false, $scope);
         $registry->addEmbeddedAssets($layout);
-        return '<div class="widget-layout-builder">' . $layout['body'] . '</div>';
-    }, null, static function (array $settings) use ($registry): void {
-        foreach (Layout::blocks($settings['layout']) as $block) {
-            if (in_array($block['type'], ['core/layout-builder', 'core/global-block', 'core/contact-form'], true)) {
+        return $layout['body'];
+    };
+    $validateEmbeddedLayout = static function (array $nested) use ($registry): void {
+        foreach (Layout::blocks($nested) as $block) {
+            if (in_array($block['type'], ['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form'], true)) {
                 throw new DomainException('Nested layouts cannot contain layouts, global blocks or contact forms.');
             }
             $registry->attributes($block);
         }
-    });
+    };
+    $registry->register('core/layout-builder', 'Layout Builder', 'Layout', 1, [
+        'layout' => ['type' => 'layout', 'label' => 'Embedded layout', 'default' => ['rows' => []]],
+    ], static function (array $settings, ?string $id) use ($renderEmbeddedLayout): string {
+        $body = $renderEmbeddedLayout($settings['layout'], $id ?? 'embedded');
+        return $body === '' ? '' : '<div class="widget-layout-builder">' . $body . '</div>';
+    }, null, static fn (array $settings) => $validateEmbeddedLayout($settings['layout']));
 
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
@@ -285,6 +290,23 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<section class="widget-slider" data-slider role="region" aria-roledescription="carousel" aria-label="'
             . escape($label) . '">' . $items . $controls . '</section>';
     };
+
+    $registry->register('core/layout-slider', 'Layout Slider', 'Layout', 1, [
+        'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Layout slider', 'maxLength' => 200],
+        'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20, 'fields' => [
+            'layout' => ['type' => 'layout', 'label' => 'Slide layout', 'default' => ['rows' => []]],
+        ]],
+    ], static function (array $settings, ?string $id) use ($renderSlider, $renderEmbeddedLayout): string {
+        $slides = [];
+        foreach ($settings['slides'] as $index => $slide) {
+            $body = $renderEmbeddedLayout($slide['layout'], ($id ?? 'layout-slider') . ':' . $index);
+            if ($body !== '') $slides[] = '<div class="widget-layout-slide">' . $body . '</div>';
+        }
+        return $renderSlider($slides, trim($settings['label']) ?: 'Layout slider');
+    }, static fn (array $settings): array => ['./assets/widget-slider.js'],
+        static function (array $settings) use ($validateEmbeddedLayout): void {
+            foreach ($settings['slides'] as $slide) $validateEmbeddedLayout($slide['layout']);
+        });
 
     $registry->register('core/image-slider', 'Image Slider', 'Images', 1, [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Image slider', 'maxLength' => 200],
