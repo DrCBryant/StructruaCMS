@@ -39,3 +39,4 @@ export function createBuilderHistory(host: HTMLElement, initial: string, restore
 }
 
 export { createBuilderAutosave } from './autosave';
+export { createLivePreview } from './live-preview';

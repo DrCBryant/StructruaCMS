@@ -1,5 +1,7 @@
 # Changelog
 
+Page Builder: add an opt-in live preview for unsaved layout and page content with desktop, tablet and phone widths.
+
 Page Builder: add validated per-row phone, tablet or no-stack settings with the existing phone behavior as the default.
 
 Page Builder: move layout autosave and status into the TypeScript/Vue integration, preserving versioned draft saves and pending form submissions.

@@ -1,5 +1,7 @@
 # Roadmap
 
+The Page Builder offers an opt-in live preview of unsaved layout, title, body and template changes at desktop, tablet and phone widths. Expand the editing experience, recursive structures and remaining responsive settings.
+
 Rows support phone, tablet or no automatic column stacking. Complete column and widget responsive settings and their live editing previews.
 
 The Page Builder autosave controller has moved into the Vue and TypeScript integration. Migrate the remaining structural editor, preview and responsive controls while preserving existing layout and draft behavior.

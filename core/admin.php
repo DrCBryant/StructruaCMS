@@ -165,6 +165,49 @@ if ($post && $route === 'admin' && $action === 'validate-layout') {
 }
 
 $id = field($_GET, 'id') ?: null;
+if ($post && $route === 'admin' && $action === 'preview-layout') {
+    header('Cache-Control: no-store');
+    try {
+        [$site, $records, $page] = $store->locked(function () use ($store, $actor, $id): array {
+            $site = $store->read('site');
+            $records = $store->pages();
+            if ($id !== null && !isset($records[$id])) throw new DomainException('Page not found.');
+            $previous = $id === null ? ['rows' => []] : ($records[$id]['draft']['layout'] ?? ['rows' => []]);
+            $layout = Layout::fromEditor(field($_POST, 'layout'), blockRegistry($site), $site['disabledWidgets'] ?? [], $previous);
+            if ($actor['role'] === 'author') GlobalBlocks::restrictAuthor($previous, $layout);
+            foreach (Media::inlineImageReferences($layout) as $mediaId) {
+                $asset = $store->read('media/' . $mediaId);
+                if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') throw new DomainException('Choose an uploaded image.');
+            }
+            foreach (Media::videoReferences($layout) as $mediaId) {
+                $asset = $store->read('media/' . $mediaId);
+                if (($asset['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
+            }
+            foreach (Media::references($layout) as $mediaId) {
+                if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced media item is unavailable.');
+            }
+            $title = field($_POST, 'title');
+            $body = field($_POST, 'body');
+            $template = field($_POST, 'template');
+            if (strlen($title) > 200 || strlen($body) > 100000 || !isset(PageDocument::TEMPLATES[$template])) {
+                throw new DomainException('The page fields are invalid.');
+            }
+            $page = $id === null ? [] : $records[$id]['draft'];
+            $page['title'] = $title;
+            $page['body'] = $body;
+            $page['template'] = $template;
+            $page['layout'] = $layout;
+            return [$site, $records, $page];
+        });
+        $paths = Pages::paths($records, 'published');
+        render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'pageId' => $id, 'previewFrame' => true]);
+    } catch (DomainException $error) {
+        http_response_code(422);
+        securityPolicy(allowEmbedding: true);
+        echo '<p role="alert">' . escape($error->getMessage()) . '</p>';
+    }
+    return;
+}
 if ($post && $route === 'admin' && !$treeAction) {
     $version = filter_var(field($_POST, 'version'), FILTER_VALIDATE_INT);
     $input = [
@@ -262,4 +305,5 @@ $mediaChoices = ($record['archived'] ?? false) || $actor['role'] === 'author' ? 
     ],
     $store->media()
 ));
+securityPolicy(allowFrame: true);
 render('admin', compact('site', 'records', 'paths', 'children', 'id', 'record', 'editing', 'problem', 'formVersion', 'mediaChoices', 'actor', 'parentPaths'));

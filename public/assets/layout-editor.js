@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createLivePreview } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -38,8 +38,12 @@ import { createBuilderAutosave, createBuilderHistory } from './builder-history.j
   const autosave = createBuilderAutosave(form, editor.querySelector('[data-autosave]'),
     editor.querySelector('[data-layout-status]'), payload, saved, editorUrl);
 
+  const livePreview = createLivePreview(editor, form, editorUrl);
+
   function sync() {
-    autosave.sync(JSON.stringify(layout));
+    const snapshot = JSON.stringify(layout);
+    autosave.sync(snapshot);
+    livePreview.update(snapshot);
   }
 
   function remember(field = null) {

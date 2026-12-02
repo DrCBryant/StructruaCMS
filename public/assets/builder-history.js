@@ -2577,8 +2577,42 @@ function ga(e, t, n, r, i, a) {
 		f.then(() => t.requestSubmit(n instanceof HTMLElement ? n : void 0));
 	}, !0), { sync: m };
 }
-// admin-src/builder/history-controls.ts
+// admin-src/builder/live-preview.ts
 function _a(e, t, n) {
+	let r = e.querySelector("[data-live-preview]"), i = r.querySelector("iframe"), a = r.querySelector("[data-preview-width]"), o = "", s;
+	function c() {
+		clearTimeout(s), r.open && (s = setTimeout(() => {
+			let e = document.createElement("form");
+			e.method = "post", e.action = n, e.target = i.name, e.hidden = !0;
+			let r = {
+				action: "preview-layout",
+				layout: o
+			};
+			for (let e of [
+				"csrf",
+				"title",
+				"body",
+				"template"
+			]) r[e] = t.elements.namedItem(e).value;
+			for (let [t, n] of Object.entries(r)) {
+				let r = document.createElement("input");
+				r.type = "hidden", r.name = t, r.value = n, e.append(r);
+			}
+			document.body.append(e), e.submit(), e.remove();
+		}, 500));
+	}
+	return r.addEventListener("toggle", c), a.addEventListener("change", () => {
+		i.className = "preview-frame preview-" + a.value;
+	}), t.addEventListener("input", (t) => {
+		e.contains(t.target) || c();
+	}), t.addEventListener("change", (t) => {
+		e.contains(t.target) || c();
+	}), { update(e) {
+		o = e, c();
+	} };
+}
+// admin-src/builder/history-controls.ts
+function va(e, t, n) {
 	let r = new ha(t), i = /* @__PURE__ */ Vt(0);
 	function a(t) {
 		let a = r.step(t);
@@ -2608,4 +2642,4 @@ function _a(e, t, n) {
 		}
 	};
 }
-export { ga as createBuilderAutosave, _a as createBuilderHistory };
+export { ga as createBuilderAutosave, va as createBuilderHistory, _a as createLivePreview };

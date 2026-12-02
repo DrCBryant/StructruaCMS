@@ -120,7 +120,7 @@ final class Users
         if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);
         if ($actor['role'] === 'author') {
             return in_array($route, ['admin', 'preview'], true)
-                && (!$post || ($route === 'admin' && in_array($action, ['save', 'save-layout', 'validate-layout', 'logout'], true)));
+                && (!$post || ($route === 'admin' && in_array($action, ['save', 'save-layout', 'validate-layout', 'preview-layout', 'logout'], true)));
         }
         if ($actor['role'] !== 'editor' || !in_array($route, ['admin', 'preview', 'media', 'layouts', 'global-blocks', 'block-presets', 'collections', 'collection-preview'], true)) return false;
         return !($route === 'admin' && $post && in_array($action, ['set-homepage', 'set-404', 'clear-404'], true));

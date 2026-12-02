@@ -148,6 +148,11 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 </div>
 <?php ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0); ?>
 <?php if ($actor['role'] !== 'author' && ($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><span data-reusable-status role="status"></span></div><?php endif; ?>
+<details data-live-preview>
+<summary>Live preview</summary>
+<label>Preview width <select data-preview-width><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Phone</option></select></label>
+<div class="preview-scroll"><iframe class="preview-frame preview-desktop" name="structura-live-preview" title="Live layout preview" sandbox="allow-scripts"></iframe></div>
+</details>
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
