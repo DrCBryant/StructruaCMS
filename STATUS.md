@@ -1,5 +1,7 @@
 # Status
 
+Anything Carousel supports repeatable structured-text slides, safe links and manual navigation using the shared slider. All slides remain available without JavaScript. Nested layouts, autoplay, responsive visible counts and design controls remain pending.
+
 Blog, Recent Posts and Post Carousel can display a selected managed image field from each published collection entry. Their shared query keeps draft images private and uses current media alternative text. Image selection by visual picker, expanded design and responsive controls remain pending.
 
 Authors can maintain an opt-in public profile with a display name, biography, website and managed avatar. An Author Box widget displays the profile of a page's assigned author. Profiles and avatar references are backed up; referenced avatars cannot be deleted. Collection-entry author binding, author archives, richer profile controls and search indexing for author boxes remain pending.
@@ -50,7 +52,7 @@ Contact Form provides a published-widget link to a CSRF-protected name, email an
 The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Google Maps integration, multiple markers and design controls remain pending.
 
 
-Blog displays published collection titles and excerpts. Blog, Collection List and Post Carousel support collection-local category filtering, title sorting and limits through a shared query. Post Carousel has manual navigation. Recent Posts uses recorded first-publication dates and supports optional date display; older entries without a recorded date sort after dated entries. Pagination, media, autoplay and responsive item counts remain pending.
+Blog displays published collection titles and excerpts. Blog, Collection List and Post Carousel support collection-local category filtering, title sorting and limits through a shared query. Post Carousel has manual navigation. Recent Posts uses recorded first-publication dates and supports optional date display; older entries without a recorded date sort after dated entries. Pagination, additional media, autoplay and responsive item counts remain pending.
 
 
 Hero Image supports image or text slides, plain-text headlines and copy, and a button per slide with shared manual navigation. Rich text, video backgrounds, additional buttons and design controls remain pending.

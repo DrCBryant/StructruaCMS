@@ -1,5 +1,7 @@
 # Roadmap
 
+Anything Carousel provides repeatable structured-text slides through the shared slider. Nested layouts, autoplay, responsive visible counts and additional design controls remain pending.
+
 Initial editor, author and viewer accounts supplement the original administrator. Authors can opt into public profiles and page Author Box widgets. Authors can create and edit owned page drafts; editors and the administrator assign ownership and publish. All roles can change their own passwords with current-password verification. Author access to collections and media, custom permissions, additional administrators and account recovery remain pending.
 
 

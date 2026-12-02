@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Anything Carousel with structured-text slides and shared manual navigation.
+
 - Add published collection image fields to Blog, Recent Posts and Post Carousel.
 
 - Add opt-in author profiles and a page Author Box widget.

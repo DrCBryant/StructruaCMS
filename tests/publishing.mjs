@@ -1163,6 +1163,29 @@ try {
   assert.match(heroPublic, /aria-label="Featured stories"/);
   assert.match(heroPublic, /Visit our campus[\s\S]*href="\/visit"[\s\S]*Explore the library/);
   assert.match(heroPublic, /widget-slider\.js/);
+  const anythingLayout = { rows: [{ id: 'anything-row', columns: [{ id: 'anything-column', width: 100, blocks: [
+    { id: 'anything', type: 'core/anything-carousel', version: 1, attributes: { label: 'Community stories', slides: [
+      { blocks: [{ type: 'heading2', segments: [{ text: 'First <story>', format: 'bold' }] },
+        { type: 'paragraph', segments: [{ text: 'Read more', link: '/community' }] }] },
+      { blocks: [{ type: 'paragraph', segments: [{ text: 'Second story', format: 'italic' }] }] },
+      { blocks: [] },
+    ] } },
+  ] }] }] };
+  const anythingForm = { title: 'Community carousel', slug: 'community-carousel', version: '0', layout: JSON.stringify(anythingLayout), action: 'publish' };
+  assert.equal((await request(admin, anythingForm, true)).status, 403);
+  const badAnything = structuredClone(anythingLayout);
+  badAnything.rows[0].columns[0].blocks[0].attributes.slides[0].blocks[1].segments[0].link = 'javascript:alert(1)';
+  assert.equal((await request(admin, { ...anythingForm, layout: JSON.stringify(badAnything) })).status, 422);
+  const tooManySlides = structuredClone(anythingLayout);
+  tooManySlides.rows[0].columns[0].blocks[0].attributes.slides = Array(21).fill({ blocks: [] });
+  assert.equal((await request(admin, { ...anythingForm, layout: JSON.stringify(tooManySlides) })).status, 422);
+  const anythingPage = await request(admin, anythingForm);
+  assert.equal(anythingPage.status, 303);
+  const anythingPublic = (await request('index.php?page=community-carousel')).body;
+  assert.match(anythingPublic, /aria-label="Community stories"/);
+  assert.match(anythingPublic, /<strong>First &lt;story&gt;<\/strong>[\s\S]*href="\/community"[\s\S]*<em>Second story<\/em>/);
+  assert.equal((anythingPublic.match(/data-slide role=/g) || []).length, 2);
+  assert.match(anythingPublic, /widget-slider\.js/);
   const mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=-1%2C50%2C1%2C52&layer=mapnik&marker=51%2C0';
   const mapLayout = JSON.stringify({ rows: [{ id: 'map-row', columns: [{ id: 'map-column', width: 100, blocks: [
     { id: 'map', type: 'core/map', version: 1, attributes: { source: mapUrl, title: 'Campus map' } },
@@ -1905,6 +1928,25 @@ try {
       const postEditor = editorPage.getByRole('group', { name: 'Post Carousel', exact: true });
       assert.equal(await postEditor.getByLabel('Collection slug').inputValue(), 'news');
       assert.equal(await postEditor.getByLabel('Maximum entries').inputValue(), '5');
+      await editorPage.goto(new URL('index.php?page=community-carousel', base).href);
+      const anythingCarousel = editorPage.getByRole('region', { name: 'Community stories' });
+      assert.equal(await anythingCarousel.getByRole('heading', { name: 'First <story>' }).isVisible(), true);
+      await anythingCarousel.getByRole('button', { name: 'Next slide' }).click();
+      assert.equal(await anythingCarousel.getByText('Second story').isVisible(), true);
+      const anythingFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await anythingFallback.newPage();
+        await page.goto(new URL('index.php?page=community-carousel', base).href);
+        assert.equal(await page.getByRole('heading', { name: 'First <story>' }).isVisible(), true);
+        assert.equal(await page.getByText('Second story').isVisible(), true);
+      } finally { await anythingFallback.close(); }
+      await editorPage.goto(new URL(anythingPage.location, base).href);
+      const anythingEditor = editorPage.getByRole('group', { name: 'Anything Carousel', exact: true });
+      const firstSlide = anythingEditor.getByRole('group', { name: 'Slides', exact: true }).getByRole('group', { name: 'Item 1', exact: true });
+      await firstSlide.getByLabel('Segment text').first().fill('Private carousel draft');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.match((await request(anythingPage.location.replace('route=admin', 'route=preview'))).body, /Private carousel draft/);
+      assert.doesNotMatch((await request('index.php?page=community-carousel')).body, /Private carousel draft/);
       await editorPage.goto(new URL('index.php?page=hero-page', base).href);
       const hero = editorPage.getByRole('region', { name: 'Featured stories' });
       assert.equal(await hero.getByRole('heading', { name: 'Visit our campus' }).isVisible(), true);
@@ -2368,6 +2410,7 @@ try {
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.match((await request(newsAdmin)).body, /Private update/);
   assert.match((await request('index.php?page=rich-page')).body, /our story/);
+  assert.match((await request('index.php?page=community-carousel')).body, /First &lt;story&gt;[\s\S]*Second story/);
   assert.match((await request(eventUrl)).body, /&lt;Main Hall&gt;/);
   assert.match((await request(eventsAdmin)).body, /name="fields\[details\]"/);
   assert.match((await request('index.php?collection=articles&category=community')).body, /Community story/);

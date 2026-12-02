@@ -209,6 +209,51 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => array_filter($settings['images'], $opensLightbox) === []
         ? [] : [$lightboxScript]);
 
+    $registry->register('core/editor', 'Editor', 'Content', 1, [
+        'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
+            'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
+                'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered']],
+            'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => [
+                'text' => ['type' => 'textarea', 'label' => 'Segment text', 'default' => '', 'maxLength' => 4000],
+                'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
+                    'options' => ['normal', 'bold', 'italic', 'bold-italic']],
+                'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
+            ]],
+        ]],
+    ], static function (array $settings): string {
+        $output = '';
+        $list = '';
+        foreach ($settings['blocks'] as $block) {
+            $content = '';
+            foreach ($block['segments'] as $segment) {
+                if ($segment['text'] === '') continue;
+                $text = escape($segment['text']);
+                if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
+                if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
+                if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
+                $content .= $text;
+            }
+            if ($content === '') continue;
+            $nextList = match ($block['type']) { 'bullet' => 'ul', 'numbered' => 'ol', default => '' };
+            if ($list !== $nextList) {
+                if ($list !== '') $output .= '</' . $list . '>';
+                if ($nextList !== '') $output .= '<' . $nextList . '>';
+                $list = $nextList;
+            }
+            if ($list !== '') {
+                $output .= '<li class="copy">' . $content . '</li>';
+            } else {
+                $tag = match ($block['type']) {
+                    'heading2' => 'h2', 'heading3' => 'h3', 'heading4' => 'h4',
+                    'heading5' => 'h5', 'heading6' => 'h6', 'quote' => 'blockquote', default => 'p',
+                };
+                $output .= '<' . $tag . ' class="copy">' . $content . '</' . $tag . '>';
+            }
+        }
+        if ($list !== '') $output .= '</' . $list . '>';
+        return $output === '' ? '' : '<div class="widget-editor">' . $output . '</div>';
+    });
+
     $renderSlider = static function (array $slides, string $label): string {
         if ($slides === []) return '';
         $count = count($slides);
@@ -239,6 +284,19 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         if (array_filter($settings['images'], $opensLightbox) !== []) $scripts[] = $lightboxScript;
         return $scripts;
     });
+
+    $registry->register('core/anything-carousel', 'Anything Carousel', 'Interactive', 1, [
+        'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Content carousel', 'maxLength' => 200],
+        'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20,
+            'fields' => $registry->settings()['core/editor']['fields']],
+    ], static function (array $settings) use ($registry, $renderSlider): string {
+        $slides = [];
+        foreach ($settings['slides'] as $slide) {
+            $content = $registry->render(['type' => 'core/editor', 'version' => 1, 'attributes' => $slide]);
+            if ($content !== '') $slides[] = '<div class="widget-anything-carousel">' . $content . '</div>';
+        }
+        return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel');
+    }, static fn (array $settings): array => ['./assets/widget-slider.js']);
 
     $registry->register('core/hero', 'Hero Image', 'Images', 1, [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Featured content', 'maxLength' => 200],
@@ -837,51 +895,6 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'options' => [1, 2, 3, 4, 6, 8]],
     ], static fn (array $settings): string => '<div aria-hidden="true" class="widget-spacer-'
         . $settings['height'] . '"></div>');
-
-    $registry->register('core/editor', 'Editor', 'Content', 1, [
-        'blocks' => ['type' => 'repeater', 'label' => 'Content blocks', 'default' => [], 'maxItems' => 40, 'fields' => [
-            'type' => ['type' => 'select', 'label' => 'Block type', 'default' => 'paragraph',
-                'options' => ['paragraph', 'heading2', 'heading3', 'heading4', 'heading5', 'heading6', 'quote', 'bullet', 'numbered']],
-            'segments' => ['type' => 'repeater', 'label' => 'Text segments', 'default' => [], 'maxItems' => 20, 'fields' => [
-                'text' => ['type' => 'textarea', 'label' => 'Segment text', 'default' => '', 'maxLength' => 4000],
-                'format' => ['type' => 'select', 'label' => 'Emphasis', 'default' => 'normal',
-                    'options' => ['normal', 'bold', 'italic', 'bold-italic']],
-                'link' => ['type' => 'url', 'label' => 'Link destination (optional)', 'default' => '', 'maxLength' => 2048],
-            ]],
-        ]],
-    ], static function (array $settings): string {
-        $output = '';
-        $list = '';
-        foreach ($settings['blocks'] as $block) {
-            $content = '';
-            foreach ($block['segments'] as $segment) {
-                if ($segment['text'] === '') continue;
-                $text = escape($segment['text']);
-                if (in_array($segment['format'], ['bold', 'bold-italic'], true)) $text = '<strong>' . $text . '</strong>';
-                if (in_array($segment['format'], ['italic', 'bold-italic'], true)) $text = '<em>' . $text . '</em>';
-                if ($segment['link'] !== '') $text = '<a href="' . escape($segment['link']) . '">' . $text . '</a>';
-                $content .= $text;
-            }
-            if ($content === '') continue;
-            $nextList = match ($block['type']) { 'bullet' => 'ul', 'numbered' => 'ol', default => '' };
-            if ($list !== $nextList) {
-                if ($list !== '') $output .= '</' . $list . '>';
-                if ($nextList !== '') $output .= '<' . $nextList . '>';
-                $list = $nextList;
-            }
-            if ($list !== '') {
-                $output .= '<li class="copy">' . $content . '</li>';
-            } else {
-                $tag = match ($block['type']) {
-                    'heading2' => 'h2', 'heading3' => 'h3', 'heading4' => 'h4',
-                    'heading5' => 'h5', 'heading6' => 'h6', 'quote' => 'blockquote', default => 'p',
-                };
-                $output .= '<' . $tag . ' class="copy">' . $content . '</' . $tag . '>';
-            }
-        }
-        if ($list !== '') $output .= '</' . $list . '>';
-        return $output === '' ? '' : '<div class="widget-editor">' . $output . '</div>';
-    });
 
     $registry->register('core/text', 'Text', 'Content', 1, [
         'text' => ['type' => 'textarea', 'label' => 'Text', 'default' => '', 'maxLength' => 10000],
