@@ -1,5 +1,7 @@
 # Status
 
+Rows can stack their columns at phone or tablet widths, or retain their columns at every width. Existing layouts default to the previous phone breakpoint. Column-level and widget-level responsive settings remain pending.
+
 The Page Builder autosave controller now runs in TypeScript with Vue-reactive status while preserving the existing draft endpoint and serialized saves. The structural editor and remaining Vue migration are still pending.
 
 The structured Editor and Tiptap view support bounded rectangular tables with header cells, inline formatting and images. Editors can insert tables and add or delete rows and columns; merged cells and richer table features remain pending. Existing text layouts require no migration.
@@ -8,7 +10,7 @@ The structured Editor and Tiptap view support inline images with alternative tex
 
 The Editor widget has an opt-in Tiptap visual editor for paragraphs, headings, single-level lists, quotes, bold, italic and links. It converts to the existing structured format and retains the structured controls. Other inline media, nested rich content and the broader Vue builder migration remain pending.
 
-The Page Builder migration has begun: a Vue 3 and TypeScript history controller now provides the existing undo/redo behavior through a checked-in Vite-built asset. The structural editor, autosave and persistence remain in the existing implementation. Full Vue migration, Tiptap, recursive editing and the remaining builder requirements are not complete.
+The Page Builder migration has begun: a Vue 3 and TypeScript history controller now provides the existing undo/redo behavior through a checked-in Vite-built asset. The structural editor and persistence remain in the existing implementation. Full Vue migration, Tiptap, recursive editing and the remaining builder requirements are not complete.
 
 The current priority is completing the Vue 3 and TypeScript Page Builder and Tiptap WYSIWYG integration. Existing builder behavior remains in use; the requested migration and beta release are not complete.
 

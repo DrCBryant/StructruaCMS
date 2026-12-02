@@ -68,6 +68,18 @@ check(!str_contains($public['body'], 'extension/missing'));
 check(str_contains($public['body'], '<h3>&lt;em&gt;Welcome&lt;/em&gt;</h3>'));
 check(str_contains($public['css'], 'minmax(0,67fr) minmax(0,33fr)'));
 check($layout['rows'][0]['columns'][1]['blocks'][0] === $unknown);
+$responsive = $layout;
+foreach (['phone' => '', 'tablet' => 'layout-stack-tablet', 'never' => 'layout-stack-never'] as $value => $class) {
+    $responsive['rows'][0]['stackAt'] = $value;
+    Layout::validate($responsive);
+    $markup = Layout::render($responsive, $registry, false)['body'];
+    check($class === '' ? !str_contains($markup, 'layout-stack-') : str_contains($markup, $class));
+}
+foreach (['desktop', '', null, 1, ['phone'], 'phone" onmouseover="alert(1)'] as $invalid) {
+    $responsive['rows'][0]['stackAt'] = $invalid;
+    try { Layout::validate($responsive); throw new RuntimeException('Accepted invalid row stacking setting.'); }
+    catch (DomainException) {}
+}
 $bad = $layout;
 $bad['rows'][0]['columns'][0]['width'] = 66;
 try {

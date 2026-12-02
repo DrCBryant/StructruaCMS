@@ -1,5 +1,7 @@
 # Roadmap
 
+Rows support phone, tablet or no automatic column stacking. Complete column and widget responsive settings and their live editing previews.
+
 The Page Builder autosave controller has moved into the Vue and TypeScript integration. Migrate the remaining structural editor, preview and responsive controls while preserving existing layout and draft behavior.
 
 Tiptap and the structured Editor support bounded rectangular tables with header cells and row/column controls. Merged cells, richer table structure and remaining Page Builder work remain pending.

@@ -1189,6 +1189,17 @@ try {
   const builtPage = await request(admin, { ...builtForm, action: 'save' });
   assert.equal(builtPage.status, 303);
   const builtPageId = new URL(builtPage.location, base).searchParams.get('id');
+  const responsiveLayout = { rows: [{ id: 'responsive-row', columns: [
+    { id: 'responsive-left', width: 50, blocks: [] },
+    { id: 'responsive-right', width: 50, blocks: [] },
+  ] }] };
+  const responsiveForm = { action: 'publish', version: '0', title: 'Responsive row', slug: 'responsive-row', layout: JSON.stringify(responsiveLayout) };
+  const malformedResponsive = structuredClone(responsiveLayout);
+  malformedResponsive.rows[0].stackAt = 'phone" onmouseover="alert(1)';
+  assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(malformedResponsive) })).status, 422);
+  assert.equal((await request(admin, { ...responsiveForm, csrf: 'bad' })).status, 403);
+  const responsivePage = await request(admin, responsiveForm);
+  assert.equal(responsivePage.status, 303);
   assert.equal((await request(layoutsRoute, { action: 'save', page: builtPageId, pageVersion: '1', libraryVersion: '2', title: 'Library layout' })).status, 303);
   const savedLibrary = await request(layoutsRoute);
   const libraryId = savedLibrary.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
@@ -2529,6 +2540,31 @@ try {
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 2);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 3);
+      await editorPage.goto(new URL(responsivePage.location, base).href);
+      const rowSettings = editorPage.getByRole('group', { name: 'Row 1' });
+      assert.equal(await rowSettings.getByLabel('Stack columns at').inputValue(), 'phone');
+      await rowSettings.getByLabel('Stack columns at').selectOption('tablet');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /layout-stack-tablet/);
+      await editorPage.goto(new URL(responsivePage.location.replace('route=admin', 'route=preview'), base).href);
+      const responsiveRow = editorPage.locator('.layout-row').first();
+      const responsiveColumns = () => responsiveRow.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length);
+      await editorPage.setViewportSize({ width: 800, height: 800 });
+      assert.equal(await responsiveColumns(), 1);
+      await editorPage.setViewportSize({ width: 1200, height: 800 });
+      assert.equal(await responsiveColumns(), 2);
+      await editorPage.goto(new URL(responsivePage.location, base).href);
+      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'tablet');
+      await editorPage.getByLabel('Stack columns at').selectOption('never');
+      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'tablet');
+      await editorPage.getByRole('button', { name: 'Redo layout change' }).click();
+      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'never');
+      await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
+      await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
+      await editorPage.setViewportSize({ width: 375, height: 800 });
+      assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
+      await editorPage.setViewportSize({ width: 1280, height: 2000 });
       await editorPage.goto(new URL(tablePage.location, base).href);
       await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
       await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('table').waitFor();

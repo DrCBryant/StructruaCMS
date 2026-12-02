@@ -237,7 +237,8 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-inserter { display: grid; gap: .5rem; }
 .widget-inserter [role=status] { margin: 0; }
 .widget-inserter [role=status]:empty { position: absolute; }
-@media (max-width: 42rem) { .layout-row { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 64rem) { .layout-row.layout-stack-tablet { grid-template-columns: minmax(0, 1fr) !important; } }
+@media (max-width: 42rem) { .layout-row:not(.layout-stack-tablet):not(.layout-stack-never) { grid-template-columns: minmax(0, 1fr) !important; } }
 [role=alert] { color: #8f261d; }
 @media (max-width: 42rem) { .workspace { grid-template-columns: 1fr; } }
 

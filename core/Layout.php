@@ -16,6 +16,9 @@ final class Layout
         $ids = [];
         foreach ($layout['rows'] as $row) {
             self::node($row, $ids);
+            if (array_key_exists('stackAt', $row) && !in_array($row['stackAt'], ['phone', 'tablet', 'never'], true)) {
+                throw new DomainException('Invalid row stacking setting.');
+            }
             $columns = $row['columns'] ?? null;
             if (!is_array($columns) || !array_is_list($columns) || count($columns) < 1 || count($columns) > 12) {
                 throw new DomainException('Each row must have between one and twelve columns.');
@@ -172,7 +175,13 @@ final class Layout
             $class = ($scope === '' ? 'layout-row-' : 'nested-row-' . $scope . '-') . $index;
             $tracks = array_map(static fn (array $column): string => 'minmax(0,' . $column['width'] . 'fr)', $row['columns']);
             $styles[] = '.' . $class . '{grid-template-columns:' . implode(' ', $tracks) . '}';
-            $rows[] = '<div class="layout-row ' . $class . '">' . implode('', $columns) . '</div>';
+            $stackClass = match ($row['stackAt'] ?? 'phone') {
+                'phone' => '',
+                'tablet' => ' layout-stack-tablet',
+                'never' => ' layout-stack-never',
+                default => throw new DomainException('Invalid row stacking setting.'),
+            };
+            $rows[] = '<div class="layout-row ' . $class . $stackClass . '">' . implode('', $columns) . '</div>';
         }
         return ['body' => implode('', $rows), 'css' => implode('', $styles), 'scripts' => array_keys($scripts)];
     }

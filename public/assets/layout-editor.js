@@ -471,6 +471,14 @@ import { createBuilderAutosave, createBuilderHistory } from './builder-history.j
         }, row.columns.some(column => column.blocks.length > 0)),
       );
 
+      const stackAt = select([['phone', 'Phone'], ['tablet', 'Tablet'], ['never', 'Never']]);
+      stackAt.value = row.stackAt ?? 'phone';
+      stackAt.addEventListener('change', () => {
+        row.stackAt = stackAt.value;
+        remember();
+        sync();
+      });
+      rowBox.append(labeled('Stack columns at', stackAt));
       row.columns.forEach((column, columnIndex) => {
         const columnBox = document.createElement('fieldset');
         columnBox.id = 'layout-' + column.id;
