@@ -958,6 +958,31 @@ try {
   const galleryWidgetsPublic = (await request('index.php?page=gallery-widgets')).body;
   assert.equal((galleryWidgetsPublic.match(new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel" loading="lazy">', 'g')) || []).length, 3);
   assert.doesNotMatch(galleryWidgetsPublic, /Private gallery edit|Draft only gallery/);
+
+  const loopLayout = { rows: [{ id: 'loop-row', columns: [{ id: 'loop-column', width: 100, blocks: [
+    { id: 'project-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'projects', heading: 'Projects', columns: 2,
+      elements: [{ type: 'field', key: 'budget' }, { type: 'title', level: 3 }, { type: 'body' }, { type: 'field', key: 'due', showLabel: 'no' }] } },
+    { id: 'gallery-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'gallery-entries', heading: 'Gallery loop',
+      elements: [{ type: 'field', key: 'photo', showLabel: 'no' }, { type: 'title' }] } },
+    { id: 'booking-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'bookings', heading: 'Bookings',
+      elements: [{ type: 'title' }, { type: 'field', key: 'person' }] } },
+    { id: 'article-loop', type: 'core/post-loop', version: 1, attributes: { collection: 'articles', category: 'community', heading: 'Community loop' } },
+  ] }] }] };
+  const loopForm = { action: 'publish', version: '0', title: 'Post loop page', slug: 'post-loop-page', layout: JSON.stringify(loopLayout) };
+  assert.equal((await request(admin, loopForm, true)).status, 403);
+  const badLoopLayout = structuredClone(loopLayout);
+  badLoopLayout.rows[0].columns[0].blocks[0].attributes.elements[0].type = 'html';
+  assert.equal((await request(admin, { ...loopForm, layout: JSON.stringify(badLoopLayout) })).status, 422);
+  badLoopLayout.rows[0].columns[0].blocks[0].attributes.elements = Array(13).fill({ type: 'title' });
+  assert.equal((await request(admin, { ...loopForm, layout: JSON.stringify(badLoopLayout) })).status, 422);
+  const loopPage = await request(admin, loopForm);
+  assert.equal(loopPage.status, 303);
+  const loopPublic = (await request('index.php?page=post-loop-page')).body;
+  assert.match(loopPublic, /widget-post-loop-columns-2[\s\S]*<strong>Budget<\/strong>[\s\S]*1250\.50[\s\S]*<h3><a href="[^\"]*collection=projects&amp;entry=[^\"]*">Renovation<\/a><\/h3>[\s\S]*<time datetime="2028-02-29">/);
+  assert.match(loopPublic, new RegExp('<img src="\\?media=' + galleryImageId + '" alt="Pixel"'));
+  assert.match(loopPublic, /<strong>Person<\/strong>[\s\S]*Public Person<\/a>/);
+  assert.match(loopPublic, /Community loop[\s\S]*Community story/);
+  assert.doesNotMatch(loopPublic, /Private gallery edit|Draft only gallery|Unpublished rename|A second story/);
   assert.doesNotMatch(galleryWidgetsPublic.match(/<section class="widget-blog"><h2>Missing field<\/h2>[\s\S]*?<\/section>/)[0], /<img/);
 
 
@@ -1882,6 +1907,23 @@ try {
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.doesNotMatch((await request(galleryWidgetsPage.location.replace('route=admin', 'route=preview'))).body.match(/<section class="widget-blog">[\s\S]*?<\/section>/)[0], /<img/);
       assert.match((await request('index.php?page=gallery-widgets')).body, new RegExp('\\?media=' + galleryImageId));
+      const loopViewport = editorPage.viewportSize();
+      await editorPage.setViewportSize({ width: 1200, height: 800 });
+      await editorPage.goto(new URL('index.php?page=post-loop-page', base).href);
+      const loopGrid = editorPage.locator('.widget-post-loop-grid').first();
+      assert.equal(await loopGrid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
+      await editorPage.setViewportSize({ width: 390, height: 800 });
+      assert.equal(await loopGrid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 1);
+      await editorPage.setViewportSize(loopViewport);
+      await editorPage.goto(new URL(loopPage.location, base).href);
+      const postLoopEditor = editorPage.getByRole('group', { name: 'Post Loop', exact: true }).first();
+      assert.equal(await postLoopEditor.getByLabel('Collection slug').inputValue(), 'projects');
+      assert.equal(await postLoopEditor.getByLabel('Columns').inputValue(), '2');
+      await postLoopEditor.getByLabel('Collection field key').first().fill('website');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      const loopPreview = (await request(loopPage.location.replace('route=admin', 'route=preview'))).body;
+      assert.match(loopPreview, /<strong>Website<\/strong>/);
+      assert.match((await request('index.php?page=post-loop-page')).body, /<strong>Budget<\/strong>/);
       await editorPage.goto(new URL(galleryAdmin, base).href);
       const galleryEntryForm = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + galleryEntryId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
       await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
@@ -2503,6 +2545,7 @@ try {
   assert.match((await request(entryUrl)).body, /Public content/);
   assert.match((await request(newsAdmin)).body, /Private update/);
   assert.match((await request('index.php?page=rich-page')).body, /our story/);
+  assert.match((await request('index.php?page=post-loop-page')).body, /<strong>Budget<\/strong>[\s\S]*Renovation/);
   assert.match((await request('index.php?page=community-carousel')).body, /First &lt;story&gt;[\s\S]*Second story/);
   assert.match((await request(eventUrl)).body, /&lt;Main Hall&gt;/);
   assert.match((await request(eventsAdmin)).body, /name="fields\[details\]"/);

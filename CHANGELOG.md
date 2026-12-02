@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add Post Loop with ordered entry bindings, collection filters and responsive columns.
+
 - Add configurable contact form fields with server-side validation and saved answer labels.
 
 - Move contact submissions into separate private records with journaled legacy migration and backup support.

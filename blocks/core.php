@@ -29,20 +29,21 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             if ($entryContext === null || $entryContext['entry']['body'] === '') return '';
             return '<div class="copy">' . escape($entryContext['entry']['body']) . '</div>';
         });
-    $registry->register('core/entry-field', 'Entry Field', 'Collections', 1, [
-        'key' => ['type' => 'text', 'label' => 'Field key', 'default' => '', 'maxLength' => 64],
-        'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
-    ], static function (array $settings) use ($entryContext): string {
-        if ($entryContext === null) return '';
-        $definition = $entryContext['collection']['fields'][$settings['key']] ?? null;
-        $value = $entryContext['entry']['fields'][$settings['key']] ?? '';
+    $renderEntryField = static function (array $settings, ?array $context): string {
+        if ($context === null) return '';
+        $definition = $context['collection']['fields'][$settings['key']] ?? null;
+        $value = $context['entry']['fields'][$settings['key']] ?? '';
         if ($definition === null || $value === '') return '';
-        $content = collectionFieldHtml($definition['type'], $value, $definition, $entryContext['collections'], $entryContext['media']);
+        $content = collectionFieldHtml($definition['type'], $value, $definition, $context['collections'], $context['media']);
         if ($content === '') return '';
         return '<div class="widget-entry-field">'
             . ($settings['showLabel'] === 'yes' ? '<strong>' . escape($definition['label']) . '</strong> ' : '')
             . '<span class="copy">' . $content . '</span></div>';
-    });
+    };
+    $registry->register('core/entry-field', 'Entry Field', 'Collections', 1, [
+        'key' => ['type' => 'text', 'label' => 'Field key', 'default' => '', 'maxLength' => 64],
+        'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
+    ], static fn (array $settings): string => $renderEntryField($settings, $entryContext));
 
     $registry->register('core/heading', 'Heading', 'Typography', 1, [
         'text' => ['type' => 'text', 'label' => 'Heading text', 'default' => '', 'maxLength' => 500],
@@ -754,6 +755,50 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return '<section class="widget-collection-list">'
             . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
             . '<ul>' . $items . '</ul></section>';
+    });
+
+    $loopMediaCache = [];
+    $registry->register('core/post-loop', 'Post Loop', 'Collections', 1, $collectionQueryFields + [
+        'heading' => ['type' => 'text', 'label' => 'Heading (optional)', 'default' => '', 'maxLength' => 200],
+        'columns' => ['type' => 'select', 'label' => 'Columns', 'default' => 1, 'options' => [1, 2, 3, 4]],
+        'elements' => ['type' => 'repeater', 'label' => 'Entry template', 'maxItems' => 12,
+            'default' => [['type' => 'title'], ['type' => 'body']], 'fields' => [
+                'type' => ['type' => 'select', 'label' => 'Element', 'default' => 'title', 'options' => ['title', 'body', 'field']],
+                'key' => ['type' => 'text', 'label' => 'Collection field key', 'default' => '', 'maxLength' => 64],
+                'showLabel' => ['type' => 'select', 'label' => 'Show field label', 'default' => 'yes', 'options' => ['yes', 'no']],
+                'level' => ['type' => 'select', 'label' => 'Title heading level', 'default' => 3, 'options' => [2, 3, 4, 5, 6]],
+            ]],
+    ], static function (array $settings) use ($publishedCollectionEntries, $collections, $mediaMetadata, $renderEntryField, &$loopMediaCache): string {
+        $items = '';
+        foreach ($publishedCollectionEntries($settings) as $id => $entry) {
+            $content = '';
+            $collection = $collections[$settings['collection']];
+            foreach ($settings['elements'] as $element) {
+                if ($element['type'] === 'title') {
+                    $tag = 'h' . $element['level'];
+                    $content .= '<' . $tag . '><a href="' . escape(url(['collection' => $settings['collection'], 'entry' => $id]))
+                        . '">' . escape($entry['title']) . '</a></' . $tag . '>';
+                } elseif ($element['type'] === 'body' && $entry['body'] !== '') {
+                    $content .= '<div class="copy">' . escape($entry['body']) . '</div>';
+                } elseif ($element['type'] === 'field') {
+                    $media = [];
+                    $value = $entry['fields'][$element['key']] ?? '';
+                    if (($collection['fields'][$element['key']]['type'] ?? '') === 'image'
+                        && preg_match('/\A\?media=([a-f0-9]{32})\z/', $value, $match) && $mediaMetadata !== null) {
+                        if (!array_key_exists($match[1], $loopMediaCache)) $loopMediaCache[$match[1]] = $mediaMetadata($match[1]);
+                        $asset = $loopMediaCache[$match[1]];
+                        if ($asset !== null && ($asset['kind'] ?? 'image') === 'image') $media[$match[1]] = $asset;
+                    }
+                    $context = ['entry' => $entry, 'collection' => $collection, 'collections' => $collections, 'media' => $media];
+                    $content .= $renderEntryField($element, $context);
+                }
+            }
+            if ($content !== '') $items .= '<article>' . $content . '</article>';
+        }
+        if ($items === '') return '';
+        return '<section class="widget-post-loop">'
+            . ($settings['heading'] === '' ? '' : '<h2>' . escape($settings['heading']) . '</h2>')
+            . '<div class="widget-post-loop-grid widget-post-loop-columns-' . $settings['columns'] . '">' . $items . '</div></section>';
     });
 
     $imageQueryFields = $collectionQueryFields + [

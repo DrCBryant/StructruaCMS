@@ -38,7 +38,7 @@ The middle columns describe the required functional scope and intended Structura
 | Taxonomy | Collection-local category links and optional published-entry counts and empty categories are implemented. Hierarchical terms, descriptions, display formats and styling remain pending | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
 | Post Content (Page Builder) | Current collection entry body renders in an assigned reusable-layout template. Rich content and expanded controls remain pending | Collection context and rendering |
-| Post Loop (Page Builder) | Query collection entries and render configurable templates | Collection queries and templates |
+| Post Loop (Page Builder) | Published collection query with category, sort and limit controls, ordered title, body and typed-field elements, and responsive columns implemented. Arbitrary reusable-layout templates and pagination remain pending | Collection queries and templates |
 
 The widget dashboard supports persistent favorites, and the layout inserter can filter to favorite widgets. Saved block presets can be inserted as independent widget copies; preset categories and import/export remain pending. Global widget-specific defaults and dependency reporting remain pending.
 

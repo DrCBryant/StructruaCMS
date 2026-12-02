@@ -1,5 +1,7 @@
 # Status
 
+Post Loop queries published collection entries with category, ordering and limit controls. Its ordered template elements render linked titles, entry bodies and typed collection fields, including managed images and published relationship targets. A responsive column setting is available. Arbitrary reusable layouts, widget pagination and richer query controls remain pending.
+
 Contact Form supports up to 12 additional text, multiline, email, single-choice or checkbox fields with optional required validation. Submission records preserve field labels and answers after form edits; visitors must reload if the published field configuration changes. The original name, email and message fields remain required. Email delivery, additional field types, retention, export and stronger spam controls remain pending.
 
 Contact submissions migrate on the next inbox change into separate private records. Subsequent submissions and deletions change only their own record; backups and journal recovery include the inbox. The 500-record limit and existing spam controls remain in place.

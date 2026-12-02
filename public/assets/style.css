@@ -246,3 +246,11 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
 .widget-author-box img { width: 6rem; height: 6rem; object-fit: cover; border-radius: 50%; }
 
 .widget-blog img, .widget-recent-posts img, .widget-post-carousel img { max-inline-size: 100%; block-size: auto; }
+
+.widget-post-loop-grid { display: grid; gap: 1rem; grid-template-columns: repeat(var(--post-loop-columns), minmax(0, 1fr)); }
+.widget-post-loop-columns-1 { --post-loop-columns: 1; }
+.widget-post-loop-columns-2 { --post-loop-columns: 2; }
+.widget-post-loop-columns-3 { --post-loop-columns: 3; }
+.widget-post-loop-columns-4 { --post-loop-columns: 4; }
+.widget-post-loop img { max-inline-size: 100%; block-size: auto; }
+@media (max-width: 42rem) { .widget-post-loop-grid { grid-template-columns: minmax(0, 1fr); } }

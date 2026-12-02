@@ -42,3 +42,7 @@ Public collection and category archives filter to published entry snapshots befo
 ## Images in collection widgets
 
 Blog, Recent Posts and Post Carousel share an optional collection image-field key. The widgets render only values from published entry snapshots, resolving current managed-image alternative text; an unknown or non-image field renders no image. The field key is stored with the widget and remains optional for existing layouts. Metadata lookups are cached per render, while the existing bounded, in-memory collection query remains a scaling limitation. A visual field picker and richer image presentation remain future work.
+
+## Initial Post Loop templates
+
+Post Loop reuses the bounded published-entry query and collection field rendering policy. Each widget stores an ordered list of up to 12 title, body or typed-field bindings; headings link to their entry and image and relationship fields resolve through the existing managed-media and published-target rules. The widget does not execute nested layouts, so it cannot recursively expand templates or introduce nested scripts and styles. Reusable-layout templates, widget pagination and indexed queries remain required.
