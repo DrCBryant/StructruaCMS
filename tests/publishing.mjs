@@ -1438,6 +1438,41 @@ try {
   const widgets = 'index.php?route=widgets';
   assert.doesNotMatch((await request(widgets, undefined, true)).body, /Search widgets/);
   assert.match((await request(widgets + '&q=heading')).body, /In use: 12 draft instances and 12 published instances/);
+  const templateLayout = text => JSON.stringify({ rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [
+    { id: 'heading', type: 'core/heading', version: 1, attributes: { text } },
+  ] }] }] });
+  const templateSourceA = await request(admin, { action: 'save', version: '0', title: 'Template source A', slug: 'template-source-a', layout: templateLayout('Original template') });
+  const templateSourceB = await request(admin, { action: 'save', version: '0', title: 'Template source B', slug: 'template-source-b', layout: templateLayout('Updated template') });
+  assert.equal(templateSourceA.status, 303);
+  assert.equal(templateSourceB.status, 303);
+  const sourceAId = new URL(templateSourceA.location, base).searchParams.get('id');
+  const sourceBId = new URL(templateSourceB.location, base).searchParams.get('id');
+  assert.equal((await request(layoutsRoute, { action: 'save', page: sourceAId, pageVersion: '1', libraryVersion: await libraryVersion(), title: 'Editable template' })).status, 303);
+  const editableLibrary = (await request(layoutsRoute)).body;
+  const editableId = editableLibrary.match(/<h2>Editable template<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(editableId);
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'template-updates', title: 'Template updates' })).status, 303);
+  const templateUpdatesAdmin = collectionsAdmin + '&collection=template-updates';
+  const templateEntryId = 'adadadadadadadadadadadadadadadad';
+  assert.equal((await request(templateUpdatesAdmin, { action: 'publish-entry', version: '0', id: templateEntryId, title: 'Template entry', body: 'Content' })).status, 303);
+  assert.equal((await request(templateUpdatesAdmin, { action: 'set-entry-layout', version: '2', libraryVersion: await libraryVersion(), layoutId: editableId })).status, 303);
+  const templateEntryUrl = 'index.php?collection=template-updates&entry=' + templateEntryId;
+  assert.match((await request(templateEntryUrl)).body, /Original template/);
+  const independentTemplateCopy = { rows: [{ id: 'outer', columns: [{ id: 'outer-col', width: 100, blocks: [
+    { id: 'copy', type: 'core/layout-builder', version: 1, attributes: { layout: JSON.parse(templateLayout('Original template')) } },
+  ] }] }] };
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Independent layout', slug: 'independent-layout', layout: JSON.stringify(independentTemplateCopy) })).status, 303);
+  const updateTemplate = { action: 'update', id: editableId, libraryVersion: await libraryVersion(), source: sourceBId + ':1', title: 'Editable template', confirm: 'yes' };
+  assert.equal((await viewerClient(layoutsRoute, updateTemplate)).status, 403);
+  assert.equal((await request(layoutsRoute, { ...updateTemplate, csrf: 'bad' })).status, 403);
+  assert.equal((await request(layoutsRoute, { ...updateTemplate, confirm: '' })).status, 422);
+  assert.equal((await request(layoutsRoute, { ...updateTemplate, libraryVersion: '0' })).status, 422);
+  assert.equal((await request(layoutsRoute, { ...updateTemplate, source: sourceBId + ':0' })).status, 422);
+  assert.equal((await request(layoutsRoute, { ...updateTemplate, title: '' })).status, 422);
+  assert.equal((await request(layoutsRoute, updateTemplate)).status, 303);
+  assert.match((await request(templateEntryUrl)).body, /Updated template/);
+  assert.match((await request('index.php?page=independent-layout')).body, /Original template/);
+  assert.equal((await request(templateSourceB.location, { action: 'save', version: '1', title: 'Template source B', slug: 'template-source-b', layout: templateLayout('Browser updated template') })).status, 303);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading', csrf: 'bad' })).status, 403);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/nonexistent' })).status, 422);
   assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
@@ -2444,6 +2479,16 @@ try {
       await editorPage.getByLabel('Rename Open').fill('Available now');
       await editorPage.getByRole('button', { name: 'Rename field' }).click();
       assert.match((await request(fieldOptionUrl)).body, /<dt>Available now<\/dt><dd class="copy">Yes<\/dd>/);
+      await editorPage.goto(new URL(layoutsRoute, base).href);
+      const editableSection = editorPage.locator('section').filter({ has: editorPage.getByRole('heading', { name: 'Editable template', exact: true }) });
+      const sourceOptions = await editableSection.getByLabel('Saved page draft').locator('option').evaluateAll(options => options.map(option => option.value));
+      const currentSource = sourceOptions.find(value => value.startsWith(sourceBId + ':'));
+      assert.ok(currentSource);
+      await editableSection.getByLabel('Saved page draft').selectOption(currentSource);
+      await editableSection.getByLabel('Confirm update; assigned collection templates change immediately').check();
+      await editableSection.getByRole('button', { name: 'Update Editable template' }).click();
+      assert.match((await request(templateEntryUrl)).body, /Browser updated template/);
+      assert.match((await request('index.php?page=independent-layout')).body, /Original template/);
       await editorPage.goto(new URL(categoryAdmin, base).href);
       const categorySection = editorPage.locator('section').filter({ has: editorPage.getByRole('heading', { name: 'Gamma (gamma)' }) });
       await categorySection.getByLabel('Rename Gamma').fill('Gamma revised');
@@ -3210,9 +3255,10 @@ try {
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
-  assert.match((await request(categoryAdmin)).body, /Gamma revised/);
+  assert.match((await request(categoryAdmin)).body, process.env.STRUCTURA_PLAYWRIGHT ? /Gamma revised/ : /Gamma/);
   assert.match((await request('index.php?page=google-map-page')).body, /data-google-map/);
-  assert.match((await request(fieldOptionUrl)).body, /<dt>Available now<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.match((await request(fieldOptionUrl)).body, process.env.STRUCTURA_PLAYWRIGHT ? /<dt>Available now<\/dt><dd class="copy">Yes<\/dd>/ : /<dt>Open<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.match((await request(templateEntryUrl)).body, process.env.STRUCTURA_PLAYWRIGHT ? /Browser updated template/ : /Updated template/);
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);

@@ -40,7 +40,7 @@ The middle columns describe the required functional scope and intended Structura
 | Post Content (Page Builder) | Current collection entry body renders in an assigned reusable-layout template. Rich content and expanded controls remain pending | Collection context and rendering |
 | Post Loop (Page Builder) | Published collection query with category, sort and limit controls, ordered title, body and typed-field elements (including yes/no values) or copied reusable-layout templates, and responsive columns implemented. Deeper template nesting and pagination remain pending | Collection queries and templates |
 
-The widget dashboard supports persistent favorites, and the layout inserter can filter to favorite widgets. Saved block presets can be inserted as independent widget copies; preset categories and import/export remain pending. Global widget-specific defaults and dependency reporting remain pending.
+Reusable layouts can be updated from saved page drafts; direct library canvas editing remains pending. The widget dashboard supports persistent favorites, and the layout inserter can filter to favorite widgets. Saved block presets can be inserted as independent widget copies; preset categories and import/export remain pending. Global widget-specific defaults and dependency reporting remain pending.
 
 ## Stable release field inventory
 

@@ -1,5 +1,9 @@
 # Status
 
+The current priority is completing the Vue 3 and TypeScript Page Builder and Tiptap WYSIWYG integration. Existing builder behavior remains in use; the requested migration and beta release are not complete.
+
+Editors can update a reusable layout from a version-checked saved page draft. The update requires confirmation and immediately changes collection templates assigned to that layout; previously copied layout snapshots remain independent. Direct library canvas editing and layout revisions remain pending.
+
 The media library accepts WebM videos up to 5 MB and makes them selectable in Video Player, including additional sources. Videos use byte-range streaming, reference-aware deletion and validated backups. Validation checks the EBML header, WebM document type and segment bounds; it does not fully validate codecs or media structure. Other video formats and replacement remain pending.
 
 Collection fields support an optional yes/no value and can be renamed while retaining their stable keys, types and existing values. Field schema versions reject stale entry forms after additions or renames; public entries display the current label and only their published value. Field removal and type changes remain pending.

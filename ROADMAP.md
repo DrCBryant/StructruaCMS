@@ -1,5 +1,11 @@
 # Roadmap
 
+## Current priority order
+
+Complete the Vue 3 and TypeScript Page Builder and Tiptap WYSIWYG integration first, including recursive nested editing, responsive settings, live preview, compatibility and migrations. Follow with theme/design infrastructure, extensions, dynamic content, essential operations and an installable beta. Production validation and remaining widget parity follow. Lottie remains excluded. Existing working features and data must be preserved; unavailable deployment checks remain release blockers.
+
+Reusable layouts can be updated from saved page drafts with collection-template propagation and stale-write protection. Direct library canvas editing, revisions and interchange remain pending.
+
 The media library supports bounded WebM uploads and Video Player selection. Additional video formats, replacement and deeper media validation remain pending.
 
 Collection fields support optional yes/no values and versioned label changes. Safe removal, type changes and additional field types remain pending.

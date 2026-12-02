@@ -9,21 +9,31 @@ if ($post) {
             $version = $site['layoutLibraryVersion'] ?? 0;
             ReusableLayouts::validate($layouts, $version);
             if ((string) $version !== field($_POST, 'libraryVersion')) throw new DomainException('The layout library changed. Reload and try again.');
-            if ($action === 'save') {
-                $pageId = field($_POST, 'page');
+            if (in_array($action, ['save', 'update'], true)) {
+                $id = '';
+                if ($action === 'update') {
+                    $id = field($_POST, 'id');
+                    if (!isset($layouts[$id]) || field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm updating an existing layout.');
+                    if (!preg_match('/\A([a-f0-9]{32}):([0-9]+)\z/', field($_POST, 'source'), $source)) {
+                        throw new DomainException('Choose a saved source page.');
+                    }
+                    $pageId = $source[1];
+                    $pageVersion = $source[2];
+                } else {
+                    $pageId = field($_POST, 'page');
+                    $pageVersion = field($_POST, 'pageVersion');
+                }
                 if (!preg_match('/\A[a-f0-9]{32}\z/', $pageId)) throw new DomainException('Choose a saved page.');
                 $page = $store->read('pages/' . $pageId);
-                if ($page === null || (string) $page['version'] !== field($_POST, 'pageVersion')) throw new DomainException('The page changed. Reload and try again.');
+                if ($page === null || (string) $page['version'] !== $pageVersion) throw new DomainException('The page changed. Reload and try again.');
+                PageDocument::validate($page, $pageId);
                 foreach (Media::references($page['draft']['layout']) as $mediaId) {
-                    if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced image is unavailable.');
+                    if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced media item is unavailable.');
                 }
                 $title = trim(field($_POST, 'title'));
-                $id = bin2hex(random_bytes(16));
+                if ($action === 'save') $id = bin2hex(random_bytes(16));
                 $layouts[$id] = ['title' => $title, 'layout' => $page['draft']['layout']];
                 ReusableLayouts::validate($layouts, $version);
-                foreach (Media::references($page['draft']['layout']) as $mediaId) {
-                    if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced image is unavailable.');
-                }
             } elseif ($action === 'delete') {
                 $id = field($_POST, 'id');
                 if (field($_POST, 'confirm') !== 'yes' || !isset($layouts[$id])) throw new DomainException('Confirm deletion of an existing layout.');
@@ -43,7 +53,7 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-$site = $store->locked(fn () => $store->read('site'));
+[$site, $pages] = $store->locked(fn (): array => [$store->read('site'), $store->pages()]);
 $layouts = $site['reusableLayouts'] ?? [];
 ReusableLayouts::validate($layouts, $site['layoutLibraryVersion'] ?? 0);
 if (array_key_exists('load', $_GET)) {
@@ -53,4 +63,4 @@ if (array_key_exists('load', $_GET)) {
     echo json_encode(['layout' => $layouts[$id]['layout']], JSON_THROW_ON_ERROR | JSON_HEX_TAG);
     return;
 }
-render('layouts', compact('site', 'layouts', 'problem'));
+render('layouts', compact('site', 'layouts', 'pages', 'problem'));

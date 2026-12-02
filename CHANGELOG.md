@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Allow version-checked reusable-layout updates from saved page drafts.
+
 - Add managed WebM uploads and Video Player media selection.
 
 - Add optional yes/no collection fields and versioned field-label editing.

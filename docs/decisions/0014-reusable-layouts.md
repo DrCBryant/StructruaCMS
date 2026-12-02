@@ -27,3 +27,8 @@ Post Loop can copy a reusable layout into its own attributes and render it again
 ## Anything Carousel layout slides
 
 Anything Carousel may copy a reusable layout into each slide. Nonempty embedded layouts take precedence over structured-text slide content. Layout snapshots use the same scoped assets, validation, disabled-widget checks and media protection as Layout Slider. A carousel already inside an embedded layout cannot itself contain an embedded layout. Reordering slides that contain disabled widgets may be rejected when their paths change.
+
+
+## Updating saved layouts
+
+Editors may replace a reusable layout and its label from a version-checked saved page draft. The operation checks both the library version and source page version under the site lock, validates media references and requires confirmation. A collection entry template references the library ID and therefore changes immediately; copied snapshots in page widgets and layouts remain independent. Direct library canvas editing and layout revisions remain future work.
