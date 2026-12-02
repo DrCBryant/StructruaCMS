@@ -1,5 +1,7 @@
 # Changelog
 
+Added theme-provided page templates with draft, live preview and publishing support.
+
 Added removal of inactive dashboard-installed theme packages.
 
 Added administrator installation of trusted theme ZIPs in private storage.

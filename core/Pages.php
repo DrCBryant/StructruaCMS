@@ -126,7 +126,7 @@ final class Pages
                     );
                     $storedLayout = $previous['layout'] ?? ['rows' => []];
                     $template = $input['template'] ?? $previous['template'] ?? 'default';
-                    if (!isset(PageDocument::TEMPLATES[$template])) {
+                    if (!isset(Themes::pageChoices($site, $previous['template'] ?? null)[$template])) {
                         throw new DomainException('Choose an available page template.');
                     }
                     $page['draft']['template'] = $template;

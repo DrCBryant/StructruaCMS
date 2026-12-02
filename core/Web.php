@@ -146,7 +146,7 @@ function render(string $template, array $data): void
     extract($data, EXTR_SKIP);
     $themePackageLock = Themes::needsPackageLock($data['site'] ?? [], $template) ? Themes::packageLock() : null;
     try {
-        require Themes::template($data['site'] ?? [], $template);
+        require Themes::template($data['site'] ?? [], $template, $data['page']['template'] ?? 'default');
     } finally {
         if ($themePackageLock !== null) fclose($themePackageLock);
     }

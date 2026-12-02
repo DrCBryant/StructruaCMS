@@ -97,7 +97,7 @@ $showTree();
 <label>Sibling order <input type="number" name="position" min="0" max="999999" required value="<?= escape((string) ($editing['position'] ?? 0)) ?>"></label>
 <label>Body <textarea name="body" rows="12" maxlength="100000"><?= escape($editing['body']) ?></textarea></label>
 <label>Page template <select name="template">
-<?php foreach (PageDocument::TEMPLATES as $value => $label): ?>
+<?php foreach (Themes::pageChoices($site, $editing['template'] ?? null) as $value => $label): ?>
 <option value="<?= escape($value) ?>" <?= ($editing['template'] ?? 'default') === $value ? 'selected' : '' ?>><?= escape($label) ?></option>
 <?php endforeach; ?>
 </select></label>

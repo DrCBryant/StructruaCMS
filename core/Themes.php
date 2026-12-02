@@ -76,7 +76,14 @@ final class Themes
             || strlen($metadata['name']) > 100 || preg_match('//u', $metadata['name']) !== 1
             || !is_string($metadata['version'] ?? null) || !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $metadata['version'])
             || strlen($metadata['version']) > 32) return null;
-        return ['id' => $metadata['id'], 'name' => $metadata['name'], 'version' => $metadata['version']];
+        $templates = $metadata['templates'] ?? [];
+        if (!is_array($templates) || count($templates) > 32 || ($templates !== [] && is_link($directory . '/templates'))) return null;
+        foreach ($templates as $id => $label) {
+            if (!self::validId($id) || !is_string($label) || trim($label) === '' || strlen($label) > 100) return null;
+            $path = $directory . '/templates/' . $id . '.php';
+            if (!is_file($path) || is_link($path)) return null;
+        }
+        return ['id' => $metadata['id'], 'name' => $metadata['name'], 'version' => $metadata['version'], 'templates' => $templates];
     }
 
     public static function install(array $file): void
@@ -138,7 +145,19 @@ final class Themes
         return self::validId($id) && isset(self::discover()[$id]) ? $id : 'default';
     }
 
-    public static function template(array $site, string $template): string
+    public static function pageChoices(array $site, ?string $current = null): array
+    {
+        $choices = PageDocument::TEMPLATES;
+        $id = $site['theme'] ?? 'default';
+        $theme = self::validId($id) ? (self::discover()[$id] ?? null) : null;
+        foreach ($theme['templates'] ?? [] as $key => $label) $choices[$id . ':' . $key] = $label;
+        if ($current !== null && PageDocument::validTemplate($current) && !isset($choices[$current])) {
+            $choices[$current] = 'Unavailable template (' . $current . ')';
+        }
+        return $choices;
+    }
+
+    public static function template(array $site, string $template, string $pageChoice = 'default'): string
     {
         $default = dirname(__DIR__) . '/themes/default/' . $template . '.php';
         if (!in_array($template, self::PUBLIC_TEMPLATES, true)) return $default;
@@ -146,6 +165,11 @@ final class Themes
         if (!self::validId($id)) return $default;
         $theme = self::discover()[$id] ?? null;
         if ($theme === null) return $default;
+        $prefix = $id . ':';
+        if ($template === 'page' && str_starts_with($pageChoice, $prefix)) {
+            $key = substr($pageChoice, strlen($prefix));
+            if (isset($theme['templates'][$key])) return $theme['directory'] . '/templates/' . $key . '.php';
+        }
         $path = $theme['directory'] . '/' . $template . '.php';
         return is_file($path) && !is_link($path) ? $path : $default;
     }

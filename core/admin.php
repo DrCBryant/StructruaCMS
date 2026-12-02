@@ -191,10 +191,10 @@ if ($post && $route === 'admin' && $action === 'preview-layout') {
             $title = field($_POST, 'title');
             $body = field($_POST, 'body');
             $template = field($_POST, 'template');
-            if (strlen($title) > 200 || strlen($body) > 100000 || !isset(PageDocument::TEMPLATES[$template])) {
+            $page = $id === null ? [] : $records[$id]['draft'];
+            if (strlen($title) > 200 || strlen($body) > 100000 || !isset(Themes::pageChoices($site, $page['template'] ?? null)[$template])) {
                 throw new DomainException('The page fields are invalid.');
             }
-            $page = $id === null ? [] : $records[$id]['draft'];
             $page['title'] = $title;
             $page['body'] = $body;
             $page['template'] = $template;

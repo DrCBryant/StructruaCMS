@@ -250,7 +250,8 @@ try {
       execFileSync(php, [...phpArgs, '-r', `
         $zip = new ZipArchive();
         if ($zip->open($argv[1], ZipArchive::CREATE) !== true) exit(1);
-        $zip->addFromString('theme.json', json_encode(['id' => $argv[2], 'name' => 'Installed test theme', 'version' => '1.0.0']));
+        $zip->addFromString('theme.json', json_encode(['id' => $argv[2], 'name' => 'Installed test theme', 'version' => '1.0.0', 'templates' => ['feature' => 'Feature page']]));
+        $zip->addFromString('templates/feature.php', '<main>Feature template: <?= escape($page["title"]) ?></main>');
         $zip->addFromString('page.php', '<?php require __DIR__ . "/parts/message.php";');
         $zip->addFromString('parts/message.php', '<main>Package template rendered</main>');
         $zip->addFromString('header.php', '');
@@ -281,8 +282,30 @@ try {
     assert.doesNotMatch((await request()).body, /Package template rendered/);
     assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 303);
     assert.match((await request()).body, /Package template rendered/);
+    const featureTemplate = 'installed-test:feature';
+    const featurePage = 'index.php?page=theme-feature-test';
+    const featureForm = { title: 'Theme feature test', slug: 'theme-feature-test', template: featureTemplate };
+    assert.match((await request(admin)).body, /value="installed-test:feature"[^>]*>Feature page/);
+    assert.equal((await request(admin, { ...featureForm, action: 'publish', version: '0', template: 'installed-test:missing' })).status, 422);
+    const liveFeature = await request(admin, { ...featureForm, action: 'preview-layout', layout: JSON.stringify({ rows: [] }) });
+    assert.equal(liveFeature.status, 200);
+    assert.match(liveFeature.body, /Feature template: Theme feature test/);
+    const createdFeature = await request(admin, { ...featureForm, action: 'publish', version: '0' });
+    assert.equal(createdFeature.status, 303);
+    assert.match((await request(featurePage)).body, /Feature template: Theme feature test/);
+    assert.match((await request(createdFeature.location.replace('route=admin', 'route=preview'))).body, /Feature template: Theme feature test/);
+
     assert.equal((await request(themesRoute, { action: 'remove', current: 'installed-test', theme: 'installed-test' })).status, 422);
     assert.equal((await request('theme-packages/installed-test/parts/message.php')).status, 404);
+    assert.equal((await request(themesRoute, { action: 'activate', current: 'installed-test', theme: 'default' })).status, 303);
+    const featureFallback = (await request(featurePage)).body;
+    assert.match(featureFallback, /Theme feature test/);
+    assert.doesNotMatch(featureFallback, /Feature template:/);
+    assert.match((await request(createdFeature.location)).body, /Unavailable template \(installed-test:feature\)/);
+    assert.equal((await request(createdFeature.location, { ...featureForm, action: 'save', version: '1' })).status, 303);
+    assert.equal((await request(admin, { ...featureForm, slug: 'unavailable-feature-test', action: 'save', version: '0' })).status, 422);
+    assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 303);
+    assert.match((await request(featurePage)).body, /Feature template: Theme feature test/);
     assert.equal((await request(themesRoute, { action: 'activate', current: 'installed-test', theme: 'default' })).status, 303);
     assert.match((await request(themesRoute)).body, /Remove Installed test theme/);
     assert.equal((await request(themesRoute, { action: 'remove', current: 'default', theme: 'paper' })).status, 422);
@@ -292,6 +315,8 @@ try {
     assert.deepEqual(await readdir(join(storage, 'theme-packages')), []);
     assert.doesNotMatch((await request(themesRoute)).body, /Installed test theme/);
     assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 422);
+    assert.match((await request(featurePage)).body, /Theme feature test/);
+    assert.equal((await request(createdFeature.location, { action: 'delete', version: '2', confirm: 'yes' })).status, 303);
     await rm(packageFile);
   } else {
     assert.match((await request(themesRoute)).body, /Enable the PHP ZIP extension/);

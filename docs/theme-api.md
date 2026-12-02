@@ -17,3 +17,9 @@ An archive can contain up to 256 entries, occupy up to 8 MB compressed and expan
 To remove a dashboard-installed theme, activate a different theme first and choose Remove beside the package in Themes. Saved design settings are retained by theme ID for a future installation. Bundled and operator-deployed themes are managed by the deployment.
 
 The Site Design screen offers an active theme scope. Its saved colors and font override site design. Optional typography, spacing, corner and shadow settings can inherit individually.
+
+## Selectable page templates
+
+Add a `templates` object to `theme.json` to register up to 32 page templates. For example, `"templates": {"feature": "Feature page"}` registers `templates/feature.php` as **Feature page**. Template IDs use the same syntax as theme IDs. Template files receive the same render context as `page.php`. Use `dirname(__DIR__)` to reference files at the theme root from a page template.
+
+Editors choose a template in the page form. The choice is stored in draft, published and revision snapshots. An unavailable choice stays with the page and uses the active theme’s regular page template until the original theme and template are available again.

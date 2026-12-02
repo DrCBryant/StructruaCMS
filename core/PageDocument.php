@@ -6,6 +6,14 @@ final class PageDocument
     public const TEMPLATES = ['default' => 'With site navigation', 'full-width' => 'Full width'];
     public const INDEXING = ['allow', 'exclude'];
 
+    public static function validTemplate(mixed $template): bool
+    {
+        if (!is_string($template)) return false;
+        if (isset(self::TEMPLATES[$template])) return true;
+        $parts = explode(':', $template, 2);
+        return count($parts) === 2 && Themes::validId($parts[0]) && Themes::validId($parts[1]);
+    }
+
     public static function validCanonical(mixed $url): bool
     {
         return $url === '' || (is_string($url) && strlen($url) <= 2048
@@ -69,7 +77,7 @@ final class PageDocument
             && is_int($snapshot['position'] ?? 0)
             && ($snapshot['position'] ?? 0) >= 0 && ($snapshot['position'] ?? 0) <= 999999
             && is_bool($snapshot['navigationVisible'] ?? true)
-            && (!array_key_exists('template', $snapshot) || (is_string($snapshot['template']) && isset(self::TEMPLATES[$snapshot['template']])))
+            && (!array_key_exists('template', $snapshot) || self::validTemplate($snapshot['template']))
             && (!array_key_exists('indexing', $snapshot) || in_array($snapshot['indexing'], self::INDEXING, true))
             && (!array_key_exists('canonical', $snapshot) || self::validCanonical($snapshot['canonical']))
             && (!array_key_exists('sharingImage', $snapshot) || self::validCanonical($snapshot['sharingImage']))
