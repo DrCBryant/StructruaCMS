@@ -11,7 +11,10 @@ function known(value: unknown, keys: string[]): value is Record<string, unknown>
 }
 
 function segmentsKnown(value: unknown): boolean {
-  return Array.isArray(value) && value.every(segment => known(segment, ['text', 'format', 'link', 'image', 'alt']));
+  return Array.isArray(value) && value.every(segment =>
+    known(segment, ['text', 'format', 'link', 'image', 'alt', 'underline', 'strike'])
+    && [segment.underline, segment.strike].every(flag => flag === undefined || flag === 'yes' || flag === 'no')
+    && (!segment.image || (segment.underline !== 'yes' && segment.strike !== 'yes')));
 }
 
 function canEdit(value: unknown): value is TextBlock[] {

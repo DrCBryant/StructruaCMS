@@ -1,5 +1,7 @@
 # Roadmap
 
+Underline and strikethrough are available in the Editor. Additional rich content capabilities remain pending.
+
 Phone and tablet column weights are available. Continue with the remaining responsive and rich editor requirements.
 
 The Page Builder entry point and canvas now use the Vue and TypeScript build. Remaining builder requirements include expanded responsive settings and rich content behavior.

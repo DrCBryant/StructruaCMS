@@ -16856,7 +16856,7 @@ function Wv(e) {
 		}
 		if (!n.text) continue;
 		let e = [];
-		(n.format === "bold" || n.format === "bold-italic") && e.push({ type: "bold" }), (n.format === "italic" || n.format === "bold-italic") && e.push({ type: "italic" }), n.link && e.push({
+		(n.format === "bold" || n.format === "bold-italic") && e.push({ type: "bold" }), (n.format === "italic" || n.format === "bold-italic") && e.push({ type: "italic" }), n.underline === "yes" && e.push({ type: "underline" }), n.strike === "yes" && e.push({ type: "strike" }), n.link && e.push({
 			type: "link",
 			attrs: { href: n.link }
 		}), t.push({
@@ -16932,26 +16932,33 @@ function qv(e) {
 			continue;
 		}
 		if (n.type !== "text" || typeof n.text != "string") return null;
-		let e = !1, r = !1, i = "";
+		let e = !1, r = !1, i = !1, a = !1, o = "";
 		for (let t of n.marks ?? []) if (t.type === "bold" && !e) e = !0;
 		else if (t.type === "italic" && !r) r = !0;
-		else if (t.type === "link" && !i && typeof t.attrs?.href == "string" && Hv(t.attrs.href)) i = t.attrs.href;
+		else if (t.type === "underline" && !i) i = !0;
+		else if (t.type === "strike" && !a) a = !0;
+		else if (t.type === "link" && !o && typeof t.attrs?.href == "string" && Hv(t.attrs.href)) o = t.attrs.href;
 		else return null;
-		let a = e ? r ? "bold-italic" : "bold" : r ? "italic" : "normal", o = "", s = 0;
+		let s = e ? r ? "bold-italic" : "bold" : r ? "italic" : "normal", c = {
+			...i ? { underline: "yes" } : {},
+			...a ? { strike: "yes" } : {}
+		}, l = "", u = 0;
 		for (let e of n.text) {
 			let n = e.codePointAt(0);
 			if (n >= 55296 && n <= 57343) return null;
 			let r = n <= 127 ? 1 : n <= 2047 ? 2 : n <= 65535 ? 3 : 4;
-			s + r > 4e3 && (t.push({
-				text: o,
-				format: a,
-				link: i
-			}), o = "", s = 0), o += e, s += r;
+			u + r > 4e3 && (t.push({
+				text: l,
+				format: s,
+				link: o,
+				...c
+			}), l = "", u = 0), l += e, u += r;
 		}
-		o && t.push({
-			text: o,
-			format: a,
-			link: i
+		l && t.push({
+			text: l,
+			format: s,
+			link: o,
+			...c
 		});
 	}
 	return t.length <= 20 ? t : null;
@@ -17031,8 +17038,6 @@ function Yv(e, t, n, r) {
 				codeBlock: !1,
 				hardBreak: !1,
 				horizontalRule: !1,
-				strike: !1,
-				underline: !1,
 				trailingNode: !1,
 				link: {
 					openOnClick: !1,
@@ -17101,6 +17106,12 @@ function Yv(e, t, n, r) {
 		})],
 		["italic", u("Italic", () => {
 			l.chain().focus().toggleItalic().run();
+		})],
+		["underline", u("Underline", () => {
+			l.chain().focus().toggleUnderline().run();
+		})],
+		["strike", u("Strikethrough", () => {
+			l.chain().focus().toggleStrike().run();
 		})],
 		["blockquote", u("Quote", () => {
 			l.chain().focus().toggleBlockquote().run();

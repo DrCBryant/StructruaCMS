@@ -39,7 +39,7 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     extensions: [StarterKit.configure({
       heading: { levels: [2, 3, 4, 5, 6] },
       code: false, codeBlock: false, hardBreak: false, horizontalRule: false,
-      strike: false, underline: false, trailingNode: false,
+      trailingNode: false,
       link: { openOnClick: false, autolink: false, linkOnPaste: false, isAllowedUri: validLink },
     }), Image.configure({ inline: true, allowBase64: false }), TableKit.configure({ table: { resizable: false } }), guard],
     content: toTiptap(blocks),
@@ -95,6 +95,8 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
   const toggles = [
     ['bold', action('Bold', () => { editor.chain().focus().toggleBold().run(); })],
     ['italic', action('Italic', () => { editor.chain().focus().toggleItalic().run(); })],
+    ['underline', action('Underline', () => { editor.chain().focus().toggleUnderline().run(); })],
+    ['strike', action('Strikethrough', () => { editor.chain().focus().toggleStrike().run(); })],
     ['blockquote', action('Quote', () => { editor.chain().focus().toggleBlockquote().run(); })],
     ['bulletList', action('Bulleted list', () => { editor.chain().focus().toggleBulletList().run(); })],
     ['orderedList', action('Numbered list', () => { editor.chain().focus().toggleOrderedList().run(); })],

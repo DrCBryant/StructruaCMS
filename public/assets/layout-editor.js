@@ -3125,8 +3125,10 @@ function za(e) {
 		"format",
 		"link",
 		"image",
-		"alt"
-	]));
+		"alt",
+		"underline",
+		"strike"
+	]) && [e.underline, e.strike].every((e) => e === void 0 || e === "yes" || e === "no") && (!e.image || e.underline !== "yes" && e.strike !== "yes"));
 }
 function Ba(e) {
 	return Array.isArray(e) && e.every((e) => {

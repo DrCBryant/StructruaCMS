@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 
-export type Segment = { text: string; format?: string; link?: string; image?: string; alt?: string };
+export type Segment = { text: string; format?: string; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
 export type TableCell = { header?: string; segments?: Segment[] };
 export type TextBlock = { type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
 
@@ -35,6 +35,8 @@ function toInline(segments: Segment[]): JSONContent[] {
     const marks: NonNullable<JSONContent['marks']> = [];
     if (segment.format === 'bold' || segment.format === 'bold-italic') marks.push({ type: 'bold' });
     if (segment.format === 'italic' || segment.format === 'bold-italic') marks.push({ type: 'italic' });
+    if (segment.underline === 'yes') marks.push({ type: 'underline' });
+    if (segment.strike === 'yes') marks.push({ type: 'strike' });
     if (segment.link) marks.push({ type: 'link', attrs: { href: segment.link } });
     inline.push({ type: 'text', text: segment.text, ...(marks.length ? { marks } : {}) });
   }
@@ -85,24 +87,27 @@ function readSegments(node: JSONContent): Segment[] | null {
       continue;
     }
     if (item.type !== 'text' || typeof item.text !== 'string') return null;
-    let bold = false, italic = false, link = '';
+    let bold = false, italic = false, underline = false, strike = false, link = '';
     for (const mark of item.marks ?? []) {
       if (mark.type === 'bold' && !bold) bold = true;
       else if (mark.type === 'italic' && !italic) italic = true;
+      else if (mark.type === 'underline' && !underline) underline = true;
+      else if (mark.type === 'strike' && !strike) strike = true;
       else if (mark.type === 'link' && !link && typeof mark.attrs?.href === 'string' && validLink(mark.attrs.href)) link = mark.attrs.href;
       else return null;
     }
     const format = bold ? (italic ? 'bold-italic' : 'bold') : (italic ? 'italic' : 'normal');
+    const decoration = { ...(underline ? { underline: 'yes' as const } : {}), ...(strike ? { strike: 'yes' as const } : {}) };
     let chunk = '', size = 0;
     for (const character of item.text) {
       const point = character.codePointAt(0)!;
       if (point >= 0xd800 && point <= 0xdfff) return null;
       const length = point <= 0x7f ? 1 : point <= 0x7ff ? 2 : point <= 0xffff ? 3 : 4;
-      if (size + length > 4000) { segments.push({ text: chunk, format, link }); chunk = ''; size = 0; }
+      if (size + length > 4000) { segments.push({ text: chunk, format, link, ...decoration }); chunk = ''; size = 0; }
       chunk += character;
       size += length;
     }
-    if (chunk) segments.push({ text: chunk, format, link });
+    if (chunk) segments.push({ text: chunk, format, link, ...decoration });
   }
   return segments.length <= 20 ? segments : null;
 }
