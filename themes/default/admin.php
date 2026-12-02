@@ -10,6 +10,7 @@
 <a href="<?= escape(url(['route' => 'users'])) ?>">Users</a>
 <?php endif; ?>
 <?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?><a href="<?= escape(url(['route' => 'global-blocks'])) ?>">Global blocks</a><?php endif; ?>
+<?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?><a href="<?= escape(url(['route' => 'block-presets'])) ?>">Block presets</a><?php endif; ?>
 <?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'layouts'])) ?>">Layouts</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'design'])) ?>">Design</a><?php endif; ?>
 <?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'collections'])) ?>">Collections</a><?php endif; ?>
@@ -124,8 +125,13 @@ foreach ($site['favoriteWidgets'] ?? [] as $type) {
     }
 }
 $widgetJson = json_encode($widgetDefinitions, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
+$presetChoices = [];
+if (in_array($actor['role'], ['administrator', 'editor'], true)) {
+    SavedWidgets::validate($site['blockPresets'] ?? [], $site['blockPresetsVersion'] ?? 0);
+    foreach ($site['blockPresets'] ?? [] as $presetId => $preset) $presetChoices[] = ['id' => $presetId, 'title' => $preset['title']];
+}
 ?>
-<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
+<section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" data-presets="<?= escape(json_encode($presetChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
 <h2 id="layout-heading">Page layout</h2>
 <div class="actions">
 <button type="button" data-undo disabled>Undo layout change</button>

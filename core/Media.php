@@ -209,6 +209,10 @@ final class Media
             if (isset(GlobalBlocks::mediaUsage($site['globalBlocks'] ?? [])[$id])) {
                 throw new DomainException('This media item is referenced by a global block.');
             }
+            SavedWidgets::validate($site['blockPresets'] ?? [], $site['blockPresetsVersion'] ?? 0);
+            if (isset(SavedWidgets::mediaUsage($site['blockPresets'] ?? [])[$id])) {
+                throw new DomainException('This media item is referenced by a block preset.');
+            }
             if (isset(self::collectionUsage($store->collections($site))[$id])) {
                 throw new DomainException('This media item is referenced by a collection entry or its revision history.');
             }

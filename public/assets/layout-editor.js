@@ -10,6 +10,7 @@
   let lastField = null;
   const definitions = JSON.parse(editor.dataset.widgets);
   const mediaChoices = JSON.parse(editor.dataset.media);
+  const blockPresets = JSON.parse(editor.dataset.presets || '[]');
   const insertable = Object.entries(definitions).filter(([, widget]) => !widget.disabled);
   const rows = editor.querySelector('[data-rows]');
   const payload = document.createElement('input');
@@ -298,6 +299,39 @@
     const inserter = document.createElement('div');
     inserter.className = 'widget-inserter';
     inserter.append(labeled('Find a widget', search), labeled('Favorites only', favorites), labeled('Widget', widgets), results, add);
+    if (blockPresets.length > 0) {
+      const presetSelect = select(blockPresets.map(preset => [preset.id, preset.title]));
+      const presetButton = document.createElement('button');
+      presetButton.type = 'button';
+      presetButton.textContent = 'Insert preset';
+      presetButton.disabled = column.blocks.length >= 50;
+      presetButton.addEventListener('click', async () => {
+        presetButton.disabled = true;
+        results.textContent = '';
+        try {
+          const endpoint = new URL('./index.php', location.href);
+          endpoint.searchParams.set('route', 'block-presets');
+          endpoint.searchParams.set('load', presetSelect.value);
+          const response = await fetch(endpoint);
+          const result = await response.json();
+          if (!response.ok || !result.block) throw new Error(result.error || 'Preset unavailable.');
+          const definition = definitions[result.block.type];
+          if (!definition || definition.disabled || definition.version !== result.block.version) throw new Error('This widget cannot be inserted.');
+          if (!layout.rows.some(row => row.columns.includes(column)) || column.blocks.length >= 50) throw new Error('The destination changed. Try again.');
+          const block = structuredClone(result.block);
+          block.id = id();
+          column.blocks.push(block);
+          remember();
+          refresh(block.id);
+        } catch (error) {
+          results.textContent = error instanceof SyntaxError ? 'Preset unavailable.' : error.message;
+        } finally {
+          presetButton.disabled = column.blocks.length >= 50;
+        }
+      });
+      inserter.append(labeled('Block preset', presetSelect), presetButton);
+    }
+
     return inserter;
   }
 

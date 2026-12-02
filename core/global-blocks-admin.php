@@ -19,22 +19,7 @@ if ($post) {
             } elseif (in_array($action, ['create', 'update'], true)) {
                 $id = $action === 'create' ? bin2hex(random_bytes(16)) : field($_POST, 'id');
                 if ($action === 'update' && !isset($items[$id])) throw new DomainException('Global block is unavailable.');
-                $source = field($_POST, 'source');
-                if (!preg_match('/\A([a-f0-9]{32}):([0-9]+):([a-zA-Z0-9][a-zA-Z0-9_-]{0,63})\z/', $source, $parts)) {
-                    throw new DomainException('Choose a saved widget.');
-                }
-                $page = $store->read('pages/' . $parts[1]);
-                if ($page === null || (string) $page['version'] !== $parts[2]) throw new DomainException('The source page changed. Reload and try again.');
-                $block = null;
-                foreach (Layout::blocks($page['draft']['layout']) as $candidate) {
-                    if ($candidate['id'] === $parts[3]) { $block = $candidate; break; }
-                }
-                if ($block === null || $block['type'] === 'core/global-block') throw new DomainException('Choose an independent widget.');
-                if (blockRegistry($site)->attributes($block) === null) throw new DomainException('The source widget is unavailable.');
-                foreach (Media::references($block) as $mediaId) {
-                    if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced media item is unavailable.');
-                }
-                $block['id'] = 'widget';
+                $block = SavedWidgets::source($store, $site, field($_POST, 'source'));
                 $items[$id] = ['title' => trim(field($_POST, 'title')), 'block' => $block];
             } else throw new DomainException('Choose a valid global block action.');
             GlobalBlocks::validate($items, $version + 1);
@@ -52,13 +37,5 @@ if ($post) {
 $items = $site['globalBlocks'] ?? [];
 GlobalBlocks::validate($items, $site['globalBlocksVersion'] ?? 0);
 $usage = GlobalBlocks::usage($pages, $site['reusableLayouts'] ?? []);
-$definitions = blockRegistry($site)->settings();
-$sources = [];
-foreach ($pages as $id => $page) {
-    foreach (Layout::blocks($page['draft']['layout']) as $block) {
-        if ($block['type'] === 'core/global-block' || !isset($definitions[$block['type']])
-            || $definitions[$block['type']]['version'] !== $block['version']) continue;
-        $sources[$id . ':' . $page['version'] . ':' . $block['id']] = $page['draft']['title'] . ' · ' . $definitions[$block['type']]['title'] . ' / ' . $block['id'];
-    }
-}
+$sources = SavedWidgets::sources($pages, blockRegistry($site)->settings());
 render('global-blocks', compact('site', 'items', 'usage', 'sources', 'problem'));

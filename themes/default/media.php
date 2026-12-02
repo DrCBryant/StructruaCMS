@@ -38,7 +38,7 @@
 <?php if ($asset['kind'] === 'audio'): ?><audio controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></audio><?php else: ?>
 <p><a href="<?= escape(url(['media' => $asset['id']])) ?>">Download PDF</a></p><?php endif; ?>
 <label>Widget file URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
-<?php if (isset($usage[$asset['id']]) || isset($layoutUsage[$asset['id']]) || isset($collectionUsage[$asset['id']]) || isset($globalUsage[$asset['id']])): ?><p>Referenced by content or a saved layout.</p><?php else: ?>
+<?php if (isset($usage[$asset['id']]) || isset($layoutUsage[$asset['id']]) || isset($collectionUsage[$asset['id']]) || isset($globalUsage[$asset['id']]) || isset($presetUsage[$asset['id']])): ?><p>Referenced by content or a saved layout.</p><?php else: ?>
 <form method="post" action="<?= escape(url(['route' => 'media'])) ?>"><?= token() ?>
 <input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
 <label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label>
@@ -79,10 +79,12 @@
 <?php $layoutCount = count($layoutUsage[$asset['id']] ?? []); ?>
 <?php $collectionCount = count($collectionUsage[$asset['id']] ?? []); ?>
 <?php $globalCount = isset($globalUsage[$asset['id']]); ?>
-<?php if ($pageCount > 0 || $layoutCount > 0 || $collectionCount > 0 || $globalCount): ?>
+<?php $presetCount = isset($presetUsage[$asset['id']]); ?>
+<?php if ($pageCount > 0 || $layoutCount > 0 || $collectionCount > 0 || $globalCount || $presetCount): ?>
 <?php if ($pageCount > 0): ?><p>In use by <?= $pageCount ?> page<?= $pageCount === 1 ? '' : 's' ?> or their saved revisions.</p><?php endif; ?>
 <?php if ($layoutCount > 0): ?><p>In use by <?= $layoutCount ?> reusable layout<?= $layoutCount === 1 ? '' : 's' ?>.</p><?php endif; ?>
 <?php if ($globalCount): ?><p>In use by a global block.</p><?php endif; ?>
+<?php if ($presetCount): ?><p>In use by a block preset.</p><?php endif; ?>
 <?php if ($collectionCount > 0): ?><p>In use by <?= $collectionCount ?> collection entr<?= $collectionCount === 1 ? 'y' : 'ies' ?> or their saved revisions.</p><?php endif; ?>
 <?php else: ?>
 <form method="post" action="<?= escape(url(['route' => 'media'])) ?>">

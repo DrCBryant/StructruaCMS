@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add independent block presets with authenticated builder insertion and media protection.
+
 - Add centrally managed global widgets with live page references, access checks and backup protection.
 
 - Paginate collection and category archives with configurable page size.

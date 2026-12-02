@@ -28,6 +28,7 @@ final class Backup
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
         GlobalBlocks::validate($site['globalBlocks'] ?? [], $site['globalBlocksVersion'] ?? 0);
+        SavedWidgets::validate($site['blockPresets'] ?? [], $site['blockPresetsVersion'] ?? 0);
         Users::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
         foreach ($collections as $collection) {
             if (isset($collection['entryLayout']) && !isset($site['reusableLayouts'][$collection['entryLayout']])) {
@@ -56,6 +57,9 @@ final class Backup
             }
         }
         $publishedPaths = self::validateSiteAndPages($site, $pages);
+        foreach (SavedWidgets::mediaUsage($site['blockPresets'] ?? []) as $id => $_) {
+            if (!isset($media[$id])) throw new DomainException('A block preset references missing media.');
+        }
         foreach (GlobalBlocks::mediaUsage($site['globalBlocks'] ?? []) as $id => $_) {
             if (!isset($media[$id])) throw new DomainException('A global block references missing media.');
         }

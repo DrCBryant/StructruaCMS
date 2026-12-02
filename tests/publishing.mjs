@@ -1223,6 +1223,43 @@ try {
   assert.equal((await request(imageSource.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
   assert.equal((await request(mediaRoute, { action: 'delete', id: globalImageId, confirm: 'yes' })).status, 422);
   assert.match((await request(mediaRoute)).body, /In use by a global block/);
+  const presetsRoute = 'index.php?route=block-presets';
+  assert.equal((await authorClient(presetsRoute)).status, 403);
+  assert.equal((await viewerClient(presetsRoute)).status, 403);
+  assert.equal((await authorClient(presetsRoute, { action: 'create', version: '0', title: 'Forbidden' })).status, 403);
+  const presetVersion = async () => (await request(presetsRoute)).body.match(/name="version" value="(\d+)"/)[1];
+  const createPreset = { action: 'create', version: '0', title: 'Shared heading preset', source: globalSourceId + ':2:shared-heading' };
+  assert.equal((await request(presetsRoute, { ...createPreset, csrf: 'bad' })).status, 403);
+  assert.equal((await request(presetsRoute, { ...createPreset, source: globalSourceId + ':1:shared-heading' })).status, 422);
+  assert.equal((await request(presetsRoute, createPreset)).status, 303);
+  assert.equal((await request(presetsRoute, createPreset)).status, 422);
+  const presetId = (await request(presetsRoute)).body.match(/<h2>Shared heading preset<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
+  assert.ok(presetId);
+  assert.equal((await authorClient(presetsRoute + '&load=' + presetId)).status, 403);
+  const savedPreset = JSON.parse((await request(presetsRoute + '&load=' + presetId)).body).block;
+  assert.equal(savedPreset.attributes.text, 'Shared updated');
+  savedPreset.id = 'independent-copy';
+  const independentLayout = JSON.stringify({ rows: [{ id: 'preset-row', columns: [{ id: 'preset-col', width: 100, blocks: [savedPreset] }] }] });
+  assert.equal((await request(admin, { action: 'publish', version: '0', title: 'Independent preset page', slug: 'independent-preset', layout: independentLayout })).status, 303);
+  const revisedPresetSource = updatedSource.replace('Shared updated', 'Preset revised');
+  assert.equal((await request(globalSourcePage.location, { ...globalSourceForm, version: '2', layout: revisedPresetSource })).status, 303);
+  assert.equal((await request(presetsRoute, { action: 'update', id: presetId, version: await presetVersion(), title: 'Shared heading preset', source: globalSourceId + ':3:shared-heading' })).status, 303);
+  assert.equal(JSON.parse((await request(presetsRoute + '&load=' + presetId)).body).block.attributes.text, 'Preset revised');
+  assert.match((await request('index.php?page=independent-preset')).body, /Shared updated/);
+  assert.doesNotMatch((await request('index.php?page=independent-preset')).body, /Preset revised/);
+  const beforePresetImages = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const presetImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforePresetImages.has(id));
+  assert.ok(presetImageId);
+  const presetImageLayout = imageSourceLayout.replace(globalImageId, presetImageId);
+  const presetImageSource = await request(admin, { action: 'save', version: '0', title: 'Preset image source', slug: 'preset-image-source', layout: presetImageLayout });
+  assert.equal(presetImageSource.status, 303);
+  const presetImageSourceId = new URL(presetImageSource.location, base).searchParams.get('id');
+  assert.equal((await request(presetsRoute, { action: 'create', version: await presetVersion(), title: 'Image preset', source: presetImageSourceId + ':1:shared-image' })).status, 303);
+  assert.equal((await request(presetImageSource.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: presetImageId, confirm: 'yes' })).status, 422);
+  assert.match((await request(mediaRoute)).body, /In use by a block preset/);
+
 
 
   const contactLayout = JSON.stringify({ rows: [{ id: 'contact-row', columns: [{ id: 'contact-column', width: 100, blocks: [
@@ -1731,6 +1768,15 @@ try {
       await globalCreateForm.getByRole('button', { name: 'Create global block' }).click();
       await editorPage.getByRole('heading', { name: 'Browser global', exact: true }).waitFor();
       assert.match(await editorPage.locator('main').innerText(), /Browser global/);
+      await editorPage.goto(new URL(presetsRoute, base).href);
+      const presetCreateForm = editorPage.locator('form').filter({ has: editorPage.getByRole('button', { name: 'Create preset' }) });
+      await presetCreateForm.getByLabel('Name', { exact: true }).fill('Browser preset');
+      const presetSources = await presetCreateForm.getByLabel('Source widget').locator('option').evaluateAll(options => options.map(option => option.value));
+      const currentPresetSource = presetSources.find(value => value.startsWith(globalSourceId + ':') && value.endsWith(':shared-heading'));
+      assert.ok(currentPresetSource);
+      await presetCreateForm.getByLabel('Source widget').selectOption(currentPresetSource);
+      await presetCreateForm.getByRole('button', { name: 'Create preset' }).click();
+      await editorPage.getByRole('heading', { name: 'Browser preset', exact: true }).waitFor();
       await editorPage.goto(new URL('index.php?page=shared-tabs-page', base).href);
       await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').click();
       assert.equal(await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').getAttribute('aria-selected'), 'true');
@@ -1989,6 +2035,13 @@ try {
       const audioWidget = editorPage.getByRole('group', { name: 'Audio Player', exact: true });
       await audioWidget.getByLabel('Choose from Media').selectOption('?media=' + audioId);
       assert.equal(await audioWidget.getByLabel('Audio file path (starting with / or ./)').inputValue(), '?media=' + audioId);
+      const presetInserter = editorPage.locator('.widget-inserter').first();
+      await presetInserter.getByLabel('Block preset').selectOption(presetId);
+      await presetInserter.getByRole('button', { name: 'Insert preset' }).click();
+      await editorPage.waitForFunction(() => JSON.parse(document.querySelector('input[name=layout]').value).rows.some(row => row.columns.some(column => column.blocks.some(block => block.attributes?.text === 'Preset revised'))));
+      const presetInserted = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
+      const insertedHeading = presetInserted.rows.flatMap(row => row.columns.flatMap(column => column.blocks)).find(block => block.attributes?.text === 'Preset revised');
+      assert.ok(insertedHeading && insertedHeading.id !== 'widget');
       await editorPage.locator('.widget-inserter select').first().selectOption('core/global-block');
       await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
       const globalWidget = editorPage.getByRole('group', { name: 'Global Block', exact: true });
@@ -2262,6 +2315,11 @@ try {
   assert.match((await request('index.php?page=shared-one')).body, /Shared updated/);
   assert.match((await request(sharedContactRoute)).body, /Shared contact/);
   assert.equal((await request(mediaRoute, { action: 'delete', id: globalImageId, confirm: 'yes' })).status, 422);
+  assert.equal(JSON.parse((await request(presetsRoute + '&load=' + presetId)).body).block.attributes.text, 'Preset revised');
+  assert.equal((await request(mediaRoute, { action: 'delete', id: presetImageId, confirm: 'yes' })).status, 422);
+  assert.equal((await request(presetsRoute, { action: 'delete', id: presetId, version: await presetVersion(), confirm: 'yes' })).status, 303);
+  assert.equal((await request(presetsRoute + '&load=' + presetId)).status, 404);
+  assert.match((await request('index.php?page=independent-preset')).body, /Shared updated/);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);
