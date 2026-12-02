@@ -27,12 +27,19 @@ if ($post) {
                 $page = $store->read('pages/' . $pageId);
                 if ($page === null || (string) $page['version'] !== $pageVersion) throw new DomainException('The page changed. Reload and try again.');
                 PageDocument::validate($page, $pageId);
-                foreach (Media::references($page['draft']['layout']) as $mediaId) {
+                $snapshot = $page['draft']['layout'];
+                $rowId = $action === 'save' ? field($_POST, 'row') : '';
+                if ($rowId !== '') {
+                    $rows = array_values(array_filter($snapshot['rows'], static fn (array $row): bool => $row['id'] === $rowId));
+                    if (count($rows) !== 1) throw new DomainException('Choose a row from the saved draft.');
+                    $snapshot = ['rows' => $rows];
+                }
+                foreach (Media::references($snapshot) as $mediaId) {
                     if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced media item is unavailable.');
                 }
                 $title = trim(field($_POST, 'title'));
                 if ($action === 'save') $id = bin2hex(random_bytes(16));
-                $layouts[$id] = ['title' => $title, 'layout' => $page['draft']['layout']];
+                $layouts[$id] = ['title' => $title, 'layout' => $snapshot];
                 ReusableLayouts::validate($layouts, $version);
             } elseif ($action === 'delete') {
                 $id = field($_POST, 'id');

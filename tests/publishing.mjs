@@ -1214,7 +1214,9 @@ try {
   assert.equal((await request(admin, { ...responsiveForm, layout: JSON.stringify(badDeviceWeight) })).status, 422);
   const responsivePage = await request(admin, responsiveForm);
   assert.equal(responsivePage.status, 303);
-  assert.equal((await request(layoutsRoute, { action: 'save', page: builtPageId, pageVersion: '1', libraryVersion: '2', title: 'Library layout' })).status, 303);
+  const saveRowPreset = { action: 'save', page: builtPageId, pageVersion: '1', libraryVersion: '2', title: 'Library layout' };
+  assert.equal((await request(layoutsRoute, { ...saveRowPreset, row: 'missing-row' })).status, 422);
+  assert.equal((await request(layoutsRoute, { ...saveRowPreset, row: built.rows[0].id })).status, 303);
   const savedLibrary = await request(layoutsRoute);
   const libraryId = savedLibrary.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.deepEqual(JSON.parse((await request(layoutsRoute + '&load=' + libraryId)).body).layout, built);
@@ -2496,6 +2498,17 @@ try {
       assert.doesNotMatch((await request('index.php?page=nested-layouts')).body, /Autosaved embedded heading/);
 
       await editorPage.goto(new URL(admin, base).href);
+      await editorPage.getByLabel('Reusable layout').selectOption(libraryId);
+      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await editorPage.getByRole('button', { name: 'Insert saved row', exact: true }).click();
+      await editorPage.getByText('Row inserted. Save the draft to keep it.').waitFor();
+      const insertedRows = JSON.parse(await editorPage.locator('input[name=layout]').inputValue()).rows;
+      assert.equal(insertedRows.length, 2);
+      assert.notEqual(insertedRows[1].id, built.rows[0].id);
+      assert.equal(insertedRows[1].columns.length, built.rows[0].columns.length);
+      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      assert.equal(JSON.parse(await editorPage.locator('input[name=layout]').inputValue()).rows.length, 1);
+      await editorPage.reload();
       await editorPage.getByLabel('Reusable layout').selectOption(libraryId);
       await editorPage.getByRole('button', { name: 'Replace with reusable layout' }).click();
       await editorPage.getByText('Layout replaced. Save the draft to keep it.').waitFor();

@@ -147,7 +147,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 <span data-transfer-status role="status"></span>
 </div>
 <?php ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0); ?>
-<?php if ($actor['role'] !== 'author' && ($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><span data-reusable-status role="status"></span></div><?php endif; ?>
+<?php if ($actor['role'] !== 'author' && ($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><button type="button" data-insert-row-preset>Insert saved row</button><span data-reusable-status role="status"></span></div><?php endif; ?>
 <details data-live-preview>
 <summary>Live preview</summary>
 <label>Preview width <select data-preview-width><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Phone</option></select></label>
@@ -172,7 +172,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 </select></label><button name="action" value="assign-author">Assign author</button></form>
 <form method="post" action="<?= escape(url(['route' => 'layouts'])) ?>"><?= token() ?>
 <input type="hidden" name="page" value="<?= escape($id) ?>"><input type="hidden" name="pageVersion" value="<?= escape((string) $record['version']) ?>"><input type="hidden" name="libraryVersion" value="<?= escape((string) ($site['layoutLibraryVersion'] ?? 0)) ?>">
-<label>Reusable layout name <input name="title" maxlength="200" required></label><button name="action" value="save">Save draft layout to library</button></form>
+<label>Reusable layout name <input name="title" maxlength="200" required></label><label>Saved draft rows <select name="row"><option value="">Entire layout</option><?php foreach ($record['draft']['layout']['rows'] as $index => $savedRow): ?><option value="<?= escape($savedRow['id']) ?>">Row <?= $index + 1 ?></option><?php endforeach; ?></select></label><button name="action" value="save">Save draft layout to library</button></form>
 <form method="post">
 <?= token() ?>
 <input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">

@@ -145,9 +145,17 @@ function failureMessage(error: unknown, fallback: string): string {
   const reusableSelect = editor.querySelector<HTMLSelectElement>('[data-reusable-layout]');
   const reusableButton = editor.querySelector<HTMLButtonElement>('[data-apply-reusable]');
   const reusableStatus = editor.querySelector<HTMLElement>('[data-reusable-status]');
-  if (reusableButton && reusableSelect && reusableStatus) reusableButton.addEventListener('click', async () => {
+  const insertRowPreset = editor.querySelector<HTMLButtonElement>('[data-insert-row-preset]');
+  async function applyReusable(append: boolean) {
+    if (!reusableButton || !reusableSelect || !reusableStatus || !insertRowPreset) return;
+    if (append && (navigation.depth !== 0 || layout.rows.length >= 50)) {
+      reusableStatus.textContent = 'Return to a page layout with room for another row.';
+      return;
+    }
+    const canvas = navigation.current(layout);
     const before = JSON.stringify(layout);
     reusableButton.disabled = true;
+    insertRowPreset.disabled = true;
     reusableStatus.textContent = '';
     try {
       const source = new URL('./index.php', location.href);
@@ -156,6 +164,7 @@ function failureMessage(error: unknown, fallback: string): string {
       const response = await fetch(source);
       const savedLayout = await response.json() as { layout?: Layout; error?: string };
       if (!response.ok || !savedLayout.layout) throw new Error(savedLayout.error || 'The layout is unavailable.');
+      if (append && savedLayout.layout.rows.length !== 1) throw new Error('Choose a reusable layout with exactly one row.');
       savedLayout.layout.rows = savedLayout.layout.rows.map(copyRow);
       const validated = await fetch(editorUrl, {
         method: 'POST',
@@ -165,16 +174,22 @@ function failureMessage(error: unknown, fallback: string): string {
       const result = await validated.json() as { layout?: Layout; error?: string };
       if (!validated.ok || !result.layout) throw new Error(result.error || 'The layout could not be used.');
       if (JSON.stringify(layout) !== before) throw new Error('The layout changed. Retry to replace it.');
-      layout = result.layout;
+      if (append && navigation.current(layout) !== canvas) throw new Error('The active layout changed. Try again.');
+      const row = append ? result.layout.rows[0] : undefined;
+      if (row) layout.rows.push(row);
+      else layout = result.layout;
       remember();
-      refresh();
-      reusableStatus.textContent = 'Layout replaced. Save the draft to keep it.';
+      refresh(row?.id);
+      reusableStatus.textContent = row ? 'Row inserted. Save the draft to keep it.' : 'Layout replaced. Save the draft to keep it.';
     } catch (error) {
       reusableStatus.textContent = failureMessage(error, 'The server could not load the layout.');
     } finally {
       reusableButton.disabled = false;
+      insertRowPreset.disabled = false;
     }
-  });
+  }
+  reusableButton?.addEventListener('click', () => { void applyReusable(false); });
+  insertRowPreset?.addEventListener('click', () => { void applyReusable(true); });
 
   editor.querySelector<HTMLButtonElement>('[data-export-layout]')!.addEventListener('click', () => {
     const file = new Blob([JSON.stringify(layout, null, 2)], { type: 'application/json' });

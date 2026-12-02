@@ -1,5 +1,7 @@
 # Changelog
 
+Added saving and inserting row presets through the reusable layout library.
+
 Added phone and tablet visual ordering for Page Builder columns.
 
 Added pointer and keyboard resizing for adjacent Page Builder columns.

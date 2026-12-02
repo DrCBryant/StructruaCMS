@@ -32,3 +32,5 @@ Anything Carousel may copy a reusable layout into each slide. Nonempty embedded 
 ## Updating saved layouts
 
 Editors may replace a reusable layout and its label from a version-checked saved page draft. The operation checks both the library version and source page version under the site lock, validates media references and requires confirmation. A collection entry template references the library ID and therefore changes immediately; copied snapshots in page widgets and layouts remain independent. Direct library canvas editing and layout revisions remain future work.
+
+A row preset is a single-row reusable layout saved from a version-checked page draft. Editors can append a fresh-ID copy to the top-level page canvas. The existing library authorization, limits, media references and backup behavior apply.
