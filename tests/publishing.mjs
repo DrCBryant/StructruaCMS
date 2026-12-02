@@ -1384,6 +1384,26 @@ try {
   assert.match(anythingPublic, /<strong>First &lt;story&gt;<\/strong>[\s\S]*href="\/community"[\s\S]*<em>Second story<\/em>/);
   assert.equal((anythingPublic.match(/data-slide role=/g) || []).length, 2);
   assert.match(anythingPublic, /widget-slider\.js/);
+  let autoSliderPage;
+  for (const [name, form] of [['image', sliderForm], ['hero', heroForm], ['layout', layoutSliderForm], ['anything', anythingForm], ['post', postCarouselForm]]) {
+    const layout = JSON.parse(form.layout);
+    const attributes = layout.rows[0].columns[0].blocks[0].attributes;
+    attributes.autoplay = 'yes';
+    attributes.interval = 3;
+    const payload = { ...form, slug: 'auto-' + name, layout: JSON.stringify(layout) };
+    assert.equal((await request(admin, payload, true)).status, 403);
+    for (const badValue of [2, 61, '3']) {
+      attributes.interval = badValue;
+      assert.equal((await request(admin, { ...payload, layout: JSON.stringify(layout) })).status, 422);
+    }
+    attributes.interval = 3;
+    const result = await request(admin, { ...payload, layout: JSON.stringify(layout) });
+    assert.equal(result.status, 303);
+    if (name === 'image') autoSliderPage = result;
+    const markup = (await request('index.php?page=auto-' + name)).body;
+    assert.match(markup, /data-autoplay="yes" data-interval="3"/);
+    assert.match(markup, /data-slider-rotation/);
+  }
   const mapUrl = 'https://www.openstreetmap.org/export/embed.html?bbox=-1%2C50%2C1%2C52&layer=mapnik&marker=51%2C0';
   const mapLayout = JSON.stringify({ rows: [{ id: 'map-row', columns: [{ id: 'map-column', width: 100, blocks: [
     { id: 'map', type: 'core/map', version: 1, attributes: { source: mapUrl, title: 'Campus map' } },
@@ -2394,6 +2414,43 @@ try {
         assert.equal(await fallbackSlider.getByText('Second photograph').isVisible(), true);
         assert.equal(await fallbackSlider.getByRole('button', { name: 'Next slide' }).count(), 0);
       } finally { await noScriptSlider.close(); }
+      const autoContext = await browser.newContext({ reducedMotion: 'no-preference' });
+      try {
+        const page = await autoContext.newPage();
+        await page.clock.install();
+        await page.goto(new URL('index.php?page=auto-image', base).href);
+        const carousel = page.getByRole('region', { name: 'Campus photographs' });
+        const autoSlides = carousel.locator('[data-slide]');
+        assert.equal(await autoSlides.nth(0).isVisible(), true);
+        await page.clock.runFor(3000);
+        assert.equal(await autoSlides.nth(1).isVisible(), true);
+        assert.equal(await carousel.locator('[data-slider-status]').getAttribute('aria-live'), 'off');
+        await carousel.getByRole('button', { name: 'Stop automatic rotation' }).click();
+        await page.clock.runFor(6000);
+        assert.equal(await autoSlides.nth(1).isVisible(), true);
+        assert.equal(await carousel.locator('[data-slider-status]').getAttribute('aria-live'), 'polite');
+        await carousel.getByRole('button', { name: 'Start automatic rotation' }).click();
+        await page.mouse.move(0, 0);
+        await page.clock.runFor(3000);
+        assert.equal(await autoSlides.nth(0).isVisible(), true);
+        await carousel.getByRole('button', { name: 'Next slide' }).focus();
+        await page.clock.runFor(6000);
+        assert.equal(await autoSlides.nth(0).isVisible(), true);
+        assert.equal(await carousel.getByRole('button', { name: 'Start automatic rotation' }).isVisible(), true);
+      } finally { await autoContext.close(); }
+      const reducedContext = await browser.newContext({ reducedMotion: 'reduce' });
+      try {
+        const page = await reducedContext.newPage();
+        await page.clock.install();
+        await page.goto(new URL('index.php?page=auto-image', base).href);
+        await page.clock.runFor(6000);
+        assert.equal(await page.locator('[data-slide]').first().isVisible(), true);
+        assert.equal(await page.getByRole('button', { name: 'Start automatic rotation' }).isVisible(), true);
+      } finally { await reducedContext.close(); }
+      await editorPage.goto(new URL(autoSliderPage.location, base).href);
+      const autoEditor = editorPage.getByRole('group', { name: 'Image Slider', exact: true });
+      assert.equal(await autoEditor.getByLabel('Automatic slide rotation').inputValue(), 'yes');
+      assert.equal(await autoEditor.getByLabel('Seconds between slides').inputValue(), '3');
       await editorPage.goto(new URL(sliderPage.location, base).href);
       const sliderEditor = editorPage.getByRole('group', { name: 'Image Slider', exact: true });
       assert.equal(await sliderEditor.getByLabel('Slider label').inputValue(), 'Campus photographs');

@@ -280,7 +280,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         return $output === '' ? '' : '<div class="widget-editor">' . $output . '</div>';
     });
 
-    $renderSlider = static function (array $slides, string $label): string {
+    $sliderFields = [
+        'autoplay' => ['type' => 'select', 'label' => 'Automatic slide rotation', 'default' => 'no', 'options' => ['no', 'yes']],
+        'interval' => ['type' => 'number', 'label' => 'Seconds between slides', 'default' => 5, 'min' => 3, 'max' => 60],
+    ];
+    $renderSlider = static function (array $slides, string $label, array $settings): string {
         if ($slides === []) return '';
         $count = count($slides);
         $items = '';
@@ -288,13 +292,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $items .= '<div data-slide role="group" aria-roledescription="slide" aria-label="'
                 . ($index + 1) . ' of ' . $count . '">' . $slide . '</div>';
         }
-        $controls = $count < 2 ? '' : '<div data-slider-controls hidden><button type="button" data-slider-previous>Previous slide</button>'
+        $rotation = $settings['autoplay'] === 'yes' ? '<button type="button" data-slider-rotation>Stop automatic rotation</button> ' : '';
+        $controls = $count < 2 ? '' : '<div data-slider-controls hidden>' . $rotation . '<button type="button" data-slider-previous>Previous slide</button>'
             . '<button type="button" data-slider-next>Next slide</button> <span data-slider-status aria-live="polite"></span></div>';
-        return '<section class="widget-slider" data-slider role="region" aria-roledescription="carousel" aria-label="'
+        return '<section class="widget-slider" data-slider data-autoplay="' . $settings['autoplay'] . '" data-interval="' . $settings['interval'] . '" role="region" aria-roledescription="carousel" aria-label="'
             . escape($label) . '">' . $items . $controls . '</section>';
     };
 
-    $registry->register('core/layout-slider', 'Layout Slider', 'Layout', 1, [
+    $registry->register('core/layout-slider', 'Layout Slider', 'Layout', 1, $sliderFields + [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Layout slider', 'maxLength' => 200],
         'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20, 'fields' => [
             'layout' => ['type' => 'layout', 'label' => 'Slide layout', 'default' => ['rows' => []]],
@@ -305,13 +310,13 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $body = $renderEmbeddedLayout($slide['layout'], ($id ?? 'layout-slider') . ':' . $index);
             if ($body !== '') $slides[] = '<div class="widget-layout-slide">' . $body . '</div>';
         }
-        return $renderSlider($slides, trim($settings['label']) ?: 'Layout slider');
+        return $renderSlider($slides, trim($settings['label']) ?: 'Layout slider', $settings);
     }, static fn (array $settings): array => ['./assets/widget-slider.js'],
         static function (array $settings) use ($validateEmbeddedLayout): void {
             foreach ($settings['slides'] as $slide) $validateEmbeddedLayout($slide['layout']);
         });
 
-    $registry->register('core/image-slider', 'Image Slider', 'Images', 1, [
+    $registry->register('core/image-slider', 'Image Slider', 'Images', 1, $sliderFields + [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Image slider', 'maxLength' => 200],
         'images' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 32,
             'fields' => $imageFields],
@@ -321,14 +326,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $rendered = $registry->render(['type' => 'core/image', 'version' => 1, 'attributes' => $image]);
             if ($rendered !== '') $slides[] = $rendered;
         }
-        return $renderSlider($slides, trim($settings['label']) ?: 'Image slider');
+        return $renderSlider($slides, trim($settings['label']) ?: 'Image slider', $settings);
     }, static function (array $settings) use ($opensLightbox, $lightboxScript): array {
         $scripts = ['./assets/widget-slider.js'];
         if (array_filter($settings['images'], $opensLightbox) !== []) $scripts[] = $lightboxScript;
         return $scripts;
     });
 
-    $registry->register('core/anything-carousel', 'Anything Carousel', 'Interactive', 1, [
+    $registry->register('core/anything-carousel', 'Anything Carousel', 'Interactive', 1, $sliderFields + [
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Content carousel', 'maxLength' => 200],
         'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20,
             'fields' => $registry->settings()['core/editor']['fields'] + [
@@ -342,13 +347,13 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 : $renderEmbeddedLayout($slide['layout'], ($id ?? 'anything-carousel') . ':' . $index);
             if ($content !== '') $slides[] = '<div class="widget-anything-carousel">' . $content . '</div>';
         }
-        return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel');
+        return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel', $settings);
     }, static fn (array $settings): array => ['./assets/widget-slider.js'],
         static function (array $settings) use ($validateEmbeddedLayout): void {
             foreach ($settings['slides'] as $slide) $validateEmbeddedLayout($slide['layout']);
         });
 
-    $registry->register('core/hero', 'Hero Image', 'Images', 1, [
+    $registry->register('core/hero', 'Hero Image', 'Images', 1, $sliderFields + [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Featured content', 'maxLength' => 200],
         'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20, 'fields' => [
             'source' => $imageFields['source'],
@@ -372,7 +377,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             $slides[] = '<div class="widget-hero-slide">' . $image . '<div class="widget-hero-content">'
                 . $heading . $copy . $button . '</div></div>';
         }
-        return $renderSlider($slides, trim($settings['label']) ?: 'Featured content');
+        return $renderSlider($slides, trim($settings['label']) ?: 'Featured content', $settings);
     }, static fn (array $settings): array => ['./assets/widget-slider.js']);
 
     $registry->register('core/masonry', 'Simple Masonry Layout', 'Images', 1, [
@@ -988,7 +993,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . '<ul>' . $items . '</ul></section>';
     });
 
-    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, $imageQueryFields + [
+    $registry->register('core/post-carousel', 'Post Carousel', 'Collections', 1, $imageQueryFields + $sliderFields + [
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Published entries', 'maxLength' => 200],
     ], static function (array $settings) use ($publishedCollectionEntries, $renderSlider, $collectionImage): string {
         $slides = [];
@@ -1000,7 +1005,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 . escape($entry['title']) . '</a></h2>'
                 . ($excerpt === '' ? '' : '<p class="copy">' . escape($excerpt) . '</p>') . '</article>';
         }
-        return $renderSlider($slides, trim($settings['label']) ?: 'Published entries');
+        return $renderSlider($slides, trim($settings['label']) ?: 'Published entries', $settings);
     }, static fn (array $settings): array => ['./assets/widget-slider.js']);
 
     $registry->register('core/map', 'OpenStreetMap', 'Content', 1, [

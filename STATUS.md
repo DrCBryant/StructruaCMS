@@ -1,10 +1,12 @@
 # Status
 
+Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel share optional automatic rotation with a configurable interval. Rotation is off by default, stops on focus or manual navigation, pauses on hover or in a background tab, and respects reduced motion; visitors can start or stop it. Additional carousel layouts and transitions remain pending.
+
 Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Uploads and further playback controls remain pending.
 
 Lottie Player is excluded at the user’s direction.
 
-Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, autoplay, backgrounds and transitions remain pending.
+Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, backgrounds and transitions remain pending.
 
 Layout Builder can embed an independent snapshot copied from a saved reusable layout. Embedded rows retain their column widths and interactive widget scripts, with isolated styles and instance IDs. One level is supported; embedded layouts cannot contain another Layout Builder, Layout Slider, a global block or a contact form. Direct nested editing and deeper nesting remain pending.
 
@@ -14,7 +16,7 @@ Contact Form supports up to 12 additional text, multiline, email, single-choice 
 
 Contact submissions migrate on the next inbox change into separate private records. Subsequent submissions and deletions change only their own record; backups and journal recovery include the inbox. The 500-record limit and existing spam controls remain in place.
 
-Anything Carousel supports structured-text slides and copied reusable-layout slides with manual navigation. All slides remain available without JavaScript; embedded layouts retain scoped styles and scripts. Deeper nesting, autoplay, responsive visible counts and design controls remain pending.
+Anything Carousel supports structured-text slides and copied reusable-layout slides with manual navigation. All slides remain available without JavaScript; embedded layouts retain scoped styles and scripts. Deeper nesting, responsive visible counts and design controls remain pending.
 
 Blog, Recent Posts and Post Carousel can display a selected managed image field from each published collection entry. Their shared query keeps draft images private and uses current media alternative text. Image selection by visual picker, expanded design and responsive controls remain pending.
 
@@ -66,13 +68,13 @@ Contact Form provides a published-widget link to a CSRF-protected name, email an
 The initial OpenStreetMap widget accepts a validated provider embed URL and loads its interactive frame after visitor action. Google Maps integration, multiple markers and design controls remain pending.
 
 
-Blog displays published collection titles and excerpts. Blog, Collection List and Post Carousel support collection-local category filtering, title sorting and limits through a shared query. Post Carousel has manual navigation. Recent Posts uses recorded first-publication dates and supports optional date display; older entries without a recorded date sort after dated entries. Pagination, additional media, autoplay and responsive item counts remain pending.
+Blog displays published collection titles and excerpts. Blog, Collection List and Post Carousel support collection-local category filtering, title sorting and limits through a shared query. Post Carousel has manual navigation. Recent Posts uses recorded first-publication dates and supports optional date display; older entries without a recorded date sort after dated entries. Pagination, additional media and responsive item counts remain pending.
 
 
 Hero Image supports image or text slides, plain-text headlines and copy, and a button per slide with shared manual navigation. Rich text, video backgrounds, additional buttons and design controls remain pending.
 
 
-Image Slider supports media, captions, links and lightbox with manual previous/next controls. All slides remain visible without JavaScript; autoplay, video frames, dots and transitions remain pending.
+Image Slider supports media, captions, links and lightbox with manual previous/next controls. All slides remain visible without JavaScript; video frames, dots and transitions remain pending.
 
 
 Simple Masonry Layout displays images at natural proportions in responsive columns, with captions, links and lightbox support. Per-item spans and further design controls remain pending.
