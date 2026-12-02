@@ -1,3 +1,5 @@
+import { createBuilderHistory } from './builder-history.js';
+
 (() => {
   const editor = document.querySelector('#layout-editor');
   if (!editor) return;
@@ -5,9 +7,6 @@
   const editorUrl = form.getAttribute('action') || window.location.href;
   let layout = JSON.parse(editor.dataset.layout);
   let saved = JSON.stringify(layout);
-  const history = [saved];
-  let cursor = 0;
-  let lastField = null;
   const definitions = JSON.parse(editor.dataset.widgets);
   const mediaChoices = JSON.parse(editor.dataset.media);
   const blockPresets = JSON.parse(editor.dataset.presets || '[]');
@@ -32,8 +31,10 @@
     return copy;
   }
 
-  const undo = editor.querySelector('[data-undo]');
-  const redo = editor.querySelector('[data-redo]');
+  const history = createBuilderHistory(editor.querySelector('[data-builder-history]'), saved, snapshot => {
+    layout = JSON.parse(snapshot);
+    refresh();
+  });
   const state = editor.querySelector('[data-layout-status]');
 
   const autosave = editor.querySelector('[data-autosave]');
@@ -87,8 +88,6 @@
 
   function sync() {
     payload.value = JSON.stringify(layout);
-    undo.disabled = cursor === 0;
-    redo.disabled = cursor === history.length - 1;
     clearTimeout(timer);
     if (activeSave) return;
     state.textContent = payload.value === saved ? '' : 'Unsaved layout changes';
@@ -101,33 +100,10 @@
   }
 
   function remember(field = null) {
-    const snapshot = JSON.stringify(layout);
-    if (history[cursor] === snapshot) return;
-    history.splice(cursor + 1);
-    if (field !== null && field === lastField) {
-      history[cursor] = snapshot;
-    } else {
-      history.push(snapshot);
-      if (history.length > 41) history.shift();
-      cursor = history.length - 1;
-    }
-    lastField = field;
+    history.record(JSON.stringify(layout), field);
   }
 
-  function step(direction) {
-    const next = cursor + direction;
-    if (next < 0 || next >= history.length) return;
-    cursor = next;
-    lastField = null;
-    layout = JSON.parse(history[cursor]);
-    refresh();
-    const control = direction < 0 ? undo : redo;
-    (control.disabled ? (direction < 0 ? redo : undo) : control).focus();
-  }
-
-  undo.addEventListener('click', () => step(-1));
-  redo.addEventListener('click', () => step(1));
-  editor.addEventListener('focusout', () => { lastField = null; });
+  editor.addEventListener('focusout', () => { history.breakGroup(); });
 
   const fileInput = editor.querySelector('[data-layout-file]');
   const importButton = editor.querySelector('[data-import-layout]');

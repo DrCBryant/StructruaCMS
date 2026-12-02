@@ -1,5 +1,7 @@
 # Status
 
+The Page Builder migration has begun: a Vue 3 and TypeScript history controller now provides the existing undo/redo behavior through a checked-in Vite-built asset. The structural editor, autosave and persistence remain in the existing implementation. Full Vue migration, Tiptap, recursive editing and the remaining builder requirements are not complete.
+
 The current priority is completing the Vue 3 and TypeScript Page Builder and Tiptap WYSIWYG integration. Existing builder behavior remains in use; the requested migration and beta release are not complete.
 
 Editors can update a reusable layout from a version-checked saved page draft. The update requires confirmation and immediately changes collection templates assigned to that layout; previously copied layout snapshots remain independent. Direct library canvas editing and layout revisions remain pending.

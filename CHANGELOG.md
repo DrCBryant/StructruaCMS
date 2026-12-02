@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Begin the Vue/TypeScript Page Builder migration with the existing undo/redo workflow.
+
 - Allow version-checked reusable-layout updates from saved page drafts.
 
 - Add managed WebM uploads and Video Player media selection.

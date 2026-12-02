@@ -1,5 +1,7 @@
 # Roadmap
 
+The builder now uses Vue 3 and TypeScript for its undo/redo controller, with a reproducible Vite build and Vitest coverage. Migrate the remaining builder functionality and integrate Tiptap while preserving existing layouts and editing behavior.
+
 ## Current priority order
 
 Complete the Vue 3 and TypeScript Page Builder and Tiptap WYSIWYG integration first, including recursive nested editing, responsive settings, live preview, compatibility and migrations. Follow with theme/design infrastructure, extensions, dynamic content, essential operations and an installable beta. Production validation and remaining widget parity follow. Lottie remains excluded. Existing working features and data must be preserved; unavailable deployment checks remain release blockers.

@@ -134,8 +134,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 <section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" data-presets="<?= escape(json_encode($presetChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
 <h2 id="layout-heading">Page layout</h2>
 <div class="actions">
-<button type="button" data-undo disabled>Undo layout change</button>
-<button type="button" data-redo disabled>Redo layout change</button>
+<span class="actions" data-builder-history></span>
 <?php if ($record !== null && $problem === ''): ?>
 <label><input type="checkbox" data-autosave> Autosave layout to draft</label>
 <?php endif; ?>
@@ -152,7 +151,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 <div data-rows></div>
 <button type="button" data-add-row>Add row</button>
 </section>
-<script src="./assets/layout-editor.js" defer></script>
+<script type="module" src="./assets/layout-editor.js"></script>
 <div class="actions">
 <button name="action" value="save">Save draft</button>
 <?php if ($actor['role'] !== 'author'): ?><button name="action" value="publish">Publish</button><?php endif; ?>
