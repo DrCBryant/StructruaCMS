@@ -3165,6 +3165,34 @@ try {
       await editorPage.reload();
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
       assert.equal(((await request('index.php?page=builder')).body.match(/class="layout-row layout-row-/g) || []).length, 1);
+      await editorPage.locator('[data-autosave]').check();
+      let releaseFirstSave;
+      let firstSaveStarted;
+      const firstSaveSeen = new Promise(resolve => { firstSaveStarted = resolve; });
+      const releaseSave = new Promise(resolve => { releaseFirstSave = resolve; });
+      const saveRequests = [];
+      const holdSave = async route => {
+        const posted = new URLSearchParams(route.request().postData() || '');
+        if (route.request().method() !== 'POST' || posted.get('action') !== 'save-layout') return route.continue();
+        saveRequests.push(posted);
+        if (saveRequests.length === 1) {
+          firstSaveStarted();
+          await releaseSave;
+        }
+        await route.continue();
+      };
+      await editorPage.route('**/index.php?*', holdSave);
+      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await firstSaveSeen;
+      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      releaseFirstSave();
+      await editorPage.getByText('Layout saved to draft', { exact: true }).waitFor();
+      await editorPage.unroute('**/index.php?*', holdSave);
+      assert.equal(saveRequests.length, 2);
+      assert.equal(Number(saveRequests[1].get('version')), Number(saveRequests[0].get('version')) + 1);
+      assert.equal(JSON.parse(saveRequests[1].get('layout')).rows.length, 4);
+      await editorPage.reload();
+      assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 4);
       await editorPage.goto(new URL(admin, base).href);
       const orderAHandle = editorPage.locator('li[data-page-id="' + orderAId + '"] .page-drag-handle');
       const orderBHandle = editorPage.locator('li[data-page-id="' + orderBId + '"] .page-drag-handle');

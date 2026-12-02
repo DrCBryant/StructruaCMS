@@ -9,3 +9,5 @@ The Tiptap visual editor is lazy-loaded for the existing Editor widget and write
 The Tiptap Editor now supports inline images via a typed extension of the existing structured segment model. The server remains authoritative for source validation, media type and backup checks.
 
 Tiptap tables use the same structured block contract as the server, with bounded rectangular rows, cells and existing segments. Unsupported merged or nested content is rejected rather than flattened.
+
+The versioned layout autosave controller and synchronous status updates now live in the Vue/TypeScript bundle. It keeps the existing PHP draft endpoint, one-save-at-a-time sequencing, retry behavior and form submission coordination. The structural editor remains in the existing script.

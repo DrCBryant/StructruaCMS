@@ -37,3 +37,5 @@ export function createBuilderHistory(host: HTMLElement, initial: string, restore
     breakGroup(): void { history.breakGroup(); },
   };
 }
+
+export { createBuilderAutosave } from './autosave';

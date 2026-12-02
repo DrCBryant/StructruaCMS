@@ -1,5 +1,7 @@
 # Changelog
 
+Page Builder: move layout autosave and status into the TypeScript/Vue integration, preserving versioned draft saves and pending form submissions.
+
 ## Unreleased
 
 - Add structured and Tiptap table editing with bounded rows and columns.
@@ -32,7 +34,7 @@
 
 - Add consent-based YouTube and Vimeo video embeds with no-script links and restricted frame origins.
 
-- Add reusable-layout slides to Anything Carousel; exclude Lottie Player at the user’s direction.
+- Add reusable-layout slides to Anything Carousel; exclude Lottie Player at the userï¿½s direction.
 
 - Add reusable-layout snapshots as contextual Post Loop entry templates.
 

@@ -1,5 +1,7 @@
 # Roadmap
 
+The Page Builder autosave controller has moved into the Vue and TypeScript integration. Migrate the remaining structural editor, preview and responsive controls while preserving existing layout and draft behavior.
+
 Tiptap and the structured Editor support bounded rectangular tables with header cells and row/column controls. Merged cells, richer table structure and remaining Page Builder work remain pending.
 
 The structured and Tiptap editors support inline images, including managed media and alternative text. Other inline media and richer content remain pending.
@@ -34,7 +36,7 @@ The shared slider supports optional timed rotation across Image Slider, Hero Ima
 
 Video Player supports consent-based YouTube and Vimeo embeds in addition to self-hosted playback. Additional formats, playback controls and broader provider parity remain pending.
 
-Lottie Player is excluded at the user’s direction; all other established requirements remain in scope.
+Lottie Player is excluded at the userï¿½s direction; all other established requirements remain in scope.
 
 Layout Slider supports copied reusable-layout slides with manual navigation. Direct editing, deeper nesting, backgrounds and transitions remain pending.
 

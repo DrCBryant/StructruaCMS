@@ -1,5 +1,7 @@
 # Status
 
+The Page Builder autosave controller now runs in TypeScript with Vue-reactive status while preserving the existing draft endpoint and serialized saves. The structural editor and remaining Vue migration are still pending.
+
 The structured Editor and Tiptap view support bounded rectangular tables with header cells, inline formatting and images. Editors can insert tables and add or delete rows and columns; merged cells and richer table features remain pending. Existing text layouts require no migration.
 
 The structured Editor and Tiptap view support inline images with alternative text, optional links, managed-image selection and HTTPS or site-root sources. Managed inline images are type-checked, protected from deletion and validated in backups. Other inline media and richer editing remain pending.
@@ -32,7 +34,7 @@ Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel sha
 
 Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Additional formats and further playback controls remain pending.
 
-Lottie Player is excluded at the user’s direction.
+Lottie Player is excluded at the userï¿½s direction.
 
 Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, backgrounds and transitions remain pending.
 
