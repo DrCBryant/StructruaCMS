@@ -3,3 +3,8 @@
 Use OpenStreetMap's official share embed URL for the initial map provider. Accept only HTTPS URLs on its exact host and embed path with validated bounding box, layer and optional marker. Do not load the remote frame before the visitor selects Load map; provide a direct provider link for visitors without JavaScript. Permit the provider in frame-src only on pages rendering a map widget, and sandbox the frame. This is an initial provider, not a replacement for the required Google Maps integration.
 
 Reference: https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML
+
+
+## External video embeds
+
+The Video Player accepts validated YouTube and Vimeo IDs rather than arbitrary iframe URLs. Vimeo unlisted videos may include a validated privacy hash. The server constructs fixed provider URLs and adds only those frame origins to pages that render external videos. A visitor must select Load video before the sandboxed iframe is created; direct provider links remain available without JavaScript. Existing self-hosted video remains the default. Provider availability, playback behavior and unlisted-video access remain controlled by the provider and video owner.

@@ -1,5 +1,7 @@
 # Roadmap
 
+Video Player supports consent-based YouTube and Vimeo embeds in addition to self-hosted playback. Uploads, additional playback controls and broader provider parity remain pending.
+
 Lottie Player is excluded at the user’s direction; all other established requirements remain in scope.
 
 Layout Slider supports copied reusable-layout slides with manual navigation. Direct editing, deeper nesting, backgrounds, autoplay and transitions remain pending.

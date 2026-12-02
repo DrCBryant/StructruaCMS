@@ -1,5 +1,7 @@
 # Status
 
+Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Uploads and further playback controls remain pending.
+
 Lottie Player is excluded at the user’s direction.
 
 Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, autoplay, backgrounds and transitions remain pending.

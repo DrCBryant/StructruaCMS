@@ -658,6 +658,28 @@ try {
   const videoPage = await fetch(new URL('index.php?page=tour-film', base));
   assert.match(videoPage.headers.get('content-security-policy'), /media-src 'self'/);
   assert.match(await videoPage.text(), /<video[^>]*controls[^>]* loop><source src="\/films\/tour.mp4"><track kind="captions" default src="\/films\/tour.vtt" srclang="en" label="English">/);
+  const externalLayout = { rows: [{ id: 'r', columns: [{ id: 'c', width: 100, blocks: [
+    { id: 'youtube', type: 'core/video', version: 1, attributes: { provider: 'youtube', videoId: 'M7lc1UVf-VE', title: '<Tour>', autoplay: 'yes', loop: 'yes' } },
+    { id: 'vimeo', type: 'core/video', version: 1, attributes: { provider: 'vimeo', videoId: '76979871', vimeoHash: '913052c8ff', title: 'Vimeo tour', aspectRatio: '1:1' } },
+  ] }] }] };
+  const externalFilm = { ...film, slug: 'external-film', layout: JSON.stringify(externalLayout) };
+  for (const [provider, id, hash] of [['youtube', 'M7lc1UVf-VE@evil', ''], ['youtube', 'short', ''], ['vimeo', '1/evil', ''], ['vimeo', '123', '../evil']]) {
+    const bad = structuredClone(externalLayout);
+    Object.assign(bad.rows[0].columns[0].blocks[0].attributes, { provider, videoId: id, vimeoHash: hash });
+    assert.equal((await request(admin, { ...externalFilm, layout: JSON.stringify(bad) })).status, 422);
+  }
+  const externalPage = await request(admin, externalFilm);
+  assert.equal(externalPage.status, 303);
+  const externalResponse = await fetch(new URL('index.php?page=external-film', base));
+  assert.match(externalResponse.headers.get('content-security-policy'), /frame-src https:\/\/www\.youtube-nocookie\.com https:\/\/player\.vimeo\.com/);
+  const externalMarkup = await externalResponse.text();
+  assert.match(externalMarkup, /data-title="&lt;Tour&gt;"/);
+  assert.match(externalMarkup, /youtube-nocookie\.com\/embed\/M7lc1UVf-VE\?autoplay=1&amp;mute=1&amp;loop=1&amp;playlist=M7lc1UVf-VE/);
+  assert.match(externalMarkup, /player\.vimeo\.com\/video\/76979871\?h=913052c8ff/);
+  assert.match(externalMarkup, /href="https:\/\/vimeo\.com\/76979871\/913052c8ff"/);
+  assert.doesNotMatch(externalMarkup, /<iframe/);
+  assert.match(externalMarkup, /widget-external-video\.js/);
+  assert.match(videoPage.headers.get('content-security-policy'), /frame-src 'none'/);
   const customDefault = JSON.parse(film.layout);
   Object.assign(customDefault.rows[0].columns[0].blocks[0].attributes, { captionLanguageTag: 'ja-JP', captionLabel: '日本語' });
   assert.equal((await request(admin, { ...film, slug: 'custom-default-caption', layout: JSON.stringify(customDefault) })).status, 303);
@@ -2268,6 +2290,33 @@ try {
         await page.goto(new URL('index.php?page=map-page', base).href);
         assert.equal(await page.getByRole('link', { name: 'Open map on OpenStreetMap' }).getAttribute('href'), mapUrl);
       } finally { await mapFallback.close(); }
+      let videoRequests = 0;
+      await editorPage.route('https://www.youtube-nocookie.com/**', route => { videoRequests++; return route.abort(); });
+      await editorPage.route('https://player.vimeo.com/**', route => { videoRequests++; return route.abort(); });
+      await editorPage.goto(new URL('index.php?page=external-film', base).href);
+      assert.equal(videoRequests, 0);
+      assert.equal(await editorPage.locator('.widget-external-video iframe').count(), 0);
+      const youtubeRequest = editorPage.waitForRequest(request => request.url().startsWith('https://www.youtube-nocookie.com/embed/'));
+      await editorPage.getByRole('button', { name: 'Load video' }).first().click();
+      await youtubeRequest;
+      assert.equal(await editorPage.locator('.widget-external-video iframe').first().getAttribute('title'), '<Tour>');
+      assert.match(await editorPage.locator('.widget-external-video iframe').first().getAttribute('sandbox'), /allow-scripts/);
+      const vimeoRequest = editorPage.waitForRequest(request => request.url().startsWith('https://player.vimeo.com/video/'));
+      await editorPage.getByRole('button', { name: 'Load video' }).click();
+      await vimeoRequest;
+      await editorPage.unroute('https://www.youtube-nocookie.com/**');
+      await editorPage.unroute('https://player.vimeo.com/**');
+      const videoFallback = await browser.newContext({ javaScriptEnabled: false });
+      try {
+        const page = await videoFallback.newPage();
+        await page.goto(new URL('index.php?page=external-film', base).href);
+        assert.equal(await page.getByRole('link', { name: 'Watch on Vimeo' }).getAttribute('href'), 'https://vimeo.com/76979871/913052c8ff');
+        assert.equal(await page.locator('iframe').count(), 0);
+      } finally { await videoFallback.close(); }
+      await editorPage.goto(new URL(externalPage.location, base).href);
+      const externalEditor = editorPage.getByRole('group', { name: 'Video Player', exact: true }).first();
+      assert.equal(await externalEditor.getByLabel('Video provider').inputValue(), 'youtube');
+      assert.equal(await externalEditor.getByLabel('YouTube or Vimeo video ID').inputValue(), 'M7lc1UVf-VE');
       await editorPage.goto(new URL(mapPage.location, base).href);
       const mapEditor = editorPage.getByRole('group', { name: 'OpenStreetMap', exact: true });
       assert.equal(await mapEditor.getByLabel('OpenStreetMap embed URL').inputValue(), mapUrl);

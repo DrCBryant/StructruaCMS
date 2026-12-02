@@ -702,6 +702,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     });
 
     $registry->register('core/video', 'Video Player', 'Media', 1, [
+        'provider' => ['type' => 'select', 'label' => 'Video provider', 'default' => 'self', 'options' => ['self', 'youtube', 'vimeo']],
+        'videoId' => ['type' => 'text', 'label' => 'YouTube or Vimeo video ID', 'default' => '', 'maxLength' => 20],
+        'vimeoHash' => ['type' => 'text', 'label' => 'Vimeo unlisted privacy hash (optional)', 'default' => '', 'maxLength' => 64],
         'source' => ['type' => 'site-path', 'label' => 'Video file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'sources' => ['type' => 'repeater', 'label' => 'Additional video sources', 'maxItems' => 5, 'default' => [], 'fields' => [
             'path' => ['type' => 'site-path', 'label' => 'Video file path', 'default' => '', 'maxLength' => 2048],
@@ -726,6 +729,32 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'aspectRatio' => ['type' => 'select', 'label' => 'Aspect ratio', 'default' => 'natural',
             'options' => ['natural', '16:9', '4:3', '1:1']],
     ], static function (array $settings): string {
+        if ($settings['provider'] !== 'self') {
+            if ($settings['videoId'] === '') return '';
+            $youtube = $settings['provider'] === 'youtube';
+            $id = $settings['videoId'];
+            $name = $youtube ? 'YouTube' : 'Vimeo';
+            $source = $youtube ? 'https://www.youtube-nocookie.com/embed/' . $id : 'https://player.vimeo.com/video/' . $id;
+            $watch = $youtube ? 'https://www.youtube.com/watch?v=' . $id : 'https://vimeo.com/' . $id;
+            $parameters = [];
+            if (!$youtube && $settings['vimeoHash'] !== '') {
+                $parameters['h'] = $settings['vimeoHash'];
+                $watch .= '/' . $settings['vimeoHash'];
+            }
+            if ($settings['autoplay'] === 'yes') $parameters['autoplay'] = '1';
+            if ($settings['autoplay'] === 'yes' || $settings['muted'] === 'yes') $parameters[$youtube ? 'mute' : 'muted'] = '1';
+            if ($settings['loop'] === 'yes') {
+                $parameters['loop'] = '1';
+                if ($youtube) $parameters['playlist'] = $id;
+            }
+            if ($parameters !== []) $source .= '?' . http_build_query($parameters, '', '&', PHP_QUERY_RFC3986);
+            $ratioClasses = ['natural' => 'wide', '16:9' => 'wide', '4:3' => 'standard', '1:1' => 'square'];
+            $title = trim($settings['title']) ?: 'Video';
+            return '<div class="widget-external-video widget-external-video-' . $ratioClasses[$settings['aspectRatio']]
+                . '" data-external-video data-source="' . escape($source) . '" data-title="' . escape($title) . '">'
+                . '<p>' . $name . ' may receive your connection details.</p><button type="button" data-video-load hidden>Load video</button> '
+                . '<a href="' . escape($watch) . '" rel="noopener noreferrer">Watch on ' . $name . '</a></div>';
+        }
         $sources = '';
         $fallbackSource = $settings['source'];
         if ($settings['source'] !== '') {
@@ -763,6 +792,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             . ($autoplay || $settings['muted'] === 'yes' ? ' muted' : '') . ($autoplay ? ' autoplay' : '')
             . ($settings['poster'] === '' ? '' : ' poster="' . escape($settings['poster']) . '"') . '>' . $sources . $track
             . '<a href="' . escape($fallbackSource) . '">' . escape($title) . '</a></video>';
+    }, static fn (array $settings): array => $settings['provider'] !== 'self' && $settings['videoId'] !== ''
+        ? ['./assets/widget-external-video.js'] : [],
+    static function (array $settings): void {
+        if ($settings['provider'] === 'self') return;
+        $pattern = $settings['provider'] === 'youtube' ? '/\A[A-Za-z0-9_-]{11}\z/' : '/\A[1-9][0-9]{0,19}\z/';
+        if ($settings['videoId'] !== '' && !preg_match($pattern, $settings['videoId'])) throw new DomainException('Invalid video ID.');
+        if ($settings['provider'] === 'vimeo' && $settings['vimeoHash'] !== ''
+            && !preg_match('/\A[A-Za-z0-9]{6,64}\z/', $settings['vimeoHash'])) throw new DomainException('Invalid Vimeo privacy hash.');
     });
 
     $publishedCollectionEntries = static function (array $settings) use ($collections): array {
