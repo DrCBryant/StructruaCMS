@@ -379,6 +379,31 @@ try {
   assert.match((await request(bookingPreview)).body, /Public Person/);
 
 
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'field-options', title: 'Field options' })).status, 303);
+  const fieldOptionsAdmin = collectionsAdmin + '&collection=field-options';
+  assert.equal((await viewerClient(fieldOptionsAdmin, { action: 'add-field', version: '1', fieldKey: 'available', fieldLabel: 'Available', fieldType: 'boolean' })).status, 403);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'add-field', version: '1', fieldKey: 'available', fieldLabel: 'Available', fieldType: 'boolean' })).status, 303);
+  const fieldOptionId = 'acacacacacacacacacacacacacacacac';
+  const fieldOption = { action: 'publish-entry', id: fieldOptionId, version: '0', fieldVersion: '1', title: 'A resource', body: 'Details', 'fields[available]': 'yes' };
+  assert.equal((await request(fieldOptionsAdmin, { ...fieldOption, 'fields[available]': 'true' })).status, 422);
+  assert.equal((await request(fieldOptionsAdmin, fieldOption)).status, 303);
+  const fieldOptionUrl = 'index.php?collection=field-options&entry=' + fieldOptionId;
+  const fieldOptionPreview = 'index.php?route=collection-preview&collection=field-options&entry=' + fieldOptionId;
+  assert.match((await request(fieldOptionUrl)).body, /<dt>Available<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'rename-field', version: '2', fieldKey: 'available', fieldLabel: 'Open' })).status, 422);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'rename-field', version: '3', fieldKey: 'available', fieldLabel: '' })).status, 422);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'rename-field', version: '3', fieldKey: 'missing', fieldLabel: 'Open' })).status, 422);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'rename-field', version: '3', fieldKey: 'available', fieldLabel: 'Open', csrf: 'bad' })).status, 403);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'rename-field', version: '3', fieldKey: 'available', fieldLabel: 'Open' })).status, 303);
+  assert.match((await request(fieldOptionUrl)).body, /<dt>Open<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.equal((await request(fieldOptionsAdmin, { ...fieldOption, action: 'save-entry', version: '1', 'fields[available]': 'no' })).status, 422);
+  assert.equal((await request(fieldOptionsAdmin, { ...fieldOption, action: 'save-entry', version: '1', fieldVersion: '2', 'fields[available]': 'no' })).status, 303);
+  assert.match((await request(fieldOptionPreview)).body, /<dt>Open<\/dt><dd class="copy">No<\/dd>/);
+  assert.match((await request(fieldOptionUrl)).body, /<dt>Open<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.equal((await request(fieldOptionsAdmin, { action: 'restore-entry', id: fieldOptionId, version: '2', revision: '1' })).status, 303);
+  assert.match((await request(fieldOptionPreview)).body, /<dt>Open<\/dt><dd class="copy">Yes<\/dd>/);
+  assert.equal((await request(fieldOptionsAdmin, { ...fieldOption, action: 'save-entry', version: '3', fieldVersion: '2', 'fields[available]': '' })).status, 303);
+  assert.doesNotMatch((await request(fieldOptionPreview)).body, /<dt>Open<\/dt>/);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'filter-protection', title: 'Filter protection' })).status, 303);
   const filterAdmin = collectionsAdmin + '&collection=filter-protection';
   assert.equal((await request(filterAdmin, { action: 'add-category', version: '1', categoryKey: 'topic', categoryLabel: 'Topic' })).status, 303);
@@ -2235,6 +2260,7 @@ try {
       await nestedEditor.getByLabel('Reusable layout to embed').selectOption(libraryId);
       await nestedEditor.getByRole('button', { name: 'Copy reusable layout' }).click();
       await nestedEditor.getByText('1 embedded rows').waitFor();
+      await editorPage.waitForFunction(() => document.querySelector('input[name="layout"]').value.includes('Heading edited in the builder'));
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.match((await request(nestedPage.location.replace('route=admin', 'route=preview'))).body, /Heading edited in the builder/);
       assert.doesNotMatch((await request('index.php?page=nested-layouts')).body, /Heading edited in the builder/);
@@ -2363,6 +2389,15 @@ try {
       await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
       await galleryEntryForm.getByRole('button', { name: 'Save draft' }).click();
       assert.match((await request(galleryPreview)).body, new RegExp('\\?media=' + galleryImageId));
+      await editorPage.goto(new URL(fieldOptionsAdmin, base).href);
+      const booleanEntry = editorPage.locator('form').filter({ has: editorPage.locator('input[name="id"][value="' + fieldOptionId + '"]') }).filter({ has: editorPage.getByRole('button', { name: 'Save draft' }) });
+      assert.equal(await booleanEntry.getByLabel('Open', { exact: true }).inputValue(), '');
+      await booleanEntry.getByLabel('Open', { exact: true }).selectOption('no');
+      await booleanEntry.getByRole('button', { name: 'Save draft' }).click();
+      assert.match((await request(fieldOptionPreview)).body, /<dt>Open<\/dt><dd class="copy">No<\/dd>/);
+      await editorPage.getByLabel('Rename Open').fill('Available now');
+      await editorPage.getByRole('button', { name: 'Rename field' }).click();
+      assert.match((await request(fieldOptionUrl)).body, /<dt>Available now<\/dt><dd class="copy">Yes<\/dd>/);
       await editorPage.goto(new URL(categoryAdmin, base).href);
       const categorySection = editorPage.locator('section').filter({ has: editorPage.getByRole('heading', { name: 'Gamma (gamma)' }) });
       await categorySection.getByLabel('Rename Gamma').fill('Gamma revised');
@@ -3128,6 +3163,7 @@ try {
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
   assert.match((await request(categoryAdmin)).body, /Gamma revised/);
   assert.match((await request('index.php?page=google-map-page')).body, /data-google-map/);
+  assert.match((await request(fieldOptionUrl)).body, /<dt>Available now<\/dt><dd class="copy">Yes<\/dd>/);
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);

@@ -1,5 +1,7 @@
 # Status
 
+Collection fields support an optional yes/no value and can be renamed while retaining their stable keys, types and existing values. Field schema versions reject stale entry forms after additions or renames; public entries display the current label and only their published value. Field removal and type changes remain pending.
+
 An opt-in live Chrome integration check opens the published Google Maps widget, selects Load map and waits for Google to render its map container. This check requires network access to Google.
 
 Google Maps supports share-generated map embed URLs through a separate widget. The browser loads the sandboxed frame only after visitor action, and a provider link remains available without JavaScript. API-based configuration, multiple independently managed markers and design controls remain pending.
@@ -68,7 +70,7 @@ The Editor widget stores structured paragraphs, headings, quotes, list items and
 Collections support additive, collection-local categories. Draft and published assignments remain separate, revisions restore assignments, and public category archives list published entries. The Taxonomy widget links to category archives, optionally showing published-entry counts and empty categories. Category hierarchy, tags and multiple taxonomies remain pending.
 
 
-Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields with stale-schema checks, draft and published snapshots, revisions, preview, search and backup validation. Image fields select managed images and protect references in entry drafts, publications and revisions. Relationships use stable entry IDs; public output and search show only published target titles, and retained references prevent deletion. Numbers are bounded decimal strings; dates must be real calendar dates; links use the shared safe-URL policy. Field editing, removal, cyclic relationships and additional types remain pending.
+Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields with stale-schema checks, draft and published snapshots, revisions, preview, search and backup validation. Image fields select managed images and protect references in entry drafts, publications and revisions. Relationships use stable entry IDs; public output and search show only published target titles, and retained references prevent deletion. Numbers are bounded decimal strings; dates must be real calendar dates; links use the shared safe-URL policy. Field removal, type changes, cyclic relationships and additional types remain pending.
 
 
 Collections migrate on their next administrative change into separate metadata and entry documents. Backups and journal recovery support both old and new formats. Updates currently rewrite the complete collection set under one lock; scalable incremental writes remain pending.

@@ -38,11 +38,15 @@
 <label>Category slug <input name="categoryKey" maxlength="64" pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" required></label>
 <button name="action" value="add-category">Add category</button></form>
 <h3>Fields</h3>
-<ul><?php foreach ($collection['fields'] ?? [] as $key => $definition): ?><li><?= escape($definition['label']) ?> (<?= escape($key) ?>, <?= escape($definition['type']) ?>)</li><?php endforeach; ?></ul>
+<?php foreach ($collection['fields'] ?? [] as $key => $definition): ?>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
+<label>Rename <?= escape($definition['label']) ?> <input name="fieldLabel" maxlength="200" required value="<?= escape($definition['label']) ?>"></label>
+<span><?= escape($key) ?>, <?= escape($definition['type']) ?></span> <button name="action" value="rename-field">Rename field</button></form>
+<?php endforeach; ?>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>
 <label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
-<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option><option value="image">Image</option><option value="relationship">Related entry</option></select></label>
+<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option><option value="image">Image</option><option value="relationship">Related entry</option><option value="boolean">Yes or no</option></select></label>
 <label>Relationship collection <select name="fieldTarget"><option value="">Select collection</option><?php foreach ($collections as $targetSlug => $target): ?><option value="<?= escape((string) $targetSlug) ?>"><?= escape($target['title']) ?></option><?php endforeach; ?></select></label>
 <button name="action" value="add-field">Add field</button></form>
 <?php
@@ -64,6 +68,12 @@ $renderFields = static function (array $fields, array $values) use ($collections
             foreach ($collections[$definition['target']]['entries'] as $id => $target) {
                 echo '<option value="' . escape($id) . '"' . ($value === $id ? ' selected' : '') . '>'
                     . escape($target['draft']['title']) . ($target['published'] === null ? ' (draft)' : '') . '</option>';
+            }
+            echo '</select>';
+        } elseif ($definition['type'] === 'boolean') {
+            echo '<select aria-label="' . escape($definition['label']) . '" name="' . escape($name) . '">';
+            foreach (['' => 'Not set', 'yes' => 'Yes', 'no' => 'No'] as $option => $label) {
+                echo '<option value="' . escape($option) . '"' . ($value === $option ? ' selected' : '') . '>' . $label . '</option>';
             }
             echo '</select>';
         } elseif ($definition['type'] === 'textarea') {
@@ -95,7 +105,7 @@ $renderCategories = static function (array $categories, array $assigned, int $ve
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
-<input type="hidden" name="fieldVersion" value="<?= count($collection['fields'] ?? []) ?>"><?php $renderFields($collection['fields'] ?? [], $entry['draft']['fields'] ?? []); ?><?php $renderCategories($collection['categories'] ?? [], $entry['draft']['categories'] ?? [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
+<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], $entry['draft']['fields'] ?? []); ?><?php $renderCategories($collection['categories'] ?? [], $entry['draft']['categories'] ?? [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
 <span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php if (!empty($entry['revisions'])): ?>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
@@ -109,7 +119,7 @@ $renderCategories = static function (array $categories, array $assigned, int $ve
 <?php endforeach; ?>
 <h3>New entry</h3><form method="post"><?= token() ?><input type="hidden" name="version" value="0">
 <label>Entry title <input name="title" maxlength="200" required></label><label>Entry content <textarea name="body" maxlength="100000"></textarea></label>
-<input type="hidden" name="fieldVersion" value="<?= count($collection['fields'] ?? []) ?>"><?php $renderFields($collection['fields'] ?? [], []); ?><?php $renderCategories($collection['categories'] ?? [], [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
+<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], []); ?><?php $renderCategories($collection['categories'] ?? [], [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
 <button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php endif; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

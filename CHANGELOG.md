@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add optional yes/no collection fields and versioned field-label editing.
+
 - Add an opt-in live Google Maps browser integration check.
 
 - Add a consent-based Google Maps share-embed widget.

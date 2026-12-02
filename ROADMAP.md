@@ -1,5 +1,7 @@
 # Roadmap
 
+Collection fields support optional yes/no values and versioned label changes. Safe removal, type changes and additional field types remain pending.
+
 Google Maps share embeds have an opt-in live browser check in addition to offline validation and consent tests.
 
 Google Maps share embeds and OpenStreetMap embeds are available with visitor-controlled loading. API-based map configuration, multiple independently managed markers and design controls remain pending.
@@ -50,7 +52,7 @@ The initial Editor widget supports structured text blocks, emphasis and links. V
 Collections have initial category definitions, entry assignments and published category archives. A Taxonomy widget links to category archives and can display published-entry counts. Hierarchies, tags and multiple taxonomies remain pending.
 
 
-Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields. Field editing, removal, additional types, cyclic relationships and richer relationships remain pending.
+Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields. Field removal, type changes, additional types, cyclic relationships and richer relationships remain pending.
 
 
 Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, additional schema types, relationships and scalable querying remain pending.

@@ -44,17 +44,26 @@ if ($post) {
                 if ($layoutId === '') unset($collections[$slug]['entryLayout']);
                 else $collections[$slug]['entryLayout'] = $layoutId;
                 ++$collections[$slug]['version'];
-            } elseif ($action === 'add-field' && isset($collections[$slug])) {
+            } elseif (in_array($action, ['add-field', 'rename-field'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
                 }
                 $key = field($_POST, 'fieldKey');
                 if (!preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key)) throw new DomainException('Enter a valid field key.');
-                if (isset($collections[$slug]['fields'][$key])) throw new DomainException('Field key already exists.');
-                $collections[$slug]['fields'][$key] = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => field($_POST, 'fieldType')];
-                if (field($_POST, 'fieldType') === 'relationship') {
-                    $collections[$slug]['fields'][$key]['target'] = field($_POST, 'fieldTarget');
+                $fields = $collections[$slug]['fields'] ?? [];
+                $fieldVersion = $collections[$slug]['fieldVersion'] ?? count($fields);
+                if ($fieldVersion === PHP_INT_MAX) throw new DomainException('Field version limit reached.');
+                if ($action === 'rename-field') {
+                    if (!isset($fields[$key])) throw new DomainException('Field unavailable.');
+                    $collections[$slug]['fields'][$key]['label'] = trim(field($_POST, 'fieldLabel'));
+                } else {
+                    if (isset($fields[$key])) throw new DomainException('Field key already exists.');
+                    $collections[$slug]['fields'][$key] = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => field($_POST, 'fieldType')];
+                    if (field($_POST, 'fieldType') === 'relationship') {
+                        $collections[$slug]['fields'][$key]['target'] = field($_POST, 'fieldTarget');
+                    }
                 }
+                $collections[$slug]['fieldVersion'] = $fieldVersion + 1;
                 ++$collections[$slug]['version'];
             } elseif (in_array($action, ['add-category', 'rename-category', 'delete-category'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
@@ -103,7 +112,7 @@ if ($post) {
                     $entry['revisions'] = array_slice($entry['revisions'], -30, null, true);
                 }
                 $fields = $collections[$slug]['fields'] ?? [];
-                if ((string) count($fields) !== field($_POST, 'fieldVersion', '0')) {
+                if ((string) ($collections[$slug]['fieldVersion'] ?? count($fields)) !== field($_POST, 'fieldVersion', '0')) {
                     throw new DomainException('Collection fields changed. Reload and try again.');
                 }
                 $values = $_POST['fields'] ?? [];

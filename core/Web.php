@@ -23,6 +23,7 @@ function collectionFieldHtml(string $type, string $value, array $definition = []
     return match ($type) {
         'url' => '<a href="' . $escaped . '">' . $escaped . '</a>',
         'date' => '<time datetime="' . $escaped . '">' . $escaped . '</time>',
+        'boolean' => $value === 'yes' ? 'Yes' : 'No',
         default => $escaped,
     };
 }

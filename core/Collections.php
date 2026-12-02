@@ -14,6 +14,7 @@ final class Collections
             'date' => self::validDate($value),
             'url' => BlockRegistry::validUrl($value),
             'image' => preg_match('/\A\?media=[a-f0-9]{32}\z/', $value) === 1,
+            'boolean' => in_array($value, ['yes', 'no'], true),
             default => false,
         };
     }
@@ -106,12 +107,14 @@ final class Collections
             }
             $fields = $collection['fields'] ?? [];
             if (!is_array($fields) || count($fields) > 20) throw new DomainException('Invalid collection fields.');
+            if (array_key_exists('fieldVersion', $collection) && (!is_int($collection['fieldVersion'])
+                || $collection['fieldVersion'] < count($fields))) throw new DomainException('Invalid field version.');
             foreach ($fields as $key => $field) {
                 if (!is_string($key) || !preg_match('/\A[a-z][a-z0-9_-]{0,63}\z/', $key)
                     || !is_array($field) || !is_string($field['label'] ?? null)
                     || trim($field['label']) === '' || strlen($field['label']) > 200
                     || preg_match('//u', $field['label']) !== 1
-                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'image', 'relationship'], true)) {
+                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'image', 'relationship', 'boolean'], true)) {
                     throw new DomainException('Invalid collection field.');
                 }
                 if ($field['type'] === 'relationship' && (!is_string($field['target'] ?? null)

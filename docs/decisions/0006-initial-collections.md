@@ -14,7 +14,7 @@ This is a compatibility migration, not a scalable query engine: reads load all c
 
 ## Additive text fields
 
-Collections may add up to 20 optional short text, long text, number, date or link fields using stable keys. Values remain strings in snapshots for backward-compatible search and storage. Number values use bounded decimal notation, dates require valid ISO calendar dates, and links share the widget safe-URL policy. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Existing fields cannot yet be renamed, changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
+Collections may add up to 20 optional short text, long text, number, date or link fields using stable keys. Values remain strings in snapshots for backward-compatible search and storage. Number values use bounded decimal notation, dates require valid ISO calendar dates, and links share the widget safe-URL policy. Entry drafts, published snapshots and revisions store field values; snapshots predating a field may omit it. Field labels can be renamed; stable keys and types cannot yet be changed or removed. Entry forms include the schema field count, so a save made against an older schema is rejected. Public rendering and search use published values only.
 
 
 ## Initial categories
@@ -51,3 +51,8 @@ Post Loop reuses the bounded published-entry query and collection field renderin
 ## Category management
 
 Category slugs remain stable when labels are renamed. Every add, rename or confirmed deletion advances a category version, initialized from the category count for legacy collections. Entry forms carry that version so a remove-and-add sequence cannot masquerade as an unchanged schema. Deletion is rejected while any draft, publication or retained revision references the slug. Core collection-query filters in page drafts, publications, revisions, nested and reusable layouts, global blocks and presets also prevent deletion. External links and plugin-specific references are not tracked. Category history, hierarchy and richer lifecycle controls remain future work.
+
+
+## Field labels and yes/no values
+
+Field labels may be renamed without changing their stable keys or types. Each addition or rename increments a field schema version, initialized from the field count for legacy collections; entry forms carry the version to reject stale submissions. Labels are live collection metadata, so changes apply to published entries and revisions immediately while their stored values remain unchanged. The optional boolean type stores an empty string, yes or no and renders the latter two as Yes and No. Changing types and removing fields require separate reference and revision handling.
