@@ -44,3 +44,4 @@ export { createCanvasNavigation } from './canvas-navigation';
 export { createResponsiveControls } from './responsive-controls';
 export { createStructureControls } from './structure-controls';
 export { createWidgetInserters } from './widget-inserter';
+export { createCanvasDrag } from './canvas-drag';

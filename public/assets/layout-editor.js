@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetInserters } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasDrag, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls, createWidgetInserters } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -368,7 +368,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
     }
   }
 
-  const sortables = [];
+  const drag = createCanvasDrag(window.Sortable, finishDrag, refresh);
   const richEditors = [];
 
   function grip(className) {
@@ -397,7 +397,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
     inserters.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
-    for (const sortable of sortables.splice(0)) sortable.destroy();
+    drag.clear();
     sync();
     const selectedLayout = navigation.current(layout);
     rows.replaceChildren();
@@ -481,43 +481,12 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
         });
 
         columnBox.append(blockList, createInserter(column));
-        if (window.Sortable) {
-          sortables.push(new window.Sortable(blockList, {
-            group: 'structura-widgets',
-            forceFallback: true,
-            handle: '.widget-grip',
-            draggable: '>fieldset',
-            emptyInsertThreshold: 12,
-            onMove: event => {
-              const target = columns.find(item => item.id === event.to.dataset.columnId);
-              return event.from === event.to || target.blocks.length < 50;
-            },
-            onEnd: event => {
-              if (event.from === event.to && event.oldIndex === event.newIndex) return;
-              const target = columns.find(item => item.id === event.to.dataset.columnId);
-              const [block] = column.blocks.splice(event.oldIndex, 1);
-              target.blocks.splice(event.newIndex, 0, block);
-              finishDrag(block.id);
-            },
-          }));
-        }
+        drag.widgets(blockList, column, columns);
         rowBox.append(columnBox);
       });
       rows.append(rowBox);
     });
-    if (window.Sortable) {
-      sortables.push(new window.Sortable(rows, {
-        handle: '.row-grip',
-        forceFallback: true,
-        draggable: '>fieldset',
-        onEnd: event => {
-          if (event.oldIndex === event.newIndex) return;
-          const [row] = selectedLayout.rows.splice(event.oldIndex, 1);
-          selectedLayout.rows.splice(event.newIndex, 0, row);
-          finishDrag(row.id);
-        },
-      }));
-    }
+    drag.rows(rows, selectedLayout.rows);
     editor.querySelector('[data-add-row]').disabled = selectedLayout.rows.length >= 50;
     if (focusId) document.getElementById('layout-' + focusId)?.focus();
   }

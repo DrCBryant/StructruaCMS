@@ -25,3 +25,5 @@ Vue row and column controls edit the active layout document through the shared h
 Widget structure controls share the Vue row and column controls lifecycle and commit through the same history and save paths. Widget fields and the inserter remain in the existing canvas.
 
 The Vue widget inserter owns search, selection and asynchronous preset loading. It receives the allowed definitions for the active canvas and discards pending insertions if their column controls have unmounted.
+
+The TypeScript Sortable adapter owns row and widget drag initialization, bounds checks and teardown. Successful moves use the existing undo and save path.

@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated Page Builder row and widget drag-and-drop to TypeScript.
+
 Migrated widget search, favorites and preset insertion to Vue and TypeScript.
 
 Migrated Page Builder widget movement, duplication and removal controls to Vue and TypeScript.

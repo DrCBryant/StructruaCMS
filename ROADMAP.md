@@ -1,5 +1,7 @@
 # Roadmap
 
+Drag-and-drop now uses the TypeScript builder bundle. Continue migrating canvas rendering and widget fields.
+
 The widget inserter is in Vue and TypeScript. Continue migrating widget fields, canvas rendering and drag lifecycle.
 
 Widget structure controls are in Vue and TypeScript. Continue with widget fields, the inserter, canvas rendering and drag lifecycle.

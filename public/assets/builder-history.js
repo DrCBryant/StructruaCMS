@@ -2892,8 +2892,51 @@ function Da(e, t) {
 		}
 	};
 }
-// admin-src/builder/history-controls.ts
+// admin-src/builder/canvas-drag.ts
 function Oa(e, t, n) {
+	let r = [];
+	function i(e, r, i) {
+		let { oldIndex: a, newIndex: o } = e, s = r === i;
+		if (s && a === o) return;
+		if (a === void 0 || o === void 0 || !Number.isInteger(a) || !Number.isInteger(o) || a < 0 || a >= r.length || o < 0 || o > i.length - Number(s)) {
+			queueMicrotask(n);
+			return;
+		}
+		let [c] = r.splice(a, 1);
+		i.splice(o, 0, c), t(c.id);
+	}
+	return {
+		widgets(t, a, o) {
+			if (!e) return;
+			let s = (e) => o.find((t) => t.id === e.to.dataset.columnId);
+			r.push(new e(t, {
+				group: "structura-widgets",
+				forceFallback: !0,
+				handle: ".widget-grip",
+				draggable: ">fieldset",
+				emptyInsertThreshold: 12,
+				onMove: (e) => e.from === e.to || (s(e)?.blocks.length ?? 50) < 50,
+				onEnd: (e) => {
+					let t = s(e);
+					!t || t !== a && t.blocks.length >= 50 ? queueMicrotask(n) : i(e, a.blocks, t.blocks);
+				}
+			}));
+		},
+		rows(t, n) {
+			e && r.push(new e(t, {
+				handle: ".row-grip",
+				forceFallback: !0,
+				draggable: ">fieldset",
+				onEnd: (e) => i(e, n, n)
+			}));
+		},
+		clear() {
+			for (let e of r.splice(0)) e.destroy();
+		}
+	};
+}
+// admin-src/builder/history-controls.ts
+function ka(e, t, n) {
 	let r = new ya(t), i = /* @__PURE__ */ Ht(0);
 	function a(t) {
 		let a = r.step(t);
@@ -2923,4 +2966,4 @@ function Oa(e, t, n) {
 		}
 	};
 }
-export { ba as createBuilderAutosave, Oa as createBuilderHistory, Sa as createCanvasNavigation, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, Da as createWidgetInserters };
+export { ba as createBuilderAutosave, ka as createBuilderHistory, Oa as createCanvasDrag, Sa as createCanvasNavigation, xa as createLivePreview, Ta as createResponsiveControls, Ea as createStructureControls, Da as createWidgetInserters };
