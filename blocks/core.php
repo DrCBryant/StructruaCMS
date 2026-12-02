@@ -863,13 +863,19 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $registry->register('core/contact-form', 'Contact Form', 'Interactive', 1, [
         'heading' => ['type' => 'text', 'label' => 'Form heading', 'default' => 'Contact us', 'maxLength' => 200],
         'button' => ['type' => 'text', 'label' => 'Button label', 'default' => 'Contact us', 'maxLength' => 100],
+        'fields' => ['type' => 'repeater', 'label' => 'Additional fields', 'default' => [], 'maxItems' => 12, 'fields' => [
+            'label' => ['type' => 'text', 'label' => 'Field label', 'default' => '', 'maxLength' => 120],
+            'type' => ['type' => 'select', 'label' => 'Field type', 'default' => 'text', 'options' => ['text', 'textarea', 'email', 'select', 'checkbox']],
+            'required' => ['type' => 'select', 'label' => 'Required', 'default' => 'no', 'options' => ['no', 'yes']],
+            'options' => ['type' => 'textarea', 'label' => 'Choices (one per line, for select fields)', 'default' => '', 'maxLength' => 2000],
+        ]],
     ], static function (array $settings, ?string $id) use ($pageId): string {
         if ($pageId === null || $id === null) return '';
         return '<section class="widget-contact"><h2>' . escape(trim($settings['heading']) ?: 'Contact us')
             . '</h2><a class="widget-button widget-button-filled widget-button-size-regular" href="'
             . escape(url(['route' => 'contact-form', 'page' => $pageId, 'widget' => $id])) . '">'
             . escape(trim($settings['button']) ?: 'Contact us') . '</a></section>';
-    });
+    }, null, static fn (array $settings) => ContactForms::validateFields($settings['fields']));
 
     $registry->register('core/search', 'Page Search', 'Content', 1, [
         'label' => ['type' => 'text', 'label' => 'Search field label', 'default' => 'Search pages', 'maxLength' => 200],

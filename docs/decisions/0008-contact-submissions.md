@@ -7,3 +7,7 @@ A published widget links to a session-protected form. The endpoint rechecks publ
 ## Separate submission records
 
 On the next successful inbox mutation, migrate the legacy site-document list to individual private submission documents under one journaled transaction with the site marker. Later additions and deletions change one record under the existing exclusive lock. Backups validate and include the records, and restore installs them atomically alongside site data. Legacy backups remain readable. The 500-record limit and full inbox scan remain; pagination, incremental indexing and custom fields are future work. New records include a microsecond ordering key; legacy records without one sort by second and ID.
+
+## Additional form fields
+
+Contact widgets may define up to 12 additional text, multiline text, email, single-choice and checkbox fields. Labels are nonempty and distinct, choices are bounded, and required values are checked server-side. Each submission stores the field label, type and answer at receipt so later edits do not alter its meaning. A hash of the published field configuration is checked under the storage lock to reject stale forms. The existing required name, email and message fields and abuse controls are unchanged. Further field types, configurable base fields and email delivery remain future work.

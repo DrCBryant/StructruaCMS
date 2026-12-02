@@ -1379,6 +1379,50 @@ try {
   const submissionId = inbox.body.match(/name="id" value="([a-f0-9]{32})"/)[1];
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId })).status, 422);
   assert.equal((await request('index.php?route=submissions', { action: 'delete', id: submissionId, confirm: 'yes', csrf: 'bad' })).status, 403);
+  const customContactLayout = { rows: [{ id: 'custom-row', columns: [{ id: 'custom-col', width: 100, blocks: [
+    { id: 'custom-contact', type: 'core/contact-form', version: 1, attributes: { heading: 'Registration', fields: [
+      { label: 'Organization', type: 'text', required: 'yes' },
+      { label: 'Session', type: 'select', required: 'yes', options: 'Morning\nAfternoon' },
+      { label: 'Additional email', type: 'email' },
+      { label: 'Notes', type: 'textarea' },
+      { label: 'Agree to terms', type: 'checkbox', required: 'yes' },
+    ] } },
+  ] }] }] };
+  const customContactForm = { action: 'publish', version: '0', title: 'Registration page', slug: 'registration-page', layout: JSON.stringify(customContactLayout) };
+  assert.equal((await request(admin, customContactForm, true)).status, 403);
+  const badContactLayout = structuredClone(customContactLayout);
+  badContactLayout.rows[0].columns[0].blocks[0].attributes.fields[1].options = 'Morning\nMorning';
+  assert.equal((await request(admin, { ...customContactForm, layout: JSON.stringify(badContactLayout) })).status, 422);
+  badContactLayout.rows[0].columns[0].blocks[0].attributes.fields[1].options = 'Morning';
+  badContactLayout.rows[0].columns[0].blocks[0].attributes.fields[1].label = 'Organization';
+  assert.equal((await request(admin, { ...customContactForm, layout: JSON.stringify(badContactLayout) })).status, 422);
+  const customContactPage = await request(admin, customContactForm);
+  assert.equal(customContactPage.status, 303);
+  const customContactId = new URL(customContactPage.location, base).searchParams.get('id');
+  const customContactRoute = 'index.php?route=contact-form&page=' + customContactId + '&widget=custom-contact';
+  const customVisitor = separateClient();
+  const customGet = await customVisitor(customContactRoute);
+  const customNonce = customGet.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const customVersion = customGet.body.match(/name="fieldsVersion" value="([^"]+)"/)[1];
+  assert.match(customGet.body, /Organization[\s\S]*Session[\s\S]*Morning[\s\S]*Afternoon/);
+  const customAnswers = { nonce: customNonce, fieldsVersion: customVersion, name: 'Visitor', email: 'visitor@example.test', message: 'Registration request',
+    extra_0: 'Example <School>', extra_1: 'Morning', extra_2: 'other@example.test', extra_3: 'Please help <me>', extra_4: 'yes' };
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, extra_0: '' })).status, 422);
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, extra_1: 'Evening' })).status, 422);
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, extra_2: 'invalid' })).status, 422);
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, extra_4: '' })).status, 422);
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, extra_0: 'x'.repeat(201) })).status, 422);
+  assert.equal((await customVisitor(customContactRoute, customAnswers)).status, 200);
+  const customInbox = (await request('index.php?route=submissions')).body;
+  assert.match(customInbox, /<dt>Organization<\/dt><dd class="copy">Example &lt;School&gt;<\/dd>/);
+  assert.match(customInbox, /<dt>Notes<\/dt><dd class="copy">Please help &lt;me&gt;<\/dd>/);
+  const staleCustomGet = await customVisitor(customContactRoute);
+  const staleCustomNonce = staleCustomGet.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const updatedContactLayout = structuredClone(customContactLayout);
+  updatedContactLayout.rows[0].columns[0].blocks[0].attributes.fields[0].label = 'Affiliation';
+  assert.equal((await request(customContactPage.location, { ...customContactForm, version: '1', layout: JSON.stringify(updatedContactLayout) })).status, 303);
+  assert.equal((await customVisitor(customContactRoute, { ...customAnswers, nonce: staleCustomNonce })).status, 422);
+  assert.match((await request('index.php?route=submissions')).body, /<dt>Organization<\/dt>/);
   const pluginsRoute = 'index.php?route=plugins';
   const pluginVersion = async () => (await request(pluginsRoute)).body.match(/name="version" value="(\d+)"/)[1];
   assert.doesNotMatch((await request(pluginsRoute, undefined, true)).body, /Activate Notice/);
@@ -1905,6 +1949,29 @@ try {
         assert.equal(await visitor.getByText('A browser submission').count(), 0);
       } finally { await visitorContext.close(); }
       assert.match((await request('index.php?route=submissions')).body, /A browser submission/);
+      await editorPage.goto(new URL(customContactPage.location, base).href);
+      const contactWidgetEditor = editorPage.getByRole('group', { name: 'Contact Form', exact: true });
+      assert.equal(await contactWidgetEditor.getByLabel('Field label').first().inputValue(), 'Affiliation');
+      assert.equal(await contactWidgetEditor.getByLabel('Field type').nth(1).inputValue(), 'select');
+      await contactWidgetEditor.getByLabel('Field label').first().fill('Draft affiliation');
+      await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
+      assert.match((await request(customContactPage.location.replace('route=admin', 'route=preview'))).body, /Registration/);
+      assert.match((await request(customContactRoute)).body, /Affiliation/);
+      assert.doesNotMatch((await request(customContactRoute)).body, /Draft affiliation/);
+      const customBrowser = await browser.newContext();
+      try {
+        const visitor = await customBrowser.newPage();
+        await visitor.goto(new URL(customContactRoute, base).href);
+        await visitor.getByLabel('Name', { exact: true }).fill('Browser visitor');
+        await visitor.getByLabel('Email', { exact: true }).fill('browser-extra@example.test');
+        await visitor.getByLabel('Message', { exact: true }).fill('Browser registration');
+        await visitor.getByLabel('Affiliation', { exact: true }).fill('Browser group');
+        await visitor.getByRole('combobox', { name: 'Session', exact: true }).selectOption('Afternoon');
+        await visitor.getByLabel('Agree to terms', { exact: true }).check();
+        await visitor.getByRole('button', { name: 'Send message' }).click();
+        assert.equal(await visitor.getByText('Your message was received.').isVisible(), true);
+      } finally { await customBrowser.close(); }
+      assert.match((await request('index.php?route=submissions')).body, /<dt>Affiliation<\/dt><dd class="copy">Browser group<\/dd>/);
       let mapRequests = 0;
       let resolveMapIntercept;
       const mapIntercepted = new Promise(resolve => { resolveMapIntercept = resolve; });
@@ -2429,6 +2496,7 @@ try {
   assert.match((await request('index.php?collection=articles')).body, /theme-paper\.css/);
   assert.match((await request('index.php?route=submissions')).body, /reader@example\.test/);
   assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
+  assert.match((await request('index.php?route=submissions')).body, /Example &lt;School&gt;/);
   assert.equal(JSON.parse(await readFile(siteFile, 'utf8')).submissionStorage, 1);
   assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);

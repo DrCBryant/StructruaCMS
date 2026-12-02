@@ -6,6 +6,7 @@ require __DIR__ . '/../core/Hooks.php';
 require __DIR__ . '/../core/BlockRegistry.php';
 require __DIR__ . '/../core/Layout.php';
 require __DIR__ . '/../core/Collections.php';
+require __DIR__ . '/../core/ContactForms.php';
 require __DIR__ . '/../blocks/core.php';
 
 function check(bool $condition): void

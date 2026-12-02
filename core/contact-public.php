@@ -24,13 +24,18 @@ if ($post) {
         $store->locked(function () use ($store, $pageId, $widgetId, $now, $receivedOrder): void {
             $settings = ContactForms::publishedWidget($store, $pageId, $widgetId);
             if ($settings === null) throw new DomainException('This form is no longer available.');
+            if (($settings['fields'] !== [] || field($_POST, 'fieldsVersion') !== '')
+                && !hash_equals(ContactForms::fieldSignature($settings['fields']), field($_POST, 'fieldsVersion'))) {
+                throw new DomainException('This form changed. Reload and try again.');
+            }
+            $answers = ContactForms::answers($settings['fields'], $_POST);
             $site = $store->read('site');
             $items = $store->submissions($site);
             if (count($items) >= 500) throw new DomainException('The inbox is full. Please try again later.');
             $item = ['id' => bin2hex(random_bytes(16)), 'created' => $now, 'page' => $pageId,
                 'receivedOrder' => $receivedOrder, 'widget' => $widgetId, 'form' => trim($settings['heading']) ?: 'Contact us',
                 'name' => trim(field($_POST, 'name')), 'email' => trim(field($_POST, 'email')),
-                'message' => trim(field($_POST, 'message'))];
+                'message' => trim(field($_POST, 'message')), 'answers' => $answers];
             $store->addSubmission($site, $items, $item);
         }, true);
         $recent[] = $now;

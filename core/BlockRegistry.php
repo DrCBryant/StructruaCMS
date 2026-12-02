@@ -16,19 +16,19 @@ final class BlockRegistry
         return $this->hooks;
     }
 
-    public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render, ?Closure $scripts = null): void
+    public function register(string $type, string $title, string $category, int $version, array $fields, Closure $render, ?Closure $scripts = null, ?Closure $validate = null): void
     {
         if (!preg_match('~\A[a-z][a-z0-9-]*/[a-z][a-z0-9-]*\z~', $type)
             || $version < 1 || isset($this->definitions[$type])) {
             throw new InvalidArgumentException('Invalid or duplicate block registration.');
         }
-        $this->definitions[$type] = compact('title', 'category', 'version', 'fields', 'render', 'scripts');
+        $this->definitions[$type] = compact('title', 'category', 'version', 'fields', 'render', 'scripts', 'validate');
     }
 
     public function settings(): array
     {
         return array_map(static function (array $definition): array {
-            unset($definition['render'], $definition['scripts']);
+            unset($definition['render'], $definition['scripts'], $definition['validate']);
             return $definition;
         }, $this->definitions);
     }
@@ -39,7 +39,9 @@ final class BlockRegistry
         if ($definition === null || $definition['version'] !== $block['version']) {
             return null;
         }
-        return self::fieldValues($definition['fields'], $block['attributes']);
+        $values = self::fieldValues($definition['fields'], $block['attributes']);
+        if ($definition['validate'] !== null) ($definition['validate'])($values);
+        return $values;
     }
 
     private static function fieldValues(array $fields, array $attributes): array
