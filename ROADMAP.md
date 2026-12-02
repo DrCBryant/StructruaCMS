@@ -1,5 +1,7 @@
 # Roadmap
 
+Multi-paragraph table cells are supported. Additional inline media remains pending.
+
 Editor tables support merged cells. Multiple paragraphs within a cell and other inline media remain pending.
 
 The Editor offers a bounded text color palette. Merged cells and other inline media remain pending.

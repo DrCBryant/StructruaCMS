@@ -31,3 +31,5 @@ Rich text alignment uses start, center and end values with a start default. Publ
 Text segments may select a named palette color. The renderer and Tiptap use shared CSS classes, and omitted colors inherit the usual text color. Arbitrary style strings are outside the schema.
 
 Optional rowspan and colspan default to one. The server and editor verify the resulting grid is rectangular, bounded and free of overlaps. Visual merges that would require multiple paragraphs in one cell are rejected without changing the document.
+
+A cell retains its original segments as the first paragraph and can store up to nine additional paragraphs. Each paragraph uses the existing formatting and media validation, and merges beyond the limit are rejected. Existing cells need no migration.

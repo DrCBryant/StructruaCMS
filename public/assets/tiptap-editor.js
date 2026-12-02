@@ -1,4 +1,4 @@
-import { a as e, i as t, n, o as r, r as i, t as a } from "./rich-content-XqkpCVFf.js";
+import { a as e, i as t, n, o as r, r as i, t as a } from "./rich-content-D8Czsn8H.js";
 // node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
 var o = Object.defineProperty, s = (e, t) => {
 	let n = {};

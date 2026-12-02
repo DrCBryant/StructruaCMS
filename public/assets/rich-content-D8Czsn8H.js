@@ -84,7 +84,7 @@ function s(e) {
 						colspan: e.colspan ?? 1,
 						rowspan: e.rowspan ?? 1
 					},
-					content: [o(e.segments ?? [], e.align)]
+					content: [o(e.segments ?? [], e.align), ...(e.paragraphs ?? []).map((e) => o(e.segments ?? [], e.align))]
 				}))
 			}))
 		});
@@ -199,7 +199,7 @@ function u(e) {
 			let r = 0, a = [];
 			for (let e of i.content ?? []) {
 				let i = e.attrs?.colspan ?? 1, o = e.attrs?.rowspan ?? 1;
-				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || !Number.isInteger(i) || i < 1 || !Number.isInteger(o) || o < 1 || e.attrs?.colwidth != null || e.content?.length !== 1 || e.content[0].type !== "paragraph") return null;
+				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || !Number.isInteger(i) || i < 1 || !Number.isInteger(o) || o < 1 || e.attrs?.colwidth != null || !e.content?.length || e.content.length > 10 || e.content.some((e) => e.type !== "paragraph")) return null;
 				for (; n[t].has(r);) r++;
 				let s = r + i, u = t + o;
 				if (s > 10 || u > n.length) return null;
@@ -208,12 +208,20 @@ function u(e) {
 					n[e].add(t);
 				}
 				r = s;
-				let d = c(e.content[0]), f = l(e.content[0]);
-				if (d === null || f === null) return null;
+				let d = [];
+				for (let t of e.content) {
+					let e = c(t), n = l(t);
+					if (e === null || n === null) return null;
+					d.push({
+						segments: e,
+						...n === "start" ? {} : { align: n }
+					});
+				}
+				let [f, ...p] = d;
 				a.push({
 					header: e.type === "tableHeader" ? "yes" : "no",
-					segments: d,
-					...f === "start" ? {} : { align: f },
+					...f,
+					...p.length ? { paragraphs: p } : {},
 					...i === 1 ? {} : { colspan: i },
 					...o === 1 ? {} : { rowspan: o }
 				});

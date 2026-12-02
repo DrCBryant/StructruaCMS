@@ -1,5 +1,7 @@
 # Status
 
+Table cells can retain up to ten paragraphs, so visual merges can preserve text from populated cells.
+
 Editor tables support bounded row and column spans. Visual merge and split are available for selections that fit the single-paragraph cell model.
 
 The Editor supports default, navy, plum and rust text colors in structured and visual editing.

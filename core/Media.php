@@ -206,7 +206,12 @@ final class Media
             foreach ($items as $item) foreach ($item['blocks'] ?? [] as $textBlock) {
                 $groups = [$textBlock['segments'] ?? []];
                 if (($textBlock['type'] ?? 'paragraph') === 'table') {
-                    foreach ($textBlock['rows'] ?? [] as $row) foreach ($row['cells'] ?? [] as $cell) $groups[] = $cell['segments'] ?? [];
+                    foreach ($textBlock['rows'] ?? [] as $row) {
+                        foreach ($row['cells'] ?? [] as $cell) {
+                            $groups[] = $cell['segments'] ?? [];
+                            foreach ($cell['paragraphs'] ?? [] as $paragraph) $groups[] = $paragraph['segments'] ?? [];
+                        }
+                    }
                 }
                 foreach ($groups as $segments) foreach ($segments as $segment) {
                     $image = $segment['image'] ?? '';

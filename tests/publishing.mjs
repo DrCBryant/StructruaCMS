@@ -2047,6 +2047,11 @@ try {
   const invalidTableImage = structuredClone(tableLayout);
   invalidTableImage.rows[0].columns[0].blocks[0].attributes.blocks[0].rows[1].cells[1].segments[0].image = '?media=' + pdfId;
   assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidTableImage) })).status, 422);
+  const invalidParagraphImage = structuredClone(tableLayout);
+  invalidParagraphImage.rows[0].columns[0].blocks[0].attributes.blocks[0].rows[1].cells[1].paragraphs = [
+    { segments: [{ image: '?media=' + pdfId, alt: 'Document' }] },
+  ];
+  assert.equal((await request(admin, { ...tableForm, layout: JSON.stringify(invalidParagraphImage) })).status, 422);
   const tablePage = await request(admin, tableForm);
   assert.equal(tablePage.status, 303);
   const tablePublic = (await request('index.php?page=table-editor-page')).body;
@@ -2601,6 +2606,10 @@ try {
       assert.equal(await visualTable.locator('tr').first().locator('th,td').count(), 3);
       const emptyCells = visualTable.locator('tr').last().locator('td');
       await emptyCells.nth(0).click();
+      await editorPage.keyboard.type('First cell paragraph');
+      await emptyCells.nth(1).click();
+      await editorPage.keyboard.type('Second cell paragraph');
+      await emptyCells.nth(0).click();
       await emptyCells.nth(1).click({ modifiers: ['Shift'] });
       await tableWidget.getByRole('button', { name: 'Merge cells', exact: true }).click();
       assert.equal(await visualTable.locator('td[colspan="2"]').count(), 1);
@@ -2615,6 +2624,7 @@ try {
       const tablePreview = tablePage.location.replace('route=admin', 'route=preview');
       assert.equal(((await request(tablePreview)).body.match(/<tr>/g) || []).length, 3);
       assert.match((await request(tablePreview)).body, /<td colspan="2">/);
+      assert.match((await request(tablePreview)).body, /<p>First cell paragraph<\/p><p class="rich-align-start">Second cell paragraph<\/p>/);
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 2);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 3);

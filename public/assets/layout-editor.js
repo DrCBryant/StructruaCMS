@@ -1,4 +1,4 @@
-import { n as e } from "./rich-content-XqkpCVFf.js";
+import { n as e } from "./rich-content-D8Czsn8H.js";
 // node_modules/@vue/shared/dist/shared.esm-bundler.js
 // @__NO_SIDE_EFFECTS__
 function t(e) {
@@ -3149,8 +3149,9 @@ function Ha(e) {
 			"segments",
 			"align",
 			"colspan",
-			"rowspan"
-		]) && Va(e.align) && Ba(e.segments ?? [])));
+			"rowspan",
+			"paragraphs"
+		]) && Va(e.align) && Ba(e.segments ?? []) && Array.isArray(e.paragraphs ?? []) && (e.paragraphs ?? []).every((e) => za(e, ["align", "segments"]) && Va(e.align) && Ba(e.segments ?? []))));
 	});
 }
 function Ua(e, t, n, r) {

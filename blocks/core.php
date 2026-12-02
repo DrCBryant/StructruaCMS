@@ -281,6 +281,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                     }
                     $column = $endColumn;
                     $validateRichSegments($cell['segments']);
+                    foreach ($cell['paragraphs'] as $paragraph) $validateRichSegments($paragraph['segments']);
                 }
             }
             $width = count($grid[0]);
@@ -327,6 +328,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                     'rowspan' => ['type' => 'number', 'label' => 'Rows spanned', 'default' => 1, 'min' => 1, 'max' => 20],
                     'align' => $richAlignment,
                     'segments' => ['type' => 'repeater', 'label' => 'Cell segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
+                    'paragraphs' => ['type' => 'repeater', 'label' => 'Additional cell paragraphs', 'default' => [], 'maxItems' => 9, 'fields' => [
+                        'align' => $richAlignment,
+                        'segments' => ['type' => 'repeater', 'label' => 'Paragraph segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
+                    ]],
                 ]],
             ]],
         ]],
@@ -345,7 +350,14 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                         $span = ($cell['colspan'] > 1 ? ' colspan="' . $cell['colspan'] . '"' : '')
                             . ($cell['rowspan'] > 1 ? ' rowspan="' . $cell['rowspan'] . '"' : '');
                         $scope = !$header || $span !== '' ? '' : ($rowIndex === 0 ? ' scope="col"' : ($columnIndex === 0 ? ' scope="row"' : ''));
-                        $output .= '<' . $tag . $scope . $span . ($cell['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($cell)) . '"') . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
+                        $text = $renderRichSegments($cell['segments']);
+                        if ($cell['paragraphs'] !== []) {
+                            $text = '<p>' . $text . '</p>';
+                            foreach ($cell['paragraphs'] as $paragraph) {
+                                $text .= '<p class="rich-align-' . $paragraph['align'] . '">' . $renderRichSegments($paragraph['segments']) . '</p>';
+                            }
+                        }
+                        $output .= '<' . $tag . $scope . $span . ($cell['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($cell)) . '"') . '>' . $text . '</' . $tag . '>';
                     }
                     $output .= '</tr>';
                 }

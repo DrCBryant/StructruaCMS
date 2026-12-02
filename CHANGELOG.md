@@ -1,5 +1,7 @@
 # Changelog
 
+Preserved separate paragraphs when merging populated table cells.
+
 Added bounded table cell spans and visual merge and split controls.
 
 Added a text color palette to structured and visual Editor content.

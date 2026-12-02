@@ -8,7 +8,8 @@ export function isTextColor(value: unknown): value is TextColor {
 
 export type Segment = { text: string; format?: string; color?: TextColor | 'default'; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
 export type Alignment = 'start' | 'center' | 'end';
-export type TableCell = { align?: Alignment; header?: string; colspan?: number; rowspan?: number; segments?: Segment[] };
+type CellParagraph = { align?: Alignment; segments?: Segment[] };
+export type TableCell = CellParagraph & { paragraphs?: CellParagraph[]; align?: Alignment; header?: string; colspan?: number; rowspan?: number; segments?: Segment[] };
 export type TextBlock = { align?: Alignment; type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
 
 const byteLength = (value: string): number => new TextEncoder().encode(value).length;
@@ -63,7 +64,8 @@ export function toTiptap(blocks: TextBlock[]): JSONContent {
     const para = paragraph(block.segments ?? [], block.align);
     if (type === 'table') {
       content.push({ type: 'table', ...(para.attrs ? { attrs: para.attrs } : {}), content: (block.rows ?? []).map(row => ({ type: 'tableRow',
-        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', attrs: { colspan: cell.colspan ?? 1, rowspan: cell.rowspan ?? 1 }, content: [paragraph(cell.segments ?? [], cell.align)] })) })) });
+        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', attrs: { colspan: cell.colspan ?? 1, rowspan: cell.rowspan ?? 1 }, content: [paragraph(cell.segments ?? [], cell.align),
+          ...(cell.paragraphs ?? []).map(item => paragraph(item.segments ?? [], item.align))] })) })) });
     } else if (type === 'bullet' || type === 'numbered') {
       const listType = type === 'bullet' ? 'bulletList' : 'orderedList';
       let list = content.at(-1);
@@ -162,7 +164,7 @@ export function fromTiptap(doc: JSONContent): TextBlock[] | null {
           const rowspan = cell.attrs?.rowspan ?? 1;
           if (!['tableCell', 'tableHeader'].includes(cell.type ?? '') || !Number.isInteger(colspan) || colspan < 1
             || !Number.isInteger(rowspan) || rowspan < 1 || cell.attrs?.colwidth != null
-            || cell.content?.length !== 1 || cell.content[0].type !== 'paragraph') return null;
+            || !cell.content?.length || cell.content.length > 10 || cell.content.some(item => item.type !== 'paragraph')) return null;
           while (grid[rowIndex].has(column)) column++;
           const right = column + colspan, bottom = rowIndex + rowspan;
           if (right > 10 || bottom > grid.length) return null;
@@ -173,10 +175,16 @@ export function fromTiptap(doc: JSONContent): TextBlock[] | null {
             }
           }
           column = right;
-          const segments = readSegments(cell.content[0]);
-          const align = readAlignment(cell.content[0]);
-          if (segments === null || align === null) return null;
-          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments, ...(align === 'start' ? {} : { align }),
+          const content: CellParagraph[] = [];
+          for (const item of cell.content) {
+            const segments = readSegments(item);
+            const align = readAlignment(item);
+            if (segments === null || align === null) return null;
+            content.push({ segments, ...(align === 'start' ? {} : { align }) });
+          }
+          const [first, ...paragraphs] = content;
+          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', ...first,
+            ...(paragraphs.length ? { paragraphs } : {}),
             ...(colspan === 1 ? {} : { colspan }), ...(rowspan === 1 ? {} : { rowspan }) });
         }
         rows.push({ cells });
