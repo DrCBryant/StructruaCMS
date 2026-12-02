@@ -80,6 +80,10 @@ function s(e) {
 				type: "tableRow",
 				content: (e.cells ?? []).map((e) => ({
 					type: e.header === "yes" ? "tableHeader" : "tableCell",
+					attrs: {
+						colspan: e.colspan ?? 1,
+						rowspan: e.rowspan ?? 1
+					},
 					content: [o(e.segments ?? [], e.align)]
 				}))
 			}))
@@ -189,30 +193,42 @@ function u(e) {
 		for (let e of r.content ?? []) if (e.type !== "listItem" || e.content?.length !== 1 || e.content[0].type !== "paragraph" || !n(r.type === "bulletList" ? "bullet" : "numbered", e.content[0])) return null;
 	} else if (r.type === "table") {
 		if (t.length >= 40 || !r.content?.length || r.content.length > 20) return null;
-		let e = [], n = 0;
-		for (let t of r.content) {
-			if (t.type !== "tableRow" || !t.content?.length || t.content.length > 10 || n && t.content.length !== n) return null;
-			n = t.content.length;
-			let r = [];
-			for (let e of t.content) {
-				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || (e.attrs?.colspan ?? 1) !== 1 || (e.attrs?.rowspan ?? 1) !== 1 || e.attrs?.colwidth != null || e.content?.length !== 1 || e.content[0].type !== "paragraph") return null;
-				let t = c(e.content[0]), n = l(e.content[0]);
-				if (t === null || n === null) return null;
-				r.push({
+		let e = [], n = Array.from({ length: r.content.length }, () => /* @__PURE__ */ new Set());
+		for (let [t, i] of r.content.entries()) {
+			if (i.type !== "tableRow" || (i.content?.length ?? 0) > 10) return null;
+			let r = 0, a = [];
+			for (let e of i.content ?? []) {
+				let i = e.attrs?.colspan ?? 1, o = e.attrs?.rowspan ?? 1;
+				if (!["tableCell", "tableHeader"].includes(e.type ?? "") || !Number.isInteger(i) || i < 1 || !Number.isInteger(o) || o < 1 || e.attrs?.colwidth != null || e.content?.length !== 1 || e.content[0].type !== "paragraph") return null;
+				for (; n[t].has(r);) r++;
+				let s = r + i, u = t + o;
+				if (s > 10 || u > n.length) return null;
+				for (let e = t; e < u; e++) for (let t = r; t < s; t++) {
+					if (n[e].has(t)) return null;
+					n[e].add(t);
+				}
+				r = s;
+				let d = c(e.content[0]), f = l(e.content[0]);
+				if (d === null || f === null) return null;
+				a.push({
 					header: e.type === "tableHeader" ? "yes" : "no",
-					segments: t,
-					...n === "start" ? {} : { align: n }
+					segments: d,
+					...f === "start" ? {} : { align: f },
+					...i === 1 ? {} : { colspan: i },
+					...o === 1 ? {} : { rowspan: o }
 				});
 			}
-			e.push({ cells: r });
+			e.push({ cells: a });
 		}
-		let i = l(r);
-		if (i === null) return null;
+		let i = n[0].size;
+		if (i === 0 || n.some((e) => e.size !== i || Math.max(...e) !== i - 1)) return null;
+		let a = l(r);
+		if (a === null) return null;
 		t.push({
 			type: "table",
 			segments: [],
 			rows: e,
-			...i === "start" ? {} : { align: i }
+			...a === "start" ? {} : { align: a }
 		});
 	} else return null;
 	return t;

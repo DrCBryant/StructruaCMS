@@ -1,4 +1,4 @@
-import { a as e, i as t, n, o as r, r as i, t as a } from "./rich-content-CrAH-nds.js";
+import { a as e, i as t, n, o as r, r as i, t as a } from "./rich-content-XqkpCVFf.js";
 // node_modules/@tiptap/core/dist/rolldown-runtime-D7D4PA-g.js
 var o = Object.defineProperty, s = (e, t) => {
 	let n = {};
@@ -17005,6 +17005,16 @@ function qv(o, s, c, l) {
 			"Delete table column",
 			() => _.can().deleteColumn(),
 			() => _.chain().focus().deleteColumn().run()
+		],
+		[
+			"Merge cells",
+			() => _.can().mergeCells(),
+			() => _.chain().focus().mergeCells().run()
+		],
+		[
+			"Split cell",
+			() => _.can().splitCell(),
+			() => _.chain().focus().splitCell().run()
 		],
 		[
 			"Delete table",

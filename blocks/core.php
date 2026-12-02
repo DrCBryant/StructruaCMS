@@ -265,12 +265,29 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                 continue;
             }
             if ($block['segments'] !== [] || $block['rows'] === []) throw new DomainException('A table needs rows and cannot contain separate text segments.');
-            $width = null;
-            foreach ($block['rows'] as $row) {
-                $count = count($row['cells']);
-                if ($count === 0 || ($width !== null && $count !== $width)) throw new DomainException('Table rows need the same number of cells.');
-                $width = $count;
-                foreach ($row['cells'] as $cell) $validateRichSegments($cell['segments']);
+            $grid = array_fill(0, count($block['rows']), []);
+            foreach ($block['rows'] as $rowIndex => $row) {
+                $column = 0;
+                foreach ($row['cells'] as $cell) {
+                    while (isset($grid[$rowIndex][$column])) ++$column;
+                    $endRow = $rowIndex + $cell['rowspan'];
+                    $endColumn = $column + $cell['colspan'];
+                    if ($endRow > count($grid) || $endColumn > 10) throw new DomainException('Table cell spans exceed the table limits.');
+                    for ($y = $rowIndex; $y < $endRow; ++$y) {
+                        for ($x = $column; $x < $endColumn; ++$x) {
+                            if (isset($grid[$y][$x])) throw new DomainException('Table cell spans overlap.');
+                            $grid[$y][$x] = true;
+                        }
+                    }
+                    $column = $endColumn;
+                    $validateRichSegments($cell['segments']);
+                }
+            }
+            $width = count($grid[0]);
+            foreach ($grid as $row) {
+                if ($width === 0 || count($row) !== $width || max(array_keys($row)) !== $width - 1) {
+                    throw new DomainException('Table cells must cover a rectangular grid.');
+                }
             }
         }
     };
@@ -306,6 +323,8 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
             'rows' => ['type' => 'repeater', 'label' => 'Table rows', 'default' => [], 'maxItems' => 20, 'when' => ['field' => 'type', 'equals' => 'table'], 'fields' => [
                 'cells' => ['type' => 'repeater', 'label' => 'Table cells', 'default' => [], 'maxItems' => 10, 'fields' => [
                     'header' => ['type' => 'select', 'label' => 'Header cell', 'default' => 'no', 'options' => ['no', 'yes']],
+                    'colspan' => ['type' => 'number', 'label' => 'Columns spanned', 'default' => 1, 'min' => 1, 'max' => 10],
+                    'rowspan' => ['type' => 'number', 'label' => 'Rows spanned', 'default' => 1, 'min' => 1, 'max' => 20],
                     'align' => $richAlignment,
                     'segments' => ['type' => 'repeater', 'label' => 'Cell segments', 'default' => [], 'maxItems' => 20, 'fields' => $richSegments],
                 ]],
@@ -323,8 +342,10 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
                     foreach ($row['cells'] as $columnIndex => $cell) {
                         $header = $cell['header'] === 'yes';
                         $tag = $header ? 'th' : 'td';
-                        $scope = !$header ? '' : ($rowIndex === 0 ? ' scope="col"' : ($columnIndex === 0 ? ' scope="row"' : ''));
-                        $output .= '<' . $tag . $scope . ($cell['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($cell)) . '"') . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
+                        $span = ($cell['colspan'] > 1 ? ' colspan="' . $cell['colspan'] . '"' : '')
+                            . ($cell['rowspan'] > 1 ? ' rowspan="' . $cell['rowspan'] . '"' : '');
+                        $scope = !$header || $span !== '' ? '' : ($rowIndex === 0 ? ' scope="col"' : ($columnIndex === 0 ? ' scope="row"' : ''));
+                        $output .= '<' . $tag . $scope . $span . ($cell['align'] === 'start' ? '' : ' class="' . trim($alignmentClass($cell)) . '"') . '>' . $renderRichSegments($cell['segments']) . '</' . $tag . '>';
                     }
                     $output .= '</tr>';
                 }

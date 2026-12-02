@@ -31,6 +31,11 @@ describe('structured rich content', () => {
     const merged = toTiptap([table]);
     merged.content![0].content![0].content![0].attrs = { colspan: 2 };
     expect(fromTiptap(merged)).toBeNull();
+    const validSpans = { type: 'table', segments: [], rows: [
+      { cells: [{ header: 'yes', segments: [], rowspan: 2 }, { header: 'no', segments: [], colspan: 2 }] },
+      { cells: [{ header: 'no', segments: [] }, { header: 'no', segments: [] }] },
+    ] };
+    expect(fromTiptap(toTiptap([validSpans]))).toEqual([validSpans]);
     const uneven = toTiptap([table]);
     uneven.content![0].content![1].content!.pop();
     expect(fromTiptap(uneven)).toBeNull();

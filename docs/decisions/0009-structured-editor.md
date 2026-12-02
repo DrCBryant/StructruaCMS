@@ -29,3 +29,5 @@ Text segments support optional underline and strike flags. They default to no an
 Rich text alignment uses start, center and end values with a start default. Public output and the visual editor share stylesheet classes, so no inline styles are required.
 
 Text segments may select a named palette color. The renderer and Tiptap use shared CSS classes, and omitted colors inherit the usual text color. Arbitrary style strings are outside the schema.
+
+Optional rowspan and colspan default to one. The server and editor verify the resulting grid is rectangular, bounded and free of overlaps. Visual merges that would require multiple paragraphs in one cell are rejected without changing the document.

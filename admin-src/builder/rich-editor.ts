@@ -135,6 +135,8 @@ export function mountRichEditor(host: HTMLElement, blocks: TextBlock[], change: 
     ['Add table column', () => editor.can().addColumnAfter(), () => editor.chain().focus().addColumnAfter().run()],
     ['Delete table row', () => editor.can().deleteRow(), () => editor.chain().focus().deleteRow().run()],
     ['Delete table column', () => editor.can().deleteColumn(), () => editor.chain().focus().deleteColumn().run()],
+    ['Merge cells', () => editor.can().mergeCells(), () => editor.chain().focus().mergeCells().run()],
+    ['Split cell', () => editor.can().splitCell(), () => editor.chain().focus().splitCell().run()],
     ['Delete table', () => editor.can().deleteTable(), () => editor.chain().focus().deleteTable().run()],
   ].map(([label, canRun, run]) => {
     const button = action(label as string, () => { (run as () => boolean)(); });

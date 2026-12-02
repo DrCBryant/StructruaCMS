@@ -8,7 +8,7 @@ export function isTextColor(value: unknown): value is TextColor {
 
 export type Segment = { text: string; format?: string; color?: TextColor | 'default'; underline?: 'yes' | 'no'; strike?: 'yes' | 'no'; link?: string; image?: string; alt?: string };
 export type Alignment = 'start' | 'center' | 'end';
-export type TableCell = { align?: Alignment; header?: string; segments?: Segment[] };
+export type TableCell = { align?: Alignment; header?: string; colspan?: number; rowspan?: number; segments?: Segment[] };
 export type TextBlock = { align?: Alignment; type?: string; segments?: Segment[]; rows?: { cells?: TableCell[] }[] };
 
 const byteLength = (value: string): number => new TextEncoder().encode(value).length;
@@ -63,7 +63,7 @@ export function toTiptap(blocks: TextBlock[]): JSONContent {
     const para = paragraph(block.segments ?? [], block.align);
     if (type === 'table') {
       content.push({ type: 'table', ...(para.attrs ? { attrs: para.attrs } : {}), content: (block.rows ?? []).map(row => ({ type: 'tableRow',
-        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', content: [paragraph(cell.segments ?? [], cell.align)] })) })) });
+        content: (row.cells ?? []).map(cell => ({ type: cell.header === 'yes' ? 'tableHeader' : 'tableCell', attrs: { colspan: cell.colspan ?? 1, rowspan: cell.rowspan ?? 1 }, content: [paragraph(cell.segments ?? [], cell.align)] })) })) });
     } else if (type === 'bullet' || type === 'numbered') {
       const listType = type === 'bullet' ? 'bulletList' : 'orderedList';
       let list = content.at(-1);
@@ -152,22 +152,37 @@ export function fromTiptap(doc: JSONContent): TextBlock[] | null {
     } else if (node.type === 'table') {
       if (output.length >= 40 || !node.content?.length || node.content.length > 20) return null;
       const rows: { cells: TableCell[] }[] = [];
-      let width = 0;
-      for (const row of node.content) {
-        if (row.type !== 'tableRow' || !row.content?.length || row.content.length > 10 || (width && row.content.length !== width)) return null;
-        width = row.content.length;
+      const grid = Array.from({ length: node.content.length }, () => new Set<number>());
+      for (const [rowIndex, row] of node.content.entries()) {
+        if (row.type !== 'tableRow' || (row.content?.length ?? 0) > 10) return null;
+        let column = 0;
         const cells: TableCell[] = [];
-        for (const cell of row.content) {
-          if (!['tableCell', 'tableHeader'].includes(cell.type ?? '') || (cell.attrs?.colspan ?? 1) !== 1
-            || (cell.attrs?.rowspan ?? 1) !== 1 || cell.attrs?.colwidth != null
+        for (const cell of row.content ?? []) {
+          const colspan = cell.attrs?.colspan ?? 1;
+          const rowspan = cell.attrs?.rowspan ?? 1;
+          if (!['tableCell', 'tableHeader'].includes(cell.type ?? '') || !Number.isInteger(colspan) || colspan < 1
+            || !Number.isInteger(rowspan) || rowspan < 1 || cell.attrs?.colwidth != null
             || cell.content?.length !== 1 || cell.content[0].type !== 'paragraph') return null;
+          while (grid[rowIndex].has(column)) column++;
+          const right = column + colspan, bottom = rowIndex + rowspan;
+          if (right > 10 || bottom > grid.length) return null;
+          for (let y = rowIndex; y < bottom; y++) {
+            for (let x = column; x < right; x++) {
+              if (grid[y].has(x)) return null;
+              grid[y].add(x);
+            }
+          }
+          column = right;
           const segments = readSegments(cell.content[0]);
           const align = readAlignment(cell.content[0]);
           if (segments === null || align === null) return null;
-          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments, ...(align === 'start' ? {} : { align }) });
+          cells.push({ header: cell.type === 'tableHeader' ? 'yes' : 'no', segments, ...(align === 'start' ? {} : { align }),
+            ...(colspan === 1 ? {} : { colspan }), ...(rowspan === 1 ? {} : { rowspan }) });
         }
         rows.push({ cells });
       }
+      const width = grid[0].size;
+      if (width === 0 || grid.some(row => row.size !== width || Math.max(...row) !== width - 1)) return null;
       const align = readAlignment(node);
       if (align === null) return null;
       output.push({ type: 'table', segments: [], rows, ...(align === 'start' ? {} : { align }) });

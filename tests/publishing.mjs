@@ -2599,10 +2599,22 @@ try {
       assert.equal(await visualTable.locator('tr').count(), 3);
       await tableWidget.getByRole('button', { name: 'Add table column' }).click();
       assert.equal(await visualTable.locator('tr').first().locator('th,td').count(), 3);
+      const emptyCells = visualTable.locator('tr').last().locator('td');
+      await emptyCells.nth(0).click();
+      await emptyCells.nth(1).click({ modifiers: ['Shift'] });
+      await tableWidget.getByRole('button', { name: 'Merge cells', exact: true }).click();
+      assert.equal(await visualTable.locator('td[colspan="2"]').count(), 1);
+      await tableWidget.getByRole('button', { name: 'Split cell', exact: true }).click();
+      assert.equal(await visualTable.locator('td[colspan="2"]').count(), 0);
+      await emptyCells.nth(0).click();
+      await emptyCells.nth(1).click({ modifiers: ['Shift'] });
+      await tableWidget.getByRole('button', { name: 'Merge cells', exact: true }).click();
+
       await tableWidget.getByRole('button', { name: 'Use structured controls' }).click();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const tablePreview = tablePage.location.replace('route=admin', 'route=preview');
       assert.equal(((await request(tablePreview)).body.match(/<tr>/g) || []).length, 3);
+      assert.match((await request(tablePreview)).body, /<td colspan="2">/);
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 2);
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 3);

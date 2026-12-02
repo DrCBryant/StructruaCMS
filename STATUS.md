@@ -1,5 +1,7 @@
 # Status
 
+Editor tables support bounded row and column spans. Visual merge and split are available for selections that fit the single-paragraph cell model.
+
 The Editor supports default, navy, plum and rust text colors in structured and visual editing.
 
 The Editor supports start, center and end alignment for rich text blocks and table cell content.

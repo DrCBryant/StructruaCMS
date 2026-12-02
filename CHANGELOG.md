@@ -1,5 +1,7 @@
 # Changelog
 
+Added bounded table cell spans and visual merge and split controls.
+
 Added a text color palette to structured and visual Editor content.
 
 Added text alignment to structured and visual Editor content.

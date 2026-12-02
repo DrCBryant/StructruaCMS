@@ -1,5 +1,7 @@
 # Roadmap
 
+Editor tables support merged cells. Multiple paragraphs within a cell and other inline media remain pending.
+
 The Editor offers a bounded text color palette. Merged cells and other inline media remain pending.
 
 Editor text alignment is available. Rich content colors, merged cells and other inline media remain pending.

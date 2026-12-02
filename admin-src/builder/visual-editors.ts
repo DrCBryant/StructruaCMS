@@ -30,7 +30,7 @@ function canEdit(value: unknown): value is TextBlock[] {
     return Array.isArray(rows) && ((item.type ?? 'paragraph') === 'table' || rows.length === 0)
       && rows.every(row => known(row, ['cells']) && Array.isArray(row.cells ?? [])
         && ((row.cells ?? []) as unknown[]).every(cell =>
-          known(cell, ['header', 'segments', 'align']) && alignmentKnown(cell.align) && segmentsKnown(cell.segments ?? [])));
+          known(cell, ['header', 'segments', 'align', 'colspan', 'rowspan']) && alignmentKnown(cell.align) && segmentsKnown(cell.segments ?? [])));
   });
 }
 
