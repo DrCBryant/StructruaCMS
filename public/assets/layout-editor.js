@@ -552,35 +552,7 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
               card.append(toggle, visualStatus, visual, structured);
             } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
           }
-          const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
-          destination.value = column.id;
-          card.append(
-            button('Move widget up', () => {
-              column.blocks.splice(index - 1, 0, column.blocks.splice(index, 1)[0]);
-              return block.id;
-            }, index === 0),
-            button('Move widget down', () => {
-              column.blocks.splice(index + 1, 0, column.blocks.splice(index, 1)[0]);
-              return block.id;
-            }, index === column.blocks.length - 1),
-            labeled('Destination column', destination),
-            button('Move widget to column', () => {
-              const target = columns.find(item => item.id === destination.value);
-              if (target !== column && target.blocks.length < 50) {
-                target.blocks.push(column.blocks.splice(index, 1)[0]);
-              }
-              return block.id;
-            }),
-            button('Duplicate widget', () => {
-              const copy = { ...structuredClone(block), id: id() };
-              column.blocks.splice(index + 1, 0, copy);
-              return copy.id;
-            }, column.blocks.length >= 50 || definition?.disabled),
-            button('Remove widget', () => {
-              column.blocks.splice(index, 1);
-              return column.id;
-            }),
-          );
+          card.append(structure.widget(columns, column, index));
           blockList.append(card);
         });
 

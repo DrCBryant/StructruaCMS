@@ -2733,6 +2733,31 @@ function Ca(e, t, n, r) {
 				return n.width = (n.width ?? 0) + (r.width ?? 0), e.id;
 			}, r.blocks.length > 0)), a(i);
 		},
+		widget(t, n, i) {
+			let s = n.blocks[i], c = n.id, l = (e) => (n.blocks.splice(i, 1), n.blocks.splice(e, 0, s), s.id);
+			return a([
+				o("Move widget up", () => l(i - 1), i === 0),
+				o("Move widget down", () => l(i + 1), i === n.blocks.length - 1),
+				$("label", ["Destination column", $("select", {
+					value: c,
+					onChange: (e) => {
+						c = e.currentTarget.value;
+					}
+				}, t.map((e, t) => $("option", { value: e.id }, "Column " + (t + 1))))]),
+				o("Move widget to column", () => {
+					let e = t.find((e) => e.id === c);
+					return e && e !== n && e.blocks.length < 50 && (n.blocks.splice(i, 1), e.blocks.push(s)), s.id;
+				}),
+				o("Duplicate widget", () => {
+					let t = {
+						...structuredClone(s),
+						id: e()
+					};
+					return n.blocks.splice(i + 1, 0, t), t.id;
+				}, n.blocks.length >= 50 || r(s.type)),
+				o("Remove widget", () => (n.blocks.splice(i, 1), n.id))
+			]);
+		},
 		clear() {
 			for (let e of i.splice(0)) fa(null, e);
 		}

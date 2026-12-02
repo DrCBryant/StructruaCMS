@@ -21,3 +21,5 @@ Nested canvas navigation uses a Vue component and a TypeScript stack of parent c
 Responsive selectors render Vue controls inside the existing canvas. They write to the same layout nodes and use the existing history, autosave and live preview paths. The controls unmount before the canvas is rebuilt.
 
 Vue row and column controls edit the active layout document through the shared history and save paths. Sortable, canvas markup and widget editing are still owned by the existing editor.
+
+Widget structure controls share the Vue row and column controls lifecycle and commit through the same history and save paths. Widget fields and the inserter remain in the existing canvas.

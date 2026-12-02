@@ -2450,6 +2450,10 @@ try {
       assert.equal(await embeddedWidgetSelector.locator('option[value="core/contact-form"]').count(), 0);
       await embeddedWidgetSelector.selectOption('core/heading');
       await embeddedNewRow.getByRole('button', { name: 'Add widget', exact: true }).click();
+      await embeddedNewRow.getByRole('button', { name: 'Duplicate widget' }).click();
+      assert.equal(await embeddedNewRow.getByLabel('Heading text').count(), 2);
+      await embeddedNewRow.getByRole('button', { name: 'Remove widget' }).last().click();
+      assert.equal(await embeddedNewRow.getByLabel('Heading text').count(), 1);
       await embeddedNewRow.getByLabel('Heading text').fill('Direct embedded edit');
       await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
       await editorPage.getByRole('group', { name: 'Layout Builder', exact: true }).first().getByRole('button', { name: 'Edit embedded layout' }).click();

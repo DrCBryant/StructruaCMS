@@ -1,5 +1,7 @@
 # Roadmap
 
+Widget structure controls are in Vue and TypeScript. Continue with widget fields, the inserter, canvas rendering and drag lifecycle.
+
 Row and column controls are in Vue and TypeScript. Continue migrating the canvas, widget controls and drag lifecycle.
 
 Responsive selectors now use Vue and TypeScript. Structural row, column and widget editing remains to be migrated.

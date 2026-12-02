@@ -1,5 +1,7 @@
 # Status
 
+Widget movement, duplication and removal controls now render through Vue and TypeScript.
+
 Row actions and column width and removal controls now render through Vue and TypeScript.
 
 Page Builder row stacking and column and widget visibility controls now render through Vue and TypeScript.

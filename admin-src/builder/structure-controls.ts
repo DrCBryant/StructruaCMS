@@ -1,6 +1,8 @@
 import { h, render, type VNode } from 'vue';
 
-type Column = { id: string; width: number | null; blocks: { type: string }[] };
+type Widget = { id: string; type: string };
+type WidgetColumn = { id: string; blocks: Widget[] };
+type Column = WidgetColumn & { width: number | null };
 type Row = { id: string; columns: Column[] };
 
 export function createStructureControls(id: () => string, commit: (focus?: string) => void,
@@ -67,6 +69,40 @@ export function createStructureControls(id: () => string, commit: (focus?: strin
         }, column.blocks.length > 0));
       }
       return mount(controls);
+    },
+    widget(columns: WidgetColumn[], column: WidgetColumn, index: number) {
+      const block = column.blocks[index];
+      let destination = column.id;
+      const move = (to: number) => {
+        column.blocks.splice(index, 1);
+        column.blocks.splice(to, 0, block);
+        return block.id;
+      };
+      return mount([
+        action('Move widget up', () => move(index - 1), index === 0),
+        action('Move widget down', () => move(index + 1), index === column.blocks.length - 1),
+        h('label', ['Destination column', h('select', {
+          value: destination,
+          onChange: (event: Event) => { destination = (event.currentTarget as HTMLSelectElement).value; },
+        }, columns.map((target, position) => h('option', { value: target.id }, 'Column ' + (position + 1))))]),
+        action('Move widget to column', () => {
+          const target = columns.find(item => item.id === destination);
+          if (target && target !== column && target.blocks.length < 50) {
+            column.blocks.splice(index, 1);
+            target.blocks.push(block);
+          }
+          return block.id;
+        }),
+        action('Duplicate widget', () => {
+          const copy = { ...structuredClone(block), id: id() };
+          column.blocks.splice(index + 1, 0, copy);
+          return copy.id;
+        }, column.blocks.length >= 50 || isDisabled(block.type)),
+        action('Remove widget', () => {
+          column.blocks.splice(index, 1);
+          return column.id;
+        }),
+      ]);
     },
     clear() {
       for (const host of hosts.splice(0)) render(null, host);
