@@ -1,5 +1,7 @@
 # Roadmap
 
+The media library supports bounded WebM uploads and Video Player selection. Additional video formats, replacement and deeper media validation remain pending.
+
 Collection fields support optional yes/no values and versioned label changes. Safe removal, type changes and additional field types remain pending.
 
 Google Maps share embeds have an opt-in live browser check in addition to offline validation and consent tests.
@@ -8,7 +10,7 @@ Google Maps share embeds and OpenStreetMap embeds are available with visitor-con
 
 Category deletion protects core collection-query filters across page history and widget libraries. External links and plugin-specific references remain outside this dependency check.
 
-Managed media now streams with single byte-range support for images, WAV audio and PDF downloads. Additional audio and video formats and upload capabilities remain pending.
+Managed media now streams with single byte-range support for images, WAV audio, WebM video and PDF downloads. Additional audio and video formats and upload capabilities remain pending.
 
 Collection categories support versioned rename and confirmed deletion of unreferenced terms. Hierarchy, tags, multiple taxonomies and richer category lifecycle controls remain pending.
 
@@ -16,7 +18,7 @@ Contact inbox export is available to administrators in JSON and CSV. Retention c
 
 The shared slider supports optional timed rotation across Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel. Responsive item counts, transitions, gestures and other parity work remain pending.
 
-Video Player supports consent-based YouTube and Vimeo embeds in addition to self-hosted playback. Uploads, additional playback controls and broader provider parity remain pending.
+Video Player supports consent-based YouTube and Vimeo embeds in addition to self-hosted playback. Additional formats, playback controls and broader provider parity remain pending.
 
 Lottie Player is excluded at the user’s direction; all other established requirements remain in scope.
 

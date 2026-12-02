@@ -710,9 +710,9 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         'provider' => ['type' => 'select', 'label' => 'Video provider', 'default' => 'self', 'options' => ['self', 'youtube', 'vimeo']],
         'videoId' => ['type' => 'text', 'label' => 'YouTube or Vimeo video ID', 'default' => '', 'maxLength' => 20],
         'vimeoHash' => ['type' => 'text', 'label' => 'Vimeo unlisted privacy hash (optional)', 'default' => '', 'maxLength' => 64],
-        'source' => ['type' => 'site-path', 'label' => 'Video file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
+        'source' => ['type' => 'video-url', 'label' => 'Video file path (starting with / or ./)', 'default' => '', 'maxLength' => 2048],
         'sources' => ['type' => 'repeater', 'label' => 'Additional video sources', 'maxItems' => 5, 'default' => [], 'fields' => [
-            'path' => ['type' => 'site-path', 'label' => 'Video file path', 'default' => '', 'maxLength' => 2048],
+            'path' => ['type' => 'video-url', 'label' => 'Video file path', 'default' => '', 'maxLength' => 2048],
             'mime' => ['type' => 'select', 'label' => 'Video format', 'default' => 'video/mp4', 'options' => ['video/mp4', 'video/webm', 'video/ogg']],
         ]],
         'title' => ['type' => 'text', 'label' => 'Video title', 'default' => '', 'maxLength' => 200],
@@ -800,6 +800,11 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => $settings['provider'] !== 'self' && $settings['videoId'] !== ''
         ? ['./assets/widget-external-video.js'] : [],
     static function (array $settings): void {
+        foreach ($settings['sources'] as $source) {
+            if (str_starts_with($source['path'], '?media=') && $source['mime'] !== 'video/webm') {
+                throw new DomainException('Managed video sources must use the WebM format.');
+            }
+        }
         if ($settings['provider'] === 'self') return;
         $pattern = $settings['provider'] === 'youtube' ? '/\A[A-Za-z0-9_-]{11}\z/' : '/\A[1-9][0-9]{0,19}\z/';
         if ($settings['videoId'] !== '' && !preg_match($pattern, $settings['videoId'])) throw new DomainException('Invalid video ID.');

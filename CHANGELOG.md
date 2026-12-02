@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add managed WebM uploads and Video Player media selection.
+
 - Add optional yes/no collection fields and versioned field-label editing.
 
 - Add an opt-in live Google Maps browser integration check.

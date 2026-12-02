@@ -453,7 +453,7 @@
         });
       } else {
         control = document.createElement(field.type === 'textarea' ? 'textarea' : 'input');
-        if (['url', 'image-url', 'media-file', 'audio-url', 'site-path', 'osm-embed', 'google-map-embed'].includes(field.type)) control.inputMode = 'url';
+        if (['url', 'image-url', 'media-file', 'audio-url', 'video-url', 'site-path', 'osm-embed', 'google-map-embed'].includes(field.type)) control.inputMode = 'url';
         control.maxLength = field.maxLength;
         control.value = attributes[key] ?? field.default;
         control.addEventListener('input', () => {
@@ -464,8 +464,8 @@
       }
       controls.set(key, control);
       card.append(labeled(field.label, control));
-      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : field.type === 'audio-url' ? 'audio' : 'image'));
-      if (['image-url', 'media-file', 'audio-url'].includes(field.type) && compatibleMedia.length > 0) {
+      const compatibleMedia = mediaChoices.filter(asset => asset.kind === (field.type === 'media-file' ? 'document' : field.type === 'audio-url' ? 'audio' : field.type === 'video-url' ? 'video' : 'image'));
+      if (['image-url', 'media-file', 'audio-url', 'video-url'].includes(field.type) && compatibleMedia.length > 0) {
         const picker = select([['', 'Choose an uploaded file'], ...compatibleMedia.map(asset =>
           [asset.url, asset.title])]);
         picker.value = compatibleMedia.some(asset => asset.url === control.value) ? control.value : '';
@@ -473,6 +473,10 @@
           const asset = compatibleMedia.find(item => item.url === picker.value);
           if (!asset) return;
           control.value = attributes[key] = asset.url;
+          if (field.type === 'video-url' && controls.has('mime')) {
+            attributes.mime = 'video/webm';
+            controls.get('mime').value = 'video/webm';
+          }
           const altControl = controls.get(field.altField);
           if (altControl && altControl.value.trim() === '') {
             altControl.value = attributes[field.altField] = asset.alt;

@@ -25,6 +25,13 @@
 <label>Title <input name="title" maxlength="200" required></label>
 <button name="action" value="upload-audio">Upload audio</button>
 </form>
+<h2>Upload video</h2>
+<form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<label>WebM file <input type="file" name="video" required accept="video/webm,.webm"></label>
+<label>Title <input name="title" maxlength="200" required></label>
+<button name="action" value="upload-video">Upload video</button>
+</form>
 <h2>Uploaded media</h2>
 <form method="get" action="<?= escape(url()) ?>">
 <input type="hidden" name="route" value="media">
@@ -33,16 +40,16 @@
 </form>
 <?php if ($records === []): ?><p><?= $search === '' ? 'No media uploaded.' : 'No matching media.' ?></p><?php endif; ?>
 <?php foreach ($records as $asset): ?>
-<?php if (in_array($asset['kind'] ?? 'image', ['document', 'audio'], true)): ?>
+<?php if (in_array($asset['kind'] ?? 'image', ['document', 'audio', 'video'], true)): ?>
 <section><h3><?= escape($asset['title']) ?></h3>
-<?php if ($asset['kind'] === 'audio'): ?><audio controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></audio><?php else: ?>
+<?php if ($asset['kind'] === 'video'): ?><video controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></video><?php elseif ($asset['kind'] === 'audio'): ?><audio controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></audio><?php else: ?>
 <p><a href="<?= escape(url(['media' => $asset['id']])) ?>">Download PDF</a></p><?php endif; ?>
 <label>Widget file URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
 <?php if (isset($usage[$asset['id']]) || isset($layoutUsage[$asset['id']]) || isset($collectionUsage[$asset['id']]) || isset($globalUsage[$asset['id']]) || isset($presetUsage[$asset['id']]) || isset($profileUsage[$asset['id']])): ?><p>Referenced by content or a saved layout.</p><?php else: ?>
 <form method="post" action="<?= escape(url(['route' => 'media'])) ?>"><?= token() ?>
 <input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
 <label><input type="checkbox" name="confirm" value="yes" required> Confirm permanent deletion</label>
-<button name="action" value="delete">Delete <?= $asset['kind'] === 'audio' ? 'audio' : 'PDF' ?></button></form><?php endif; ?></section>
+<button name="action" value="delete">Delete <?= $asset['kind'] === 'audio' ? 'audio' : ($asset['kind'] === 'video' ? 'video' : 'PDF') ?></button></form><?php endif; ?></section>
 <?php continue; endif; ?>
 <section>
 <h3><?= escape($asset['title']) ?></h3>

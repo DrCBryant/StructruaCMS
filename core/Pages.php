@@ -184,6 +184,10 @@ final class Pages
                 GlobalBlocks::restrictAuthor($previous['layout'] ?? ['rows' => []], $page['draft']['layout']);
             }
             if (in_array($action, ['save', 'publish', 'save-layout'], true)) {
+                foreach (Media::videoReferences($page['draft']['layout']) as $mediaId) {
+                    $asset = $this->store->read('media/' . $mediaId);
+                    if (($asset['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
+                }
                 foreach (Media::references($page['draft']) as $mediaId) {
                     if ($this->store->read('media/' . $mediaId) === null) {
                         throw new DomainException('A referenced media image is unavailable. Choose another image.');

@@ -49,22 +49,69 @@ final class Media
             && $dataSize % $alignment === 0;
     }
 
+    public static function validWebm(string $bytes): bool
+    {
+        $size = strlen($bytes);
+        if ($size < 20 || $size > self::MAX_BYTES || substr($bytes, 0, 4) !== "\x1a\x45\xdf\xa3") return false;
+        $readVint = static function (int &$offset, bool $identifier = false) use ($bytes, $size): ?array {
+            if ($offset >= $size) return null;
+            $first = ord($bytes[$offset]);
+            $mask = 0x80;
+            $length = 1;
+            while ($length <= 8 && ($first & $mask) === 0) { $mask >>= 1; $length++; }
+            if ($length > ($identifier ? 4 : 8) || $offset + $length > $size) return null;
+            $value = $identifier ? $first : ($first & ($mask - 1));
+            $unknown = !$identifier && $value === $mask - 1;
+            for ($i = 1; $i < $length; $i++) {
+                $byte = ord($bytes[$offset + $i]);
+                $unknown = $unknown && $byte === 255;
+                if ($value > intdiv(PHP_INT_MAX - $byte, 256)) return null;
+                $value = $value * 256 + $byte;
+            }
+            $offset += $length;
+            return [$value, $unknown];
+        };
+        $offset = 4;
+        $header = $readVint($offset);
+        if ($header === null || $header[1] || $header[0] > 4096 || $header[0] > $size - $offset) return false;
+        $headerEnd = $offset + $header[0];
+        $docType = false;
+        while ($offset < $headerEnd) {
+            $id = $readVint($offset, true);
+            $length = $readVint($offset);
+            if ($id === null || $length === null || $length[1] || $length[0] > $headerEnd - $offset) return false;
+            if ($id[0] === 0x4282) {
+                if ($docType || substr($bytes, $offset, $length[0]) !== 'webm') return false;
+                $docType = true;
+            }
+            $offset += $length[0];
+        }
+        if (!$docType || substr($bytes, $offset, 4) !== "\x18\x53\x80\x67") return false;
+        $offset += 4;
+        $segment = $readVint($offset);
+        return $segment !== null && $size > $offset && ($segment[1] || $segment[0] === $size - $offset);
+    }
+
     public static function uploadFile(Store $store, array $file, string $title, string $kind): void
     {
-        if (!in_array($kind, ['document', 'audio'], true)) throw new LogicException('Unsupported media kind.');
+        if (!in_array($kind, ['document', 'audio', 'video'], true)) throw new LogicException('Unsupported media kind.');
         $temp = $file['tmp_name'] ?? '';
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($temp) || !is_uploaded_file($temp)) {
             throw new DomainException('Choose a supported file within the upload limit.');
         }
         $bytes = file_get_contents($temp, false, null, 0, self::MAX_BYTES + 1);
-        if ($bytes === false || !($kind === 'document' ? self::validPdf($bytes) : self::validWav($bytes))) {
-            throw new DomainException($kind === 'document' ? 'Upload a PDF with a recognized header and trailer, 5 MB or less.'
-                : 'Upload a supported PCM WAV file of 5 MB or less.');
-        }
+        $valid = $bytes !== false && match ($kind) {
+            'document' => self::validPdf($bytes), 'audio' => self::validWav($bytes), 'video' => self::validWebm($bytes),
+        };
+        if (!$valid) throw new DomainException(match ($kind) {
+            'document' => 'Upload a PDF with a recognized header and trailer, 5 MB or less.',
+            'audio' => 'Upload a supported PCM WAV file of 5 MB or less.',
+            'video' => 'Upload a WebM file with a valid container header, 5 MB or less.',
+        });
         [$title, $alt] = self::labels($title, '');
         $id = bin2hex(random_bytes(16));
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
-            'kind' => $kind, 'mime' => $kind === 'document' ? 'application/pdf' : 'audio/wav',
+            'kind' => $kind, 'mime' => match ($kind) { 'document' => 'application/pdf', 'audio' => 'audio/wav', 'video' => 'video/webm' },
             'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
         $store->locked(function () use ($store, $id, $record, $bytes): void {
             if ($store->read('media/' . $id) !== null) throw new RuntimeException('Media ID collision.');
@@ -145,6 +192,21 @@ final class Media
             }
             $store->write($key, array_replace($record, $details));
         }, true);
+    }
+
+    public static function videoReferences(array $layout): array
+    {
+        $ids = [];
+        foreach (Layout::allBlocks($layout) as $block) {
+            if ($block['type'] !== 'core/video') continue;
+            $attributes = $block['attributes'];
+            $sources = [$attributes['source'] ?? ''];
+            foreach ($attributes['sources'] ?? [] as $source) $sources[] = $source['path'] ?? '';
+            foreach ($sources as $source) {
+                if (is_string($source) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $source, $match)) $ids[$match[1]] = true;
+            }
+        }
+        return array_keys($ids);
     }
 
     public static function references(array $snapshot): array
@@ -276,7 +338,7 @@ final class Media
             $mime = $record['mime'] ?? null;
             if ($kind === 'document' && $mime === 'application/pdf') {
                 header('Content-Disposition: attachment; filename="document.pdf"');
-            } elseif (!(($kind === 'audio' && $mime === 'audio/wav') || ($kind === 'image' && in_array($mime, self::TYPES, true)))) {
+            } elseif (!(($kind === 'audio' && $mime === 'audio/wav') || ($kind === 'video' && $mime === 'video/webm') || ($kind === 'image' && in_array($mime, self::TYPES, true)))) {
                 throw new RuntimeException('Unsupported stored media type.');
             }
             header('Content-Type: ' . $mime);

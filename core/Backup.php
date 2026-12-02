@@ -71,9 +71,23 @@ final class Backup
         foreach (GlobalBlocks::usage($pages, $site['reusableLayouts'] ?? []) as $id => $_) {
             if (!isset($site['globalBlocks'][$id])) throw new DomainException('A global block reference is missing.');
         }
+        $validateVideoReferences = static function (array $layout) use ($media): void {
+            foreach (Media::videoReferences($layout) as $id) {
+                if (($media[$id]['kind'] ?? null) !== 'video') throw new DomainException('A video widget references an unavailable video.');
+            }
+        };
+        foreach ($site['reusableLayouts'] ?? [] as $item) $validateVideoReferences($item['layout']);
+        foreach (['globalBlocks', 'blockPresets'] as $library) {
+            foreach ($site[$library] ?? [] as $item) {
+                $block = $item['block'];
+                $block['id'] = 'widget';
+                $validateVideoReferences(['rows' => [['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => [$block]]]]]]);
+            }
+        }
         foreach ($pages as $page) {
             foreach ([$page['draft'], $page['published'], ...array_values($page['revisions'])] as $snapshot) {
                 if ($snapshot !== null) {
+                    $validateVideoReferences($snapshot['layout']);
                     foreach (Media::references($snapshot) as $id) {
                         if (!isset($media[$id])) {
                             throw new DomainException('A page references an image that is missing from the backup.');
@@ -368,14 +382,14 @@ final class Backup
             throw new DomainException('The backup contains invalid media metadata.');
         }
         $base = $mediaDirectory . '/' . $id . '.json.blob' . ($version === '' ? '' : '-' . $version);
-        if (in_array($record['kind'] ?? 'image', ['document', 'audio'], true)) {
+        if (in_array($record['kind'] ?? 'image', ['document', 'audio', 'video'], true)) {
             $kind = $record['kind'];
-            if (($record['mime'] ?? null) !== ($kind === 'document' ? 'application/pdf' : 'audio/wav') || $record['width'] !== 0 || $record['height'] !== 0
+            if (($record['mime'] ?? null) !== (match ($kind) { 'document' => 'application/pdf', 'audio' => 'audio/wav', 'video' => 'video/webm' }) || $record['width'] !== 0 || $record['height'] !== 0
                 || $record['variants'] !== [] || $record['bytes'] < 1 || $record['bytes'] > Media::MAX_BYTES) {
                 throw new DomainException('The backup contains invalid media metadata.');
             }
             $bytes = @file_get_contents($base, false, null, 0, Media::MAX_BYTES + 1);
-            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !($kind === 'document' ? Media::validPdf($bytes) : Media::validWav($bytes))) {
+            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !(match ($kind) { 'document' => Media::validPdf($bytes), 'audio' => Media::validWav($bytes), 'video' => Media::validWebm($bytes) })) {
                 throw new DomainException('The backup contains invalid media data.');
             }
             return [basename($base)];

@@ -1,5 +1,7 @@
 # Status
 
+The media library accepts WebM videos up to 5 MB and makes them selectable in Video Player, including additional sources. Videos use byte-range streaming, reference-aware deletion and validated backups. Validation checks the EBML header, WebM document type and segment bounds; it does not fully validate codecs or media structure. Other video formats and replacement remain pending.
+
 Collection fields support an optional yes/no value and can be renamed while retaining their stable keys, types and existing values. Field schema versions reject stale entry forms after additions or renames; public entries display the current label and only their published value. Field removal and type changes remain pending.
 
 An opt-in live Chrome integration check opens the published Google Maps widget, selects Load map and waits for Google to render its map container. This check requires network access to Google.
@@ -16,7 +18,7 @@ Administrators can export the contact inbox as lossless JSON or spreadsheet-orie
 
 Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel share optional automatic rotation with a configurable interval. Rotation is off by default, stops on focus or manual navigation, pauses on hover or in a background tab, and respects reduced motion; visitors can start or stop it. Additional carousel layouts and transitions remain pending.
 
-Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Uploads and further playback controls remain pending.
+Video Player supports consent-based YouTube and Vimeo embeds, including Vimeo unlisted hashes, alongside self-hosted playback. Provider frames load only after a visitor selects Load video; direct links work without JavaScript. Additional formats and further playback controls remain pending.
 
 Lottie Player is excluded at the user’s direction.
 

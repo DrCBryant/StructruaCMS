@@ -7,6 +7,8 @@ if ($post) {
             Media::uploadFile($store, $_FILES['document'] ?? [], field($_POST, 'title'), 'document');
         } elseif ($action === 'upload-audio') {
             Media::uploadFile($store, $_FILES['audio'] ?? [], field($_POST, 'title'), 'audio');
+        } elseif ($action === 'upload-video') {
+            Media::uploadFile($store, $_FILES['video'] ?? [], field($_POST, 'title'), 'video');
         } elseif ($action === 'upload') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'));
         } elseif ($action === 'replace') {
