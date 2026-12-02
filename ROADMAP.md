@@ -1,5 +1,7 @@
 # Roadmap
 
+Collection categories support versioned rename and confirmed deletion of unreferenced terms. Hierarchy, tags, multiple taxonomies and richer category lifecycle controls remain pending.
+
 Contact inbox export is available to administrators in JSON and CSV. Retention controls, email delivery and additional spam protections remain pending.
 
 The shared slider supports optional timed rotation across Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel. Responsive item counts, transitions, gestures and other parity work remain pending.
@@ -37,7 +39,7 @@ Installed theme discovery and activation are available with Default and Paper th
 The initial Editor widget supports structured text blocks, emphasis and links. Visual editing, HTML source, tables, colors, inline media and remaining parity work remain pending.
 
 
-Collections have initial category definitions, entry assignments and published category archives. A Taxonomy widget links to category archives and can display published-entry counts. Editing, deletion, hierarchies, tags and multiple taxonomies remain pending.
+Collections have initial category definitions, entry assignments and published category archives. A Taxonomy widget links to category archives and can display published-entry counts. Hierarchies, tags and multiple taxonomies remain pending.
 
 
 Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields. Field editing, removal, additional types, cyclic relationships and richer relationships remain pending.

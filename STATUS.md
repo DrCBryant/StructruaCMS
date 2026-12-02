@@ -1,5 +1,7 @@
 # Status
 
+Collection categories can be renamed without changing their stable slugs, or deleted after confirmation when no draft, published entry or retained revision references them. A monotonic category version rejects entry forms made stale by additions, renames or removals. Category hierarchy, tags and multiple taxonomies remain pending.
+
 Administrators can export the contact inbox as lossless JSON or spreadsheet-oriented CSV. CSV includes saved field labels and neutralizes cells that could be interpreted as formulas; JSON preserves original values. Inbox data remains private and export requests require CSRF protection.
 
 Image Slider, Hero Image, Layout Slider, Anything Carousel and Post Carousel share optional automatic rotation with a configurable interval. Rotation is off by default, stops on focus or manual navigation, pauses on hover or in a background tab, and respects reduced motion; visitors can start or stop it. Additional carousel layouts and transitions remain pending.
@@ -55,7 +57,7 @@ The Themes dashboard discovers manifest-validated installed themes and activates
 The Editor widget stores structured paragraphs, headings, quotes, list items and inline segments with emphasis and safe links. A WYSIWYG interface, arbitrary HTML, tables, colors and inline media remain pending.
 
 
-Collections support additive, collection-local categories. Draft and published assignments remain separate, revisions restore assignments, and public category archives list published entries. The Taxonomy widget links to category archives, optionally showing published-entry counts and empty categories. Category editing, deletion, hierarchy, tags and multiple taxonomies remain pending.
+Collections support additive, collection-local categories. Draft and published assignments remain separate, revisions restore assignments, and public category archives list published entries. The Taxonomy widget links to category archives, optionally showing published-entry counts and empty categories. Category hierarchy, tags and multiple taxonomies remain pending.
 
 
 Collections support additive optional short and long text, number, date, link, image and single-entry relationship fields with stale-schema checks, draft and published snapshots, revisions, preview, search and backup validation. Image fields select managed images and protect references in entry drafts, publications and revisions. Relationships use stable entry IDs; public output and search show only published target titles, and retained references prevent deletion. Numbers are bounded decimal strings; dates must be real calendar dates; links use the shared safe-URL policy. Field editing, removal, cyclic relationships and additional types remain pending.

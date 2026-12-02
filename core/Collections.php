@@ -92,6 +92,8 @@ final class Collections
             }
             $categories = $collection['categories'] ?? [];
             if (!is_array($categories) || count($categories) > 100) throw new DomainException('Invalid collection categories.');
+            if (array_key_exists('categoryVersion', $collection) && (!is_int($collection['categoryVersion'])
+                || $collection['categoryVersion'] < count($categories))) throw new DomainException('Invalid category version.');
             foreach ($categories as $key => $label) {
                 if (!is_string($key) || !preg_match('/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/', $key)
                     || strlen($key) > 64 || !is_string($label) || trim($label) === ''

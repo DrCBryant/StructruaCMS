@@ -56,7 +56,7 @@ if ($post) {
                     $collections[$slug]['fields'][$key]['target'] = field($_POST, 'fieldTarget');
                 }
                 ++$collections[$slug]['version'];
-            } elseif ($action === 'add-category' && isset($collections[$slug])) {
+            } elseif (in_array($action, ['add-category', 'rename-category', 'delete-category'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
                 }
@@ -64,8 +64,28 @@ if ($post) {
                 if (!preg_match('/\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z/', $key) || strlen($key) > 64) {
                     throw new DomainException('Enter a valid category slug.');
                 }
-                if (isset($collections[$slug]['categories'][$key])) throw new DomainException('Category slug already exists.');
-                $collections[$slug]['categories'][$key] = trim(field($_POST, 'categoryLabel'));
+                $categories = $collections[$slug]['categories'] ?? [];
+                $categoryVersion = $collections[$slug]['categoryVersion'] ?? count($categories);
+                if ($categoryVersion === PHP_INT_MAX) throw new DomainException('Category version limit reached.');
+                if ($action === 'add-category') {
+                    if (isset($categories[$key])) throw new DomainException('Category slug already exists.');
+                    $collections[$slug]['categories'][$key] = trim(field($_POST, 'categoryLabel'));
+                } elseif (!isset($categories[$key])) {
+                    throw new DomainException('Category unavailable.');
+                } elseif ($action === 'rename-category') {
+                    $collections[$slug]['categories'][$key] = trim(field($_POST, 'categoryLabel'));
+                } else {
+                    if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm category deletion first.');
+                    foreach ($collections[$slug]['entries'] as $entry) {
+                        foreach ([$entry['draft'], $entry['published'], ...array_values($entry['revisions'] ?? [])] as $snapshot) {
+                            if ($snapshot !== null && in_array($key, $snapshot['categories'] ?? [], true)) {
+                                throw new DomainException('Category is used by an entry or revision.');
+                            }
+                        }
+                    }
+                    unset($collections[$slug]['categories'][$key]);
+                }
+                $collections[$slug]['categoryVersion'] = $categoryVersion + 1;
                 ++$collections[$slug]['version'];
             } elseif (in_array($action, ['save-entry', 'publish-entry'], true) && isset($collections[$slug])) {
                 $id = field($_POST, 'id') ?: bin2hex(random_bytes(16));
@@ -91,7 +111,7 @@ if ($post) {
                     if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') throw new DomainException('Choose an uploaded image.');
                 }
                 $categories = $collections[$slug]['categories'] ?? [];
-                if ((string) count($categories) !== field($_POST, 'categoryVersion', '0')) {
+                if ((string) ($collections[$slug]['categoryVersion'] ?? count($categories)) !== field($_POST, 'categoryVersion', '0')) {
                     throw new DomainException('Collection categories changed. Reload and try again.');
                 }
                 $assigned = $_POST['categories'] ?? [];

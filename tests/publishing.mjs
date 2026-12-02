@@ -379,6 +379,35 @@ try {
   assert.match((await request(bookingPreview)).body, /Public Person/);
 
 
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'category-management', title: 'Category management' })).status, 303);
+  const categoryAdmin = collectionsAdmin + '&collection=category-management';
+  assert.equal((await viewerClient(categoryAdmin, { action: 'add-category', version: '1', categoryKey: 'alpha', categoryLabel: 'Alpha' })).status, 403);
+  assert.equal((await request(categoryAdmin, { action: 'add-category', version: '1', categoryKey: 'alpha', categoryLabel: 'Alpha' })).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'add-category', version: '2', categoryKey: 'beta', categoryLabel: 'Beta' })).status, 303);
+  const managedCategoryEntryId = 'abababababababababababababababab';
+  const managedCategoryEntry = { action: 'publish-entry', id: managedCategoryEntryId, version: '0', categoryVersion: '2', title: 'Category story', body: 'Content', 'categories[]': 'alpha' };
+  assert.equal((await request(categoryAdmin, managedCategoryEntry)).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'rename-category', version: '4', categoryKey: 'alpha', categoryLabel: '' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'rename-category', version: '3', categoryKey: 'alpha', categoryLabel: 'Outdated' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'rename-category', version: '4', categoryKey: 'alpha', categoryLabel: 'Alpha & Friends', csrf: 'bad' })).status, 403);
+  assert.equal((await request(categoryAdmin, { action: 'rename-category', version: '4', categoryKey: 'alpha', categoryLabel: 'Alpha & Friends' })).status, 303);
+  assert.match((await request('index.php?collection=category-management&category=alpha')).body, /Alpha &amp; Friends/);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '5', categoryKey: 'alpha', confirm: 'yes' })).status, 422);
+  assert.equal((await request(categoryAdmin, { ...managedCategoryEntry, action: 'save-entry', version: '1', categoryVersion: '2' })).status, 422);
+  const categoryDraft = { ...managedCategoryEntry, action: 'save-entry', version: '1', categoryVersion: '3' };
+  delete categoryDraft['categories[]'];
+  assert.equal((await request(categoryAdmin, categoryDraft)).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '6', categoryKey: 'alpha', confirm: 'yes' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'unpublish-entry', id: managedCategoryEntryId, version: '2' })).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '7', categoryKey: 'alpha', confirm: 'yes' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'delete-entry', id: managedCategoryEntryId, version: '3', confirm: 'yes' })).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '8', categoryKey: 'alpha', confirm: 'yes' })).status, 303);
+  assert.equal((await request('index.php?collection=category-management&category=alpha')).status, 404);
+  assert.equal((await request(categoryAdmin, { action: 'add-category', version: '9', categoryKey: 'gamma', categoryLabel: 'Gamma' })).status, 303);
+  assert.equal((await request(categoryAdmin, { action: 'save-entry', version: '0', categoryVersion: '2', title: 'Stale entry', body: '' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta' })).status, 422);
+  assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta', confirm: 'yes' })).status, 303);
+  assert.match((await request(categoryAdmin)).body, /name="categoryVersion" value="6"/);
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'articles', title: 'Articles' })).status, 303);
   const articlesAdmin = collectionsAdmin + '&collection=articles';
   assert.equal((await request(articlesAdmin, { action: 'add-category', version: '1', categoryKey: 'community', categoryLabel: 'Community' }, true)).status, 403);
@@ -2252,6 +2281,11 @@ try {
       await galleryEntryForm.getByLabel('Photo', { exact: true }).selectOption('?media=' + galleryImageId);
       await galleryEntryForm.getByRole('button', { name: 'Save draft' }).click();
       assert.match((await request(galleryPreview)).body, new RegExp('\\?media=' + galleryImageId));
+      await editorPage.goto(new URL(categoryAdmin, base).href);
+      const categorySection = editorPage.locator('section').filter({ has: editorPage.getByRole('heading', { name: 'Gamma (gamma)' }) });
+      await categorySection.getByLabel('Rename Gamma').fill('Gamma revised');
+      await categorySection.getByRole('button', { name: 'Rename category' }).click();
+      assert.equal(await editorPage.getByRole('heading', { name: 'Gamma revised (gamma)' }).isVisible(), true);
       await editorPage.goto(new URL(archiveAdmin, base).href);
       await editorPage.getByLabel('Entries per archive page').fill('3');
       await editorPage.getByRole('button', { name: 'Save page size' }).click();
@@ -2978,6 +3012,7 @@ try {
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);
+  assert.match((await request(categoryAdmin)).body, /Gamma revised/);
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);

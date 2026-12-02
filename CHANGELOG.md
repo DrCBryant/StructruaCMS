@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add versioned category renaming and protected deletion for collection terms.
+
 - Add administrator-only contact inbox exports in JSON and formula-protected CSV.
 
 - Add accessible optional automatic rotation to the shared slider and five widgets.
