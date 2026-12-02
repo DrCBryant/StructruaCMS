@@ -32,6 +32,11 @@ final class Store
         $this->locked(function (): void { $this->recoverRestore(); }, true);
     }
 
+    public function themePackageRoot(): string
+    {
+        return $this->root . '/theme-packages';
+    }
+
     private function normalized(string $path): string
     {
         $path = rtrim(str_replace('\\', '/', $path), '/') . '/';

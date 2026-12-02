@@ -243,6 +243,51 @@ try {
   assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
   assert.doesNotMatch((await request()).body, /theme-paper\.css/);
 
+  if (execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("zip");']).toString() === '1') {
+    const packageFile = join(storage, 'theme-fixture.zip');
+    const makePackage = async (id, includeFooter) => {
+      await rm(packageFile, { force: true });
+      execFileSync(php, [...phpArgs, '-r', `
+        $zip = new ZipArchive();
+        if ($zip->open($argv[1], ZipArchive::CREATE) !== true) exit(1);
+        $zip->addFromString('theme.json', json_encode(['id' => $argv[2], 'name' => 'Installed test theme', 'version' => '1.0.0']));
+        $zip->addFromString('page.php', '<?php require __DIR__ . "/parts/message.php";');
+        $zip->addFromString('parts/message.php', '<main>Package template rendered</main>');
+        $zip->addFromString('header.php', '');
+        if ($argv[3] === 'yes') $zip->addFromString('footer.php', '');
+        if (!$zip->close()) exit(1);
+      `, packageFile, id, includeFooter ? 'yes' : 'no']);
+      return readFile(packageFile);
+    };
+    const install = async (bytes, token = csrf) => {
+      const form = new FormData();
+      form.set('csrf', token);
+      form.set('action', 'install');
+      form.set('package', new Blob([bytes], { type: 'application/zip' }), 'theme.zip');
+      const response = await fetch(new URL(themesRoute, base), { method: 'POST', headers: { cookie }, body: form, redirect: 'manual' });
+      return { status: response.status, body: await response.text() };
+    };
+    assert.match((await request(themesRoute)).body, /Install theme/);
+    assert.equal((await install(await makePackage('incomplete', false))).status, 422);
+    assert.deepEqual(await readdir(join(storage, 'theme-packages')), []);
+    const themePackage = await makePackage('installed-test', true);
+    assert.equal((await install(themePackage, 'bad')).status, 403);
+    assert.equal((await install(themePackage)).status, 303);
+    const duplicate = await install(themePackage);
+    assert.equal(duplicate.status, 422);
+    assert.match(duplicate.body, /already installed/);
+    assert.equal((await install(await makePackage('paper', true))).status, 422);
+    assert.match((await request(themesRoute)).body, /Installed test theme/);
+    assert.doesNotMatch((await request()).body, /Package template rendered/);
+    assert.equal((await request(themesRoute, { action: 'activate', current: 'default', theme: 'installed-test' })).status, 303);
+    assert.match((await request()).body, /Package template rendered/);
+    assert.equal((await request('theme-packages/installed-test/parts/message.php')).status, 404);
+    assert.equal((await request(themesRoute, { action: 'activate', current: 'installed-test', theme: 'default' })).status, 303);
+    await rm(packageFile);
+  } else {
+    assert.match((await request(themesRoute)).body, /Enable the PHP ZIP extension/);
+  }
+
   const designRoute = 'index.php?route=design';
   const designCss = 'index.php?design-css=1';
   const designVersion = async () => (await request(designRoute)).body.match(/name="version" value="(\d+)"/)[1];

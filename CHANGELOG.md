@@ -1,5 +1,7 @@
 # Changelog
 
+Added administrator installation of trusted theme ZIPs in private storage.
+
 Added persistent per-theme design overrides with optional token inheritance.
 
 Added reusable header and footer layouts for public views.

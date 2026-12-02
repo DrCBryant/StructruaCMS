@@ -5,3 +5,7 @@ Discover only local theme directories with matching bounded manifests and requir
 The initial Paper theme supplies independent copies of the public templates and a public stylesheet. This is not the final template-region or theme packaging API. Theme source and assets are excluded from site backups and must be deployed separately.
 
 Design overrides are stored in the site record by installed theme ID. The active theme’s override takes precedence over site design. Optional tokens without an override follow site design, and saving or resetting an override shares the site design version check. Theme switching preserves settings for inactive themes.
+
+## Dashboard installation
+
+Dashboard installation extends the original operator-deployed theme model. The administrator route checks authorization under the store write lock and requires a CSRF token. It stages bounded ZIP entries in private site storage, validates the complete theme, then renames the directory into the installed location on the same filesystem. Discovery ignores staging directories, and bundled or manually deployed IDs take precedence. Package installation grants PHP code execution to the package by design. The regular site backup and restore scope excludes theme source.

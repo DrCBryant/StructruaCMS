@@ -1,6 +1,6 @@
 # Roadmap
 
-Reusable header and footer regions are available in the bundled themes. The active theme supports its own design overrides. Continue with region design and package lifecycle.
+Reusable header and footer regions are available in the bundled themes. The active theme supports its own design overrides. Trusted theme ZIP installation and activation are available. Continue with package removal, page template selection and region design.
 
 Shared panel and outline treatments are available on rows, columns and widgets. Continue with theme regions, lifecycle and further design controls.
 

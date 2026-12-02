@@ -12,6 +12,7 @@ require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Collections.php';
 require dirname(__DIR__) . '/core/ContactForms.php';
 require dirname(__DIR__) . '/core/Themes.php';
+require dirname(__DIR__) . '/core/ExtensionArchive.php';
 require dirname(__DIR__) . '/core/Design.php';
 require dirname(__DIR__) . '/core/Plugins.php';
 require dirname(__DIR__) . '/core/Users.php';
@@ -40,6 +41,7 @@ header('Referrer-Policy: same-origin');
 try {
     $store = new Store(getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage',
         $_SERVER['DOCUMENT_ROOT'] ?? '');
+    Themes::setPackageRoot($store->themePackageRoot());
     $site = $store->locked(fn () => $store->read('site'));
     $route = field($_GET, 'route');
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';

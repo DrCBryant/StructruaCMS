@@ -3,12 +3,15 @@ declare(strict_types=1);
 
 if ($post) {
     try {
-        $selected = field($_POST, 'theme');
-        if ($action !== 'activate' || !isset(Themes::discover()[$selected])) throw new DomainException('Choose an installed theme.');
-        $store->locked(function () use ($store, $selected): void {
+        $store->locked(function () use ($store, $action): void {
+            if ($action === 'install') {
+                Themes::install(is_array($_FILES['package'] ?? null) ? $_FILES['package'] : []);
+                return;
+            }
+            $selected = field($_POST, 'theme');
+            if ($action !== 'activate' || !isset(Themes::discover()[$selected])) throw new DomainException('Choose an installed theme.');
             $current = $store->read('site');
             if (($current['theme'] ?? 'default') !== field($_POST, 'current')) throw new DomainException('The active theme changed. Reload and try again.');
-            if (!isset(Themes::discover()[$selected])) throw new DomainException('The selected theme is no longer installed.');
             $current['theme'] = $selected;
             $store->write('site', $current);
         }, true);
