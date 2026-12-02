@@ -1,5 +1,7 @@
 # Changelog
 
+Added private ZIP installation and removal for trusted PHP plugins.
+
 Added theme-provided page templates with draft, live preview and publishing support.
 
 Added removal of inactive dashboard-installed theme packages.

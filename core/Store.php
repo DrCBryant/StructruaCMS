@@ -37,6 +37,11 @@ final class Store
         return $this->root . '/theme-packages';
     }
 
+    public function pluginPackageRoot(): string
+    {
+        return $this->root . '/plugin-packages';
+    }
+
     private function normalized(string $path): string
     {
         $path = rtrim(str_replace('\\', '/', $path), '/') . '/';

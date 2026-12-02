@@ -20,31 +20,87 @@ final class Plugins
         }
     }
 
+    private static ?string $packageRoot = null;
+
+    public static function setPackageRoot(string $root): void
+    {
+        self::$packageRoot = $root;
+    }
+
+    /** @return resource */
+    public static function packageLock(bool $exclusive)
+    {
+        $path = self::$packageRoot . '.lock';
+        $lock = !is_link($path) ? @fopen($path, 'c+b') : false;
+        if ($lock === false) throw new RuntimeException('The plugin package lock is unavailable.');
+        if (!flock($lock, $exclusive ? LOCK_EX : LOCK_SH)) {
+            fclose($lock);
+            throw new RuntimeException('The plugin package lock could not be acquired.');
+        }
+        return $lock;
+    }
+
     public static function discover(): array
     {
         $plugins = [];
-        foreach (glob(dirname(__DIR__) . '/plugins/*', GLOB_ONLYDIR) ?: [] as $directory) {
-            $id = basename($directory);
-            $manifest = $directory . '/plugin.json';
-            $entry = $directory . '/plugin.php';
-            if (!self::validId($id) || is_link($directory) || is_link($manifest) || is_link($entry)
-                || !is_file($manifest) || !is_file($entry)) continue;
-            $size = filesize($manifest);
-            if ($size === false || $size > 16384) continue;
-            try { $data = json_decode((string) file_get_contents($manifest), true, 16, JSON_THROW_ON_ERROR); }
-            catch (JsonException) { continue; }
-            if (!is_array($data) || ($data['id'] ?? null) !== $id
-                || !is_string($data['name'] ?? null) || trim($data['name']) === '' || strlen($data['name']) > 100
-                || preg_match('//u', $data['name']) !== 1) continue;
-            foreach (['version', 'minPhp'] as $key) {
-                if (!is_string($data[$key] ?? null) || strlen($data[$key]) > 32
-                    || !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $data[$key])) continue 2;
+        $roots = [dirname(__DIR__) . '/plugins'];
+        if (self::$packageRoot !== null && !is_link(self::$packageRoot)) $roots[] = self::$packageRoot;
+        foreach ($roots as $root) {
+            foreach (glob($root . '/*', GLOB_ONLYDIR) ?: [] as $directory) {
+                $id = basename($directory);
+                if (!self::validId($id) || isset($plugins[$id])) continue;
+                $plugin = self::manifest($directory, $id);
+                if ($plugin !== null) $plugins[$id] = $plugin;
             }
-            $plugins[$id] = ['name' => $data['name'], 'version' => $data['version'],
-                'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>=')];
         }
         ksort($plugins, SORT_STRING);
         return $plugins;
+    }
+
+    private static function manifest(string $directory, ?string $expected = null): ?array
+    {
+        $path = $directory . '/plugin.json';
+        $entry = $directory . '/plugin.php';
+        if (is_link($directory) || is_link($path) || is_link($entry) || !is_file($path) || !is_file($entry)) return null;
+        $size = filesize($path);
+        if ($size === false || $size > 16384) return null;
+        try { $data = json_decode((string) file_get_contents($path), true, 16, JSON_THROW_ON_ERROR); }
+        catch (JsonException) { return null; }
+        if (!is_array($data) || !self::validId($data['id'] ?? null)
+            || ($expected !== null && $data['id'] !== $expected)
+            || !is_string($data['name'] ?? null) || trim($data['name']) === '' || strlen($data['name']) > 100
+            || preg_match('//u', $data['name']) !== 1) return null;
+        foreach (['version', 'minPhp'] as $key) {
+            if (!is_string($data[$key] ?? null) || strlen($data[$key]) > 32
+                || !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $data[$key])) return null;
+        }
+        return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>=')];
+    }
+
+    public static function isManaged(array $plugin): bool
+    {
+        return self::$packageRoot !== null && dirname($plugin['directory']) === self::$packageRoot;
+    }
+
+    public static function install(array $file, array $active): void
+    {
+        if (self::$packageRoot === null) throw new LogicException('Plugin package storage is not configured.');
+        ExtensionArchive::install($file, self::$packageRoot, dirname(__DIR__) . '/plugins', static function (string $stage) use ($active): string {
+            $plugin = self::manifest($stage);
+            if ($plugin === null) throw new DomainException('A plugin package needs a valid manifest and entry file at the ZIP root.');
+            if (!$plugin['compatible']) throw new DomainException('The plugin is incompatible with this PHP version.');
+            if (in_array($plugin['id'], $active, true)) throw new DomainException('Deactivate this plugin ID before installing its package.');
+            return $plugin['id'];
+        });
+    }
+
+    public static function remove(string $id, array $active): void
+    {
+        if (in_array($id, $active, true)) throw new DomainException('Deactivate this plugin before removing its package.');
+        $plugin = self::discover()[$id] ?? null;
+        if ($plugin === null || !self::isManaged($plugin)) throw new DomainException('Choose a dashboard-installed plugin.');
+        ExtensionArchive::remove($plugin['directory']);
     }
 
     public static function register(BlockRegistry $registry, array $site): void
@@ -54,7 +110,7 @@ final class Plugins
         $installed = self::discover();
         foreach ($active as $id) {
             if (!isset($installed[$id]) || !$installed[$id]['compatible']) continue;
-            $path = dirname(__DIR__) . '/plugins/' . $id . '/plugin.php';
+            $path = $installed[$id]['directory'] . '/plugin.php';
             if (is_link($path) || !is_file($path)) continue;
             $register = require $path;
             if (!$register instanceof Closure) throw new RuntimeException('Plugin entry must return a registration closure.');

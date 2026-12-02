@@ -6,7 +6,53 @@ final class ExtensionArchive
     public const LIMIT = 8 * 1024 * 1024;
     private const EXPANDED_LIMIT = 32 * 1024 * 1024;
 
-    public static function upload(array $file, string $destination): void
+    public static function install(array $file, string $root, string $deployedRoot, callable $manifest): string
+    {
+        if (is_link($root) || (!is_dir($root) && !@mkdir($root, 0700))) {
+            throw new DomainException('The private package directory is unavailable.');
+        }
+        $stage = $root . '/.stage-' . bin2hex(random_bytes(16));
+        if (!@mkdir($stage, 0700)) throw new DomainException('The package could not be staged.');
+        try {
+            self::upload($file, $stage);
+            $id = $manifest($stage);
+            $target = $root . '/' . $id;
+            $deployed = $deployedRoot . '/' . $id;
+            if (file_exists($target) || is_link($target) || file_exists($deployed) || is_link($deployed)) {
+                throw new DomainException('This package ID is already installed.');
+            }
+            if (!@rename($stage, $target)) throw new DomainException('The package could not be installed.');
+            return $id;
+        } finally {
+            if (is_dir($stage)) self::discard($stage);
+        }
+    }
+
+    public static function remove(string $directory): void
+    {
+        $retired = dirname($directory) . '/.removed-' . bin2hex(random_bytes(16));
+        if (function_exists('opcache_invalidate')) {
+            $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
+            foreach ($entries as $entry) {
+                if ($entry->isFile() && !$entry->isLink()) opcache_invalidate($entry->getPathname(), true);
+            }
+        }
+        if (!@rename($directory, $retired)) throw new DomainException('The package could not be removed.');
+        self::discard($retired);
+    }
+
+    private static function discard(string $directory): void
+    {
+        $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+            RecursiveIteratorIterator::CHILD_FIRST);
+        foreach ($entries as $entry) {
+            if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname());
+            else unlink($entry->getPathname());
+        }
+        rmdir($directory);
+    }
+
+    private static function upload(array $file, string $destination): void
     {
         $path = $file['tmp_name'] ?? null;
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($path) || !is_uploaded_file($path)) {

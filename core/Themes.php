@@ -88,26 +88,12 @@ final class Themes
 
     public static function install(array $file): void
     {
-        $root = self::$packageRoot;
-        if ($root === null || is_link($root) || (!is_dir($root) && !@mkdir($root, 0700))) {
-            throw new DomainException('The private theme package directory is unavailable.');
-        }
-        $stage = $root . '/.stage-' . bin2hex(random_bytes(16));
-        if (!mkdir($stage, 0700)) throw new DomainException('The theme package could not be staged.');
-        try {
-            ExtensionArchive::upload($file, $stage);
+        if (self::$packageRoot === null) throw new LogicException('Theme package storage is not configured.');
+        ExtensionArchive::install($file, self::$packageRoot, dirname(__DIR__) . '/themes', static function (string $stage): string {
             $theme = self::manifest($stage);
             if ($theme === null) throw new DomainException('A theme package needs a valid manifest and required templates at the ZIP root.');
-            $id = $theme['id'];
-            $target = $root . '/' . $id;
-            $bundled = dirname(__DIR__) . '/themes/' . $id;
-            if (file_exists($target) || is_link($target) || file_exists($bundled) || is_link($bundled)) {
-                throw new DomainException('This theme ID is already installed.');
-            }
-            if (!@rename($stage, $target)) throw new DomainException('The theme package could not be installed.');
-        } finally {
-            if (is_dir($stage)) self::discardStage($stage);
-        }
+            return $theme['id'];
+        });
     }
 
     public static function remove(string $id, string $active): void
@@ -116,27 +102,7 @@ final class Themes
         if ($theme === null || !self::isManaged($theme)) throw new DomainException('Choose a dashboard-installed theme.');
         if ($id === $active) throw new DomainException('Activate a different theme before removing this package.');
 
-        $directory = $theme['directory'];
-        $retired = self::$packageRoot . '/.removed-' . bin2hex(random_bytes(16));
-        if (function_exists('opcache_invalidate')) {
-            $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS));
-            foreach ($entries as $entry) {
-                if ($entry->isFile() && !$entry->isLink()) opcache_invalidate($entry->getPathname(), true);
-            }
-        }
-        if (!@rename($directory, $retired)) throw new DomainException('The theme package could not be removed.');
-        self::discardStage($retired);
-    }
-
-    private static function discardStage(string $stage): void
-    {
-        $entries = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($stage, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST);
-        foreach ($entries as $entry) {
-            if ($entry->isDir() && !$entry->isLink()) rmdir($entry->getPathname());
-            else unlink($entry->getPathname());
-        }
-        rmdir($stage);
+        ExtensionArchive::remove($theme['directory']);
     }
 
     public static function activeId(array $site): string

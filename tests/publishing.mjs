@@ -2082,6 +2082,58 @@ try {
   assert.match((await request(pluginPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: notice\/notice/);
   assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
+  if (execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("zip");']).toString() === '1') {
+    const archivePath = join(storage, 'plugin-fixture.zip');
+    const makePlugin = async (minPhp, id = 'packaged-notice') => {
+      await rm(archivePath, { force: true });
+      execFileSync(php, [...phpArgs, '-r', `
+        $zip = new ZipArchive();
+        if ($zip->open($argv[1], ZipArchive::CREATE) !== true) exit(1);
+        $zip->addFromString('plugin.json', json_encode(['id' => $argv[2], 'name' => 'Packaged Notice', 'version' => '1.0.0', 'minPhp' => $argv[3]]));
+        $zip->addFromString('plugin.php', '<?php return require __DIR__ . "/parts/notice.php";');
+        $zip->addFromString('parts/notice.php', str_replace("notice/notice", "packaged-notice/notice", file_get_contents("plugins/notice/plugin.php")));
+        if (!$zip->close()) exit(1);
+      `, archivePath, id, minPhp]);
+      return readFile(archivePath);
+    };
+    const version = await pluginVersion();
+    const installPlugin = (bytes, token = csrf) => {
+      const form = new FormData();
+      form.set('csrf', token);
+      form.set('action', 'install');
+      form.set('version', version);
+      form.set('package', new Blob([bytes], { type: 'application/zip' }), 'plugin.zip');
+      return fetch(new URL(pluginsRoute, base), { method: 'POST', headers: { cookie }, body: form, redirect: 'manual' });
+    };
+    assert.match((await request(pluginsRoute)).body, /Install plugin/);
+    assert.equal((await installPlugin(await makePlugin('99.0.0'))).status, 422);
+    assert.deepEqual(await readdir(join(storage, 'plugin-packages')), []);
+    const pluginPackage = await makePlugin('8.2.0');
+    assert.equal((await installPlugin(pluginPackage, 'bad')).status, 403);
+    assert.equal((await installPlugin(pluginPackage)).status, 303);
+    assert.equal((await installPlugin(pluginPackage)).status, 422);
+    assert.equal((await installPlugin(await makePlugin('8.2.0', 'notice'))).status, 422);
+    assert.equal((await request('plugin-packages/packaged-notice/plugin.php')).status, 404);
+    const changePlugin = async (action, plugin = 'packaged-notice') => request(pluginsRoute, { action, version: await pluginVersion(), plugin });
+    assert.match((await request(pluginsRoute)).body, /Activate Packaged Notice/);
+    assert.equal((await changePlugin('activate')).status, 303);
+    assert.equal((await changePlugin('remove')).status, 422);
+    const packagedPage = await request(admin, { action: 'publish', version: '0', title: 'Packaged widget', slug: 'packaged-widget',
+      layout: pluginLayout.replace('notice/notice', 'packaged-notice/notice') });
+    assert.equal(packagedPage.status, 303);
+    assert.match((await request('index.php?page=packaged-widget')).body, /&lt;Open today&gt;/);
+    assert.equal((await changePlugin('deactivate')).status, 303);
+    assert.equal((await changePlugin('remove', 'notice')).status, 422);
+    assert.match((await request(pluginsRoute)).body, /Remove Packaged Notice/);
+    assert.equal((await changePlugin('remove')).status, 303);
+    assert.deepEqual(await readdir(join(storage, 'plugin-packages')), []);
+    assert.doesNotMatch((await request('index.php?page=packaged-widget')).body, /Open today/);
+    assert.match((await request(packagedPage.location.replace('route=admin', 'route=preview'))).body, /Unavailable widget: packaged-notice\/notice/);
+    assert.equal((await request(packagedPage.location, { action: 'delete', version: '1', confirm: 'yes' })).status, 303);
+    await rm(archivePath);
+  } else {
+    assert.match((await request(pluginsRoute)).body, /Enable the PHP ZIP extension/);
+  }
   const hookPluginId = 'hooks-' + randomUUID().replaceAll('-', '');
   const hookPluginDir = join('plugins', hookPluginId);
   await mkdir(hookPluginDir);

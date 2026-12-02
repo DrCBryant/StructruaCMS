@@ -42,14 +42,18 @@ try {
     $store = new Store(getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage',
         $_SERVER['DOCUMENT_ROOT'] ?? '');
     Themes::setPackageRoot($store->themePackageRoot());
-    $site = $store->locked(fn () => $store->read('site'));
+    Plugins::setPackageRoot($store->pluginPackageRoot());
     $route = field($_GET, 'route');
     $post = $_SERVER['REQUEST_METHOD'] === 'POST';
-    if ($site === null || $route !== '') {
+    if ($route !== '') {
         openSession();
+        if ($post) csrf();
     }
-    if ($post && ($site === null || $route !== '')) {
-        csrf();
+    $pluginPackageLock = Plugins::packageLock(false);
+    $site = $store->locked(fn () => $store->read('site'));
+    if ($site === null && $route === '') {
+        openSession();
+        if ($post) csrf();
     }
     if ($site === null) {
         require dirname(__DIR__) . '/core/setup.php';

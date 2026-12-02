@@ -4,8 +4,13 @@ declare(strict_types=1);
 if ($post) {
     try {
         $id = field($_POST, 'plugin');
-        if (!Plugins::validId($id) || !in_array($action, ['activate', 'deactivate'], true)) {
+        if (!in_array($action, ['install', 'remove', 'activate', 'deactivate'], true)
+            || ($action !== 'install' && !Plugins::validId($id))) {
             throw new DomainException('Choose a valid plugin action.');
+        }
+        if (in_array($action, ['install', 'remove'], true)) {
+            fclose($pluginPackageLock);
+            $pluginPackageLock = Plugins::packageLock(true);
         }
         $store->locked(function () use ($store, $id, $action): void {
             $site = $store->read('site');
@@ -13,6 +18,14 @@ if ($post) {
             Plugins::validate($active, $site['pluginVersion'] ?? 0);
             if ((string) ($site['pluginVersion'] ?? 0) !== field($_POST, 'version')) {
                 throw new DomainException('Plugin settings changed. Reload and try again.');
+            }
+            if ($action === 'install') {
+                Plugins::install(is_array($_FILES['package'] ?? null) ? $_FILES['package'] : [], $active);
+                return;
+            }
+            if ($action === 'remove') {
+                Plugins::remove($id, $active);
+                return;
             }
             $installed = Plugins::discover();
             if ($action === 'activate') {
