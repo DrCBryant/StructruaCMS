@@ -16,23 +16,22 @@ if ($post) {
             throw new DomainException('This form has expired. Reload and try again.');
         }
         if (field($_POST, 'website') !== '') throw new DomainException('Unable to accept this submission.');
-        $now = time();
+        $clock = explode(' ', microtime());
+        $now = (int) $clock[1];
+        $receivedOrder = sprintf('%013d', $now) . '.' . substr($clock[0], 2, 6);
         $recent = array_values(array_filter($_SESSION['contactTimes'] ?? [], static fn (int $time): bool => $time > $now - 60));
         if (count($recent) >= 3) throw new DomainException('Please wait before sending another message.');
-        $store->locked(function () use ($store, $pageId, $widgetId, $now): void {
+        $store->locked(function () use ($store, $pageId, $widgetId, $now, $receivedOrder): void {
             $settings = ContactForms::publishedWidget($store, $pageId, $widgetId);
             if ($settings === null) throw new DomainException('This form is no longer available.');
             $site = $store->read('site');
-            $items = $site['formSubmissions'] ?? [];
-            ContactForms::validateSubmissions($items);
+            $items = $store->submissions($site);
             if (count($items) >= 500) throw new DomainException('The inbox is full. Please try again later.');
-            $items[] = ['id' => bin2hex(random_bytes(16)), 'created' => $now, 'page' => $pageId,
-                'widget' => $widgetId, 'form' => trim($settings['heading']) ?: 'Contact us',
+            $item = ['id' => bin2hex(random_bytes(16)), 'created' => $now, 'page' => $pageId,
+                'receivedOrder' => $receivedOrder, 'widget' => $widgetId, 'form' => trim($settings['heading']) ?: 'Contact us',
                 'name' => trim(field($_POST, 'name')), 'email' => trim(field($_POST, 'email')),
                 'message' => trim(field($_POST, 'message'))];
-            ContactForms::validateSubmissions($items);
-            $site['formSubmissions'] = $items;
-            $store->write('site', $site);
+            $store->addSubmission($site, $items, $item);
         }, true);
         $recent[] = $now;
         $_SESSION['contactTimes'] = $recent;

@@ -1,5 +1,7 @@
 # Status
 
+Contact submissions migrate on the next inbox change into separate private records. Subsequent submissions and deletions change only their own record; backups and journal recovery include the inbox. The 500-record limit, fixed fields and existing spam controls remain in place.
+
 Anything Carousel supports repeatable structured-text slides, safe links and manual navigation using the shared slider. All slides remain available without JavaScript. Nested layouts, autoplay, responsive visible counts and design controls remain pending.
 
 Blog, Recent Posts and Post Carousel can display a selected managed image field from each published collection entry. Their shared query keeps draft images private and uses current media alternative text. Image selection by visual picker, expanded design and responsive controls remain pending.

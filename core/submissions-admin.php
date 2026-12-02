@@ -7,12 +7,8 @@ if ($post) {
         $id = field($_POST, 'id');
         $store->locked(function () use ($store, $id): void {
             $site = $store->read('site');
-            $items = $site['formSubmissions'] ?? [];
-            ContactForms::validateSubmissions($items);
-            $remaining = array_values(array_filter($items, static fn (array $item): bool => $item['id'] !== $id));
-            if (count($remaining) === count($items)) throw new DomainException('Submission not found.');
-            $site['formSubmissions'] = $remaining;
-            $store->write('site', $site);
+            $items = $store->submissions($site);
+            $store->deleteSubmission($site, $items, $id);
         }, true);
         go(['route' => 'submissions']);
     } catch (DomainException $error) {
@@ -20,7 +16,8 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-$site = $store->locked(fn () => $store->read('site'));
-$submissions = $site['formSubmissions'] ?? [];
-ContactForms::validateSubmissions($submissions);
+[$site, $submissions] = $store->locked(function () use ($store): array {
+    $site = $store->read('site');
+    return [$site, $store->submissions($site)];
+});
 render('submissions', compact('site', 'submissions', 'problem'));

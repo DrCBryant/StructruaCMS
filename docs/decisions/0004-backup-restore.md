@@ -9,3 +9,5 @@ Extract and validate in a private staging directory. Under the exclusive storage
 PDF documents use the existing private media blob mechanism and are exported and restored with their metadata. Accept only bounded files with recognized PDF headers and trailers, and serve them as attachments with a fixed filename and nosniff. These envelope checks do not parse or sanitize PDF contents. Media pickers separate images from documents, and page and reusable-layout references prevent deletion. Other document formats, editing and replacement remain future work.
 
 PCM WAV audio uses the same private blob storage, with bounded RIFF chunk parsing and format checks on upload and restore. Only mono or stereo uncompressed PCM at supported sample rates and bit depths is accepted. Audio is served same-origin for native playback; byte-range streaming, other codecs and replacement remain future work.
+
+Contact submissions are exported as separately validated private records and installed with the rest of the site through the restore journal. Backups with the legacy embedded inbox remain supported.

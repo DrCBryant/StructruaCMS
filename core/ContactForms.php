@@ -34,6 +34,9 @@ final class ContactForms
             if (!is_array($item) || !is_string($item['id'] ?? null)
                 || !preg_match('/\A[a-f0-9]{32}\z/', $item['id']) || isset($ids[$item['id']])
                 || !is_int($item['created'] ?? null) || $item['created'] < 1
+                || (isset($item['receivedOrder']) && (!is_string($item['receivedOrder'])
+                    || !preg_match('/\A[0-9]{13}\.[0-9]{6}\z/', $item['receivedOrder'])
+                    || (int) substr($item['receivedOrder'], 0, 13) !== $item['created']))
                 || !is_string($item['page'] ?? null) || !preg_match('/\A[a-f0-9]{32}\z/', $item['page'])
                 || !is_string($item['widget'] ?? null) || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/', $item['widget'])
                 || !is_string($item['form'] ?? null) || trim($item['form']) === '' || strlen($item['form']) > 200

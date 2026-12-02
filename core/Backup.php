@@ -23,7 +23,7 @@ final class Backup
     {
         $site = self::readJson($root . '/site.json', 'site');
         $collections = self::readCollections($root, $site, $strict);
-        ContactForms::validateSubmissions($site['formSubmissions'] ?? []);
+        self::readSubmissions($root, $site);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
@@ -95,6 +95,41 @@ final class Backup
             || !self::directoryMatches($root . '/media', $expectedMedia))) {
             throw new DomainException('The backup contains files that are not part of the site data.');
         }
+    }
+
+    public static function readSubmissions(string $root, array $site): array
+    {
+        $directory = $root . '/submissions';
+        $paths = glob($directory . '/*.json') ?: [];
+        if (count($paths) > 500 || is_link($directory)) throw new DomainException('Invalid contact submission storage.');
+        if (($site['submissionStorage'] ?? null) !== 1) {
+            if (isset($site['submissionStorage']) || $paths !== [] || (is_dir($directory) && !self::directoryMatches($directory, []))) {
+                throw new DomainException('Invalid contact submission storage.');
+            }
+            $items = $site['formSubmissions'] ?? [];
+            ContactForms::validateSubmissions($items);
+            return $items;
+        }
+        if (isset($site['formSubmissions']) || !is_dir($directory)) throw new DomainException('Invalid contact submission storage.');
+        $items = [];
+        $expected = [];
+        foreach ($paths as $path) {
+            $id = basename($path, '.json');
+            if (is_link($path) || !preg_match('/\A[a-f0-9]{32}\z/', $id)) throw new DomainException('Invalid contact submission filename.');
+            $record = self::readJson($path, 'contact submission');
+            if (($record['schemaVersion'] ?? null) !== 1 || !is_array($record['submission'] ?? null)
+                || ($record['submission']['id'] ?? null) !== $id) throw new DomainException('Invalid contact submission document.');
+            $items[] = $record['submission'];
+            $expected[] = basename($path);
+        }
+        if (is_dir($directory) && !self::directoryMatches($directory, $expected)) throw new DomainException('Unexpected contact submission files.');
+        ContactForms::validateSubmissions($items);
+        usort($items, static function (array $left, array $right): int {
+            $leftOrder = $left['receivedOrder'] ?? sprintf('%013d.000000', $left['created']);
+            $rightOrder = $right['receivedOrder'] ?? sprintf('%013d.000000', $right['created']);
+            return strcmp($leftOrder, $rightOrder) ?: strcmp($left['id'], $right['id']);
+        });
+        return $items;
     }
 
     public static function readCollections(string $root, array $site, bool $strict = false): array
@@ -184,7 +219,7 @@ final class Backup
                     throw new DomainException('The backup contains an unsupported link.');
                 }
                 if ($entry->isDir()) {
-                    if (!in_array($relative, ['pages', 'media', 'collections', 'collection-entries'], true)) {
+                    if (!in_array($relative, ['pages', 'media', 'collections', 'collection-entries', 'submissions'], true)) {
                         throw new DomainException('The backup contains an unexpected directory.');
                     }
                     continue;
@@ -395,6 +430,7 @@ final class Backup
     private static function allowedPath(string $path): bool
     {
         return $path === 'manifest.json' || $path === 'site.json'
+            || preg_match('~\Asubmissions/[a-f0-9]{32}\.json\z~', $path) === 1
             || preg_match('~\Apages/[a-f0-9]{32}\.json\z~', $path) === 1
             || preg_match('~\Acollections/[a-f0-9]{32}\.json\z~', $path) === 1
             || preg_match('~\Acollection-entries/[a-f0-9]{32}--[a-f0-9]{32}\.json\z~', $path) === 1

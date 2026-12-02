@@ -1265,9 +1265,24 @@ try {
   const contactGet = await globalVisitor(sharedContactRoute);
   assert.equal(contactGet.status, 200);
   const globalNonce = contactGet.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const legacySubmissionId = '77777777777777777777777777777777';
+  const legacyInboxSite = JSON.parse(await readFile(siteFile, 'utf8'));
+  legacyInboxSite.formSubmissions = [{ id: legacySubmissionId, created: 1700000000, page: sharedContactPageId,
+    widget: 'shared-form-instance', form: 'Old form', name: 'Legacy visitor', email: 'legacy@example.test', message: 'Preserved legacy message' }];
+  await writeFile(siteFile, JSON.stringify(legacyInboxSite));
+  assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
+  const legacyInboxDownload = await fetch(new URL('index.php?route=backup-download', base), { headers: { cookie }, redirect: 'manual' });
+  assert.equal(legacyInboxDownload.status, 200);
+  const legacyInboxBackup = Buffer.from(await legacyInboxDownload.arrayBuffer());
   const globalSubmit = await globalVisitor(sharedContactRoute, { nonce: globalNonce, name: 'Global visitor', email: 'global@example.test', message: 'Global form works' });
   assert.equal(globalSubmit.status, 200);
   assert.match(globalSubmit.body, /Your message was received/);
+  const migratedInboxSite = JSON.parse(await readFile(siteFile, 'utf8'));
+  assert.equal(migratedInboxSite.submissionStorage, 1);
+  assert.equal('formSubmissions' in migratedInboxSite, false);
+  assert.equal((await readdir(join(storage, 'submissions'))).length, 2);
+  assert.equal(JSON.parse(await readFile(join(storage, 'submissions', legacySubmissionId + '.json'), 'utf8')).submission.message, 'Preserved legacy message');
+  assert.equal((await request('submissions/' + legacySubmissionId + '.json')).status, 404);
   assert.equal((await request(globalRoute, { action: 'create', version: await globalVersion(), title: 'Shared tabs', source: globalSourceId + ':2:shared-tabs' })).status, 303);
   const globalTabsId = (await request(globalRoute)).body.match(/<h2>Shared tabs<\/h2>[\s\S]*?name="id" value="([a-f0-9]{32})"/)?.[1];
   assert.ok(globalTabsId);
@@ -1352,7 +1367,9 @@ try {
   assert.equal((await request(contactRoute, { ...contactFields, csrf: 'invalid' })).status, 403);
   assert.equal((await request(contactRoute, { ...contactFields, email: 'not an address' })).status, 422);
   assert.equal((await request(contactRoute, { ...contactFields, website: 'spam' })).status, 422);
+  const siteBeforeSubmission = await readFile(siteFile, 'utf8');
   const submittedContact = await request(contactRoute, contactFields);
+  assert.equal(await readFile(siteFile, 'utf8'), siteBeforeSubmission);
   assert.equal(submittedContact.status, 200);
   assert.match(submittedContact.body, /Your message was received/);
   assert.equal((await request(contactRoute, contactFields)).status, 422);
@@ -2356,6 +2373,11 @@ try {
   assert.notEqual(siteTitle, -1);
   changedTar[siteTitle] ^= 1;
   const checksumFailure = gzipSync(changedTar);
+  const changedInboxTar = gunzipSync(backupBytes);
+  const inboxText = changedInboxTar.indexOf(Buffer.from('Preserved legacy message'));
+  assert.notEqual(inboxText, -1);
+  changedInboxTar[inboxText] ^= 1;
+  const inboxChecksumFailure = gzipSync(changedInboxTar);
   const changedCollectionTar = gunzipSync(backupBytes);
   const collectionText = changedCollectionTar.indexOf(Buffer.from('Preserved public text'));
   assert.notEqual(collectionText, -1);
@@ -2367,6 +2389,7 @@ try {
   assert.equal((await restoreUpload(backupsRoute, Buffer.from('not a tar archive'), { action: 'restore', confirm: 'yes' })).status, 422);
   assert.equal((await restoreUpload(backupsRoute, checksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
   assert.equal((await restoreUpload(backupsRoute, collectionChecksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
+  assert.equal((await restoreUpload(backupsRoute, inboxChecksumFailure, { action: 'restore', confirm: 'yes' })).status, 422);
   assert.match((await request('index.php?page=after-backup')).body, /Remove me on restore/);
   const restored = await restoreUpload(backupsRoute, backupBytes, { action: 'restore', confirm: 'yes' });
   assert.equal(restored.status, 303);
@@ -2405,6 +2428,8 @@ try {
   assert.match((await request('index.php?page=rich-page')).body, /theme-paper\.css/);
   assert.match((await request('index.php?collection=articles')).body, /theme-paper\.css/);
   assert.match((await request('index.php?route=submissions')).body, /reader@example\.test/);
+  assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
+  assert.equal(JSON.parse(await readFile(siteFile, 'utf8')).submissionStorage, 1);
   assert.match((await request(widgets + '&q=heading')).body, /Remove favorite Heading/);
   assert.equal((await request('index.php?page=after-backup')).status, 404);
   assert.match((await request(entryUrl)).body, /Public content/);
@@ -2445,6 +2470,21 @@ try {
   const restoredVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(restoredVariant.status, hasGd ? 200 : 404);
   assert.deepEqual(Buffer.from(await restoredVariant.arrayBuffer()), backupVariantBytes);
+  const inboxTransaction = randomUUID().replaceAll('-', '');
+  const inboxRollback = join(storage, 'restore-old-' + inboxTransaction);
+  const inboxStage = join(storage, 'restore-stage-' + inboxTransaction);
+  await mkdir(inboxRollback);
+  await mkdir(inboxStage);
+  await writeFile(join(storage, '.restore-transaction.json'), JSON.stringify({ schemaVersion: 1, transaction: inboxTransaction, phase: 'prepared',
+    entries: ['site.json', 'submissions'], had: { 'site.json': true, submissions: true } }));
+  await rename(siteFile, join(inboxRollback, 'site.json'));
+  await rename(join(storage, 'submissions'), join(inboxRollback, 'submissions'));
+  assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
+  assert.equal((await restoreUpload(backupsRoute, legacyInboxBackup, { action: 'restore', confirm: 'yes' })).status, 303);
+  assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
+  assert.equal((await request('index.php?route=submissions', { action: 'delete', id: legacySubmissionId, confirm: 'yes' })).status, 303);
+  assert.equal(JSON.parse(await readFile(siteFile, 'utf8')).submissionStorage, 1);
+  assert.match((await request('index.php?route=submissions')).body, /No submissions/);
   assert.equal((await restoreUpload(backupsRoute, legacyBackup, { action: 'restore', confirm: 'yes' })).status, 303);
   assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
   const legacyAdmin = 'index.php?route=collections&collection=legacy';

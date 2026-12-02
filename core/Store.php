@@ -86,6 +86,57 @@ final class Store
         return $pages;
     }
 
+    public function submissions(array $site): array
+    {
+        return Backup::readSubmissions($this->root, $site);
+    }
+
+    public function replaceSubmissions(array $site, array $items): void
+    {
+        ContactForms::validateSubmissions($items);
+        $transaction = bin2hex(random_bytes(16));
+        $stage = $this->root . '/restore-stage-' . $transaction;
+        if (!mkdir($stage, 0700) || !mkdir($stage . '/submissions', 0700)) {
+            $this->removeTree($stage);
+            throw new RuntimeException('Unable to prepare contact submission storage.');
+        }
+        try {
+            foreach ($items as $item) {
+                $this->writeJson($stage . '/submissions/' . $item['id'] . '.json', ['schemaVersion' => 1, 'submission' => $item]);
+            }
+            unset($site['formSubmissions']);
+            $site['submissionStorage'] = 1;
+            $this->writeJson($stage . '/site.json', $site);
+            $this->installRestoreStage($transaction, $stage, ['site.json', 'submissions']);
+        } catch (Throwable $error) {
+            if (!is_file($this->root . '/.restore-transaction.json')) $this->removeTree($stage);
+            throw $error;
+        }
+    }
+
+    public function addSubmission(array $site, array $items, array $item): void
+    {
+        ContactForms::validateSubmissions([...$items, $item]);
+        if (($site['submissionStorage'] ?? null) !== 1) {
+            $this->replaceSubmissions($site, [...$items, $item]);
+            return;
+        }
+        $path = $this->path('submissions/' . $item['id']);
+        if (file_exists($path)) throw new RuntimeException('Contact submission ID collision.');
+        $this->write('submissions/' . $item['id'], ['schemaVersion' => 1, 'submission' => $item]);
+    }
+
+    public function deleteSubmission(array $site, array $items, string $id): void
+    {
+        $remaining = array_values(array_filter($items, static fn (array $item): bool => $item['id'] !== $id));
+        if (count($remaining) === count($items)) throw new DomainException('Submission not found.');
+        if (($site['submissionStorage'] ?? null) !== 1) {
+            $this->replaceSubmissions($site, $remaining);
+            return;
+        }
+        if (!unlink($this->path('submissions/' . $id))) throw new RuntimeException('Unable to delete submission.');
+    }
+
     public function collections(array $site): array
     {
         return Backup::readCollections($this->root, $site);
@@ -166,7 +217,7 @@ final class Store
                     }
                     $add($path, 'pages/' . $id . '.json');
                 }
-                foreach (['collections', 'collection-entries'] as $directory) {
+                foreach (['collections', 'collection-entries', 'submissions'] as $directory) {
                     foreach (glob($this->root . '/' . $directory . '/*.json') ?: [] as $path) {
                         $add($path, $directory . '/' . basename($path));
                     }
@@ -215,7 +266,8 @@ final class Store
             $stageName = 'restore-stage-' . $transaction;
             $stage = $this->root . '/' . $stageName;
             if (!mkdir($stage, 0700) || !mkdir($stage . '/pages', 0700) || !mkdir($stage . '/media', 0700)
-                || !mkdir($stage . '/collections', 0700) || !mkdir($stage . '/collection-entries', 0700)) {
+                || !mkdir($stage . '/collections', 0700) || !mkdir($stage . '/collection-entries', 0700)
+                || !mkdir($stage . '/submissions', 0700)) {
                 $this->removeTree($stage);
                 throw new RuntimeException('Unable to prepare a private restore workspace.');
             }
@@ -235,13 +287,13 @@ final class Store
         }, true);
     }
 
-    private function installRestoreStage(string $transaction, string $stage, array $entries = ['site.json', 'pages', 'media', 'collections', 'collection-entries']): void
+    private function installRestoreStage(string $transaction, string $stage, array $entries = ['site.json', 'pages', 'media', 'collections', 'collection-entries', 'submissions']): void
     {
         if ($entries === [] || !array_is_list($entries)) {
             throw new RuntimeException('A storage transaction contains invalid entries.');
         }
         foreach ($entries as $entry) {
-            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries'], true)) {
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries', 'submissions'], true)) {
                 throw new RuntimeException('A storage transaction contains invalid entries.');
             }
         }
@@ -460,7 +512,7 @@ final class Store
         }
         $seen = [];
         foreach ($state['entries'] as $entry) {
-            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries'], true)
+            if (!is_string($entry) || !in_array($entry, ['site.json', 'pages', 'media', 'collections', 'collection-entries', 'submissions'], true)
                 || isset($seen[$entry]) || !is_bool($state['had'][$entry] ?? null)) {
                 throw new RuntimeException('A restore recovery record is invalid.');
             }
@@ -555,7 +607,7 @@ final class Store
 
     private function path(string $key): string
     {
-        if (!preg_match('~\A(?:site|login|(?:pages|media)/[a-f0-9]{32})\z~', $key)) {
+        if (!preg_match('~\A(?:site|login|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
             throw new InvalidArgumentException('Invalid storage key.');
         }
         return $this->root . '/' . $key . '.json';

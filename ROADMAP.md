@@ -32,7 +32,7 @@ Collections support additive optional short and long text, number, date, link, i
 Collection metadata and entries now use separate documents, with old-format migration, backup and transaction recovery. Incremental updates, additional schema types, relationships and scalable querying remain pending.
 
 
-Initial contact forms collect name, email and message in a bounded private administrator inbox. Custom forms, email delivery, export, retention and stronger spam controls remain pending.
+Initial contact forms collect name, email and message in a bounded private administrator inbox. Submissions use separate private records with legacy migration and backup recovery. Custom forms, email delivery, export, retention and stronger spam controls remain pending.
 
 
 An initial OpenStreetMap widget loads a validated provider embed after visitor action. Google Maps, additional providers, markers and design controls remain pending.

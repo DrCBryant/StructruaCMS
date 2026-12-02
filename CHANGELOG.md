@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move contact submissions into separate private records with journaled legacy migration and backup support.
+
 - Add Anything Carousel with structured-text slides and shared manual navigation.
 
 - Add published collection image fields to Blog, Recent Posts and Post Carousel.
