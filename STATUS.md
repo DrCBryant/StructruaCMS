@@ -1,5 +1,7 @@
 # Status
 
+Lottie Player is excluded at the user’s direction.
+
 Layout Slider displays up to 20 independent saved-layout snapshots with manual navigation and a no-script fallback. Each slide has isolated styles and widget IDs, and its widget scripts and media references are retained. Direct slide editing, nested layouts within slides, autoplay, backgrounds and transitions remain pending.
 
 Layout Builder can embed an independent snapshot copied from a saved reusable layout. Embedded rows retain their column widths and interactive widget scripts, with isolated styles and instance IDs. One level is supported; embedded layouts cannot contain another Layout Builder, Layout Slider, a global block or a contact form. Direct nested editing and deeper nesting remain pending.
@@ -10,7 +12,7 @@ Contact Form supports up to 12 additional text, multiline, email, single-choice 
 
 Contact submissions migrate on the next inbox change into separate private records. Subsequent submissions and deletions change only their own record; backups and journal recovery include the inbox. The 500-record limit and existing spam controls remain in place.
 
-Anything Carousel supports repeatable structured-text slides, safe links and manual navigation using the shared slider. All slides remain available without JavaScript. Nested layouts, autoplay, responsive visible counts and design controls remain pending.
+Anything Carousel supports structured-text slides and copied reusable-layout slides with manual navigation. All slides remain available without JavaScript; embedded layouts retain scoped styles and scripts. Deeper nesting, autoplay, responsive visible counts and design controls remain pending.
 
 Blog, Recent Posts and Post Carousel can display a selected managed image field from each published collection entry. Their shared query keeps draft images private and uses current media alternative text. Image selection by visual picker, expanded design and responsive controls remain pending.
 

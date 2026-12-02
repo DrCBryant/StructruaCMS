@@ -23,3 +23,7 @@ Layout Slider stores up to 20 independent embedded-layout snapshots and uses the
 ## Post Loop entry template snapshots
 
 Post Loop can copy a reusable layout into its own attributes and render it against each selected published entry. Its nested layouts use the same one-level validation, media tracking, widget authorization and asset scoping as other embedded snapshots. Template content does not change when its source library item changes or is deleted. Recursive post loops and deeper embedded layouts are rejected.
+
+## Anything Carousel layout slides
+
+Anything Carousel may copy a reusable layout into each slide. Nonempty embedded layouts take precedence over structured-text slide content. Layout snapshots use the same scoped assets, validation, disabled-widget checks and media protection as Layout Slider. A carousel already inside an embedded layout cannot itself contain an embedded layout. Reordering slides that contain disabled widgets may be rejected when their paths change.

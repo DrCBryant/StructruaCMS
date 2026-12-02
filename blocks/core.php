@@ -331,15 +331,22 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     $registry->register('core/anything-carousel', 'Anything Carousel', 'Interactive', 1, [
         'label' => ['type' => 'text', 'label' => 'Carousel label', 'default' => 'Content carousel', 'maxLength' => 200],
         'slides' => ['type' => 'repeater', 'label' => 'Slides', 'default' => [], 'maxItems' => 20,
-            'fields' => $registry->settings()['core/editor']['fields']],
-    ], static function (array $settings) use ($registry, $renderSlider): string {
+            'fields' => $registry->settings()['core/editor']['fields'] + [
+                'layout' => ['type' => 'layout', 'label' => 'Slide layout (optional)', 'default' => ['rows' => []]],
+            ]],
+    ], static function (array $settings, ?string $id) use ($registry, $renderSlider, $renderEmbeddedLayout): string {
         $slides = [];
-        foreach ($settings['slides'] as $slide) {
-            $content = $registry->render(['type' => 'core/editor', 'version' => 1, 'attributes' => $slide]);
+        foreach ($settings['slides'] as $index => $slide) {
+            $content = $slide['layout']['rows'] === []
+                ? $registry->render(['type' => 'core/editor', 'version' => 1, 'attributes' => $slide])
+                : $renderEmbeddedLayout($slide['layout'], ($id ?? 'anything-carousel') . ':' . $index);
             if ($content !== '') $slides[] = '<div class="widget-anything-carousel">' . $content . '</div>';
         }
         return $renderSlider($slides, trim($settings['label']) ?: 'Content carousel');
-    }, static fn (array $settings): array => ['./assets/widget-slider.js']);
+    }, static fn (array $settings): array => ['./assets/widget-slider.js'],
+        static function (array $settings) use ($validateEmbeddedLayout): void {
+            foreach ($settings['slides'] as $slide) $validateEmbeddedLayout($slide['layout']);
+        });
 
     $registry->register('core/hero', 'Hero Image', 'Images', 1, [
         'label' => ['type' => 'text', 'label' => 'Slider label', 'default' => 'Featured content', 'maxLength' => 200],

@@ -47,6 +47,9 @@ final class Layout
                     if ($depth > 0 && $block['type'] === 'core/post-loop' && (!$allowLoop || $embedded !== [])) {
                         throw new DomainException('Nested post loops cannot contain entry templates or other post loops.');
                     }
+                    if ($depth > 0 && $block['type'] === 'core/anything-carousel' && $embedded !== []) {
+                        throw new DomainException('Nested carousels cannot contain embedded layouts.');
+                    }
                     foreach ($embedded as $nested) {
                         self::validateDepth($nested, $depth + 1, $block['type'] !== 'core/post-loop');
                     }
@@ -103,7 +106,7 @@ final class Layout
             $path = $prefix . '/' . $block['id'];
             yield $path => $block;
             foreach (self::embeddedLayouts($block) as $index => $nested) {
-                $nestedPath = $block['type'] === 'core/layout-slider' ? $path . '/slide-' . $index : $path;
+                $nestedPath = in_array($block['type'], ['core/layout-slider', 'core/anything-carousel'], true) ? $path . '/slide-' . $index : $path;
                 yield from self::blockPaths($nested, $nestedPath);
             }
         }
@@ -121,13 +124,14 @@ final class Layout
             if (!is_array($nested)) throw new DomainException('Invalid post loop template.');
             return ($nested['rows'] ?? null) === [] ? [] : [$nested];
         }
-        if ($block['type'] !== 'core/layout-slider') return [];
+        if (!in_array($block['type'], ['core/layout-slider', 'core/anything-carousel'], true)) return [];
         $slides = $block['attributes']['slides'] ?? [];
         if (!is_array($slides) || !array_is_list($slides) || count($slides) > 20) throw new DomainException('Invalid layout slides.');
         $layouts = [];
-        foreach ($slides as $slide) {
+        foreach ($slides as $index => $slide) {
             if (!is_array($slide) || !is_array($slide['layout'] ?? ['rows' => []])) throw new DomainException('Invalid layout slide.');
-            $layouts[] = $slide['layout'] ?? ['rows' => []];
+            $nested = $slide['layout'] ?? ['rows' => []];
+            if ($block['type'] === 'core/layout-slider' || ($nested['rows'] ?? null) !== []) $layouts[$index] = $nested;
         }
         return $layouts;
     }

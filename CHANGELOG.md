@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add reusable-layout slides to Anything Carousel; exclude Lottie Player at the user’s direction.
+
 - Add reusable-layout snapshots as contextual Post Loop entry templates.
 
 - Add Layout Slider with independent reusable-layout slides.

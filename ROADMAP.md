@@ -1,12 +1,14 @@
 # Roadmap
 
+Lottie Player is excluded at the user’s direction; all other established requirements remain in scope.
+
 Layout Slider supports copied reusable-layout slides with manual navigation. Direct editing, deeper nesting, backgrounds, autoplay and transitions remain pending.
 
 Layout Builder embeds an independent copy of a saved reusable layout with scoped styles and scripts. Direct nested editing, deeper nesting, global blocks and contact forms inside embedded layouts remain pending.
 
 Post Loop provides a bounded published-entry query with ordered title, body and typed-field elements or a copied reusable-layout template. Pagination, deeper template nesting and advanced queries remain pending.
 
-Anything Carousel provides repeatable structured-text slides through the shared slider. Nested layouts, autoplay, responsive visible counts and additional design controls remain pending.
+Anything Carousel supports structured-text and copied reusable-layout slides through the shared slider. Deeper nesting, autoplay, responsive visible counts and additional design controls remain pending.
 
 Initial editor, author and viewer accounts supplement the original administrator. Authors can opt into public profiles and page Author Box widgets. Authors can create and edit owned page drafts; editors and the administrator assign ownership and publish. All roles can change their own passwords with current-password verification. Author access to collections and media, custom permissions, additional administrators and account recovery remain pending.
 
