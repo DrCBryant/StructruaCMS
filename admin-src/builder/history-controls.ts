@@ -42,3 +42,4 @@ export { createBuilderAutosave } from './autosave';
 export { createLivePreview } from './live-preview';
 export { createCanvasNavigation } from './canvas-navigation';
 export { createResponsiveControls } from './responsive-controls';
+export { createStructureControls } from './structure-controls';

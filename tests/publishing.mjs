@@ -2438,6 +2438,13 @@ try {
       assert.equal(await editorPage.getByRole('button', { name: 'Back to page layout' }).isVisible(), true);
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
       const embeddedNewRow = editorPage.locator('[data-rows] > fieldset').nth(1);
+      await embeddedNewRow.getByRole('button', { name: 'Add column', exact: true }).click();
+      const embeddedWidths = embeddedNewRow.getByLabel('Width (%)');
+      assert.deepEqual(await embeddedWidths.evaluateAll(inputs => inputs.map(input => input.value)), ['50', '50']);
+      await embeddedWidths.first().fill('60');
+      await embeddedWidths.last().fill('40');
+      await embeddedNewRow.getByRole('button', { name: 'Remove empty column' }).last().click();
+      assert.equal(await embeddedWidths.inputValue(), '100');
       const embeddedWidgetSelector = embeddedNewRow.locator('.widget-inserter select').first();
       assert.equal(await embeddedWidgetSelector.locator('option[value="core/layout-builder"]').count(), 1);
       assert.equal(await embeddedWidgetSelector.locator('option[value="core/contact-form"]').count(), 0);

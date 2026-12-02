@@ -1,5 +1,7 @@
 # Status
 
+Row actions and column width and removal controls now render through Vue and TypeScript.
+
 Page Builder row stacking and column and widget visibility controls now render through Vue and TypeScript.
 
 Nested canvas navigation now runs in Vue and TypeScript. Undo, redo and layout replacement reopen the page canvas.

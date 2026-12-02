@@ -1,4 +1,4 @@
-import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls } from './builder-history.js';
+import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, createLivePreview, createResponsiveControls, createStructureControls } from './builder-history.js';
 
 (() => {
   const editor = document.querySelector('#layout-editor');
@@ -461,7 +461,16 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
     queueMicrotask(() => refresh(nodeId));
   }
 
+  const structure = createStructureControls(id, focusId => {
+    remember();
+    refresh(focusId);
+  }, input => {
+    remember(input);
+    sync();
+  }, type => definitions[type]?.disabled === true);
+
   function refresh(focusId) {
+    structure.clear();
     responsive.clear();
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
@@ -476,61 +485,14 @@ import { createBuilderAutosave, createBuilderHistory, createCanvasNavigation, cr
       const title = document.createElement('legend');
       title.textContent = 'Row ' + (rowIndex + 1);
       title.append(grip('row-grip'));
-      rowBox.append(title);
-      rowBox.append(
-        button('Move row up', () => {
-          selectedLayout.rows.splice(rowIndex - 1, 0, selectedLayout.rows.splice(rowIndex, 1)[0]);
-          return row.id;
-        }, rowIndex === 0),
-        button('Move row down', () => {
-          selectedLayout.rows.splice(rowIndex + 1, 0, selectedLayout.rows.splice(rowIndex, 1)[0]);
-          return row.id;
-        }, rowIndex === selectedLayout.rows.length - 1),
-        button('Duplicate row', () => {
-          const copy = copyRow(row);
-          selectedLayout.rows.splice(rowIndex + 1, 0, copy);
-          return copy.id;
-        }, selectedLayout.rows.length >= 50 || row.columns.some(column =>
-          column.blocks.some(block => definitions[block.type]?.disabled))),
-        button('Add column', () => {
-          const count = row.columns.length + 1;
-          row.columns.push({ id: id(), width: 1, blocks: [] });
-          row.columns.forEach((column, index) => {
-            column.width = Math.floor(100 / count) + Number(index < 100 % count);
-          });
-          return row.columns.at(-1).id;
-        }, row.columns.length >= 12),
-        button('Remove empty row', () => {
-          selectedLayout.rows.splice(rowIndex, 1);
-        }, row.columns.some(column => column.blocks.length > 0)),
-      );
-
-      rowBox.append(responsive.stacking(row));
+      rowBox.append(title, structure.row(selectedLayout.rows, rowIndex, copyRow), responsive.stacking(row));
       row.columns.forEach((column, columnIndex) => {
         const columnBox = document.createElement('fieldset');
         columnBox.id = 'layout-' + column.id;
         columnBox.tabIndex = -1;
         const label = document.createElement('legend');
         label.textContent = 'Column ' + (columnIndex + 1);
-        const width = document.createElement('input');
-        width.type = 'number';
-        width.required = true;
-        width.min = 1;
-        width.max = 100;
-        width.value = column.width;
-        width.addEventListener('input', () => {
-          column.width = Number.isInteger(width.valueAsNumber) ? width.valueAsNumber : null;
-          remember(width);
-          sync();
-        });
-        columnBox.append(label, labeled('Width (%)', width), responsive.visibility(column));
-        if (row.columns.length > 1) {
-          columnBox.append(button('Remove empty column', () => {
-            const removed = row.columns.splice(columnIndex, 1)[0];
-            row.columns[0].width += removed.width;
-            return row.id;
-          }, column.blocks.length > 0));
-        }
+        columnBox.append(label, structure.column(row, columnIndex), responsive.visibility(column));
 
         const blockList = document.createElement('div');
         blockList.dataset.columnId = column.id;

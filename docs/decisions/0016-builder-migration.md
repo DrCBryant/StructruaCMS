@@ -19,3 +19,5 @@ The opt-in live preview posts the current layout and page text to an authenticat
 Nested canvas navigation uses a Vue component and a TypeScript stack of parent canvases. The stack references the current document only. Replacing the document clears the stack, including when undo or redo restores a snapshot.
 
 Responsive selectors render Vue controls inside the existing canvas. They write to the same layout nodes and use the existing history, autosave and live preview paths. The controls unmount before the canvas is rebuilt.
+
+Vue row and column controls edit the active layout document through the shared history and save paths. Sortable, canvas markup and widget editing are still owned by the existing editor.

@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated Page Builder row actions and column editing controls to Vue and TypeScript.
+
 Migrated Page Builder responsive selectors to Vue and TypeScript.
 
 Migrated nested Page Builder canvas navigation to Vue and TypeScript.

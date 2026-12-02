@@ -1,5 +1,7 @@
 # Roadmap
 
+Row and column controls are in Vue and TypeScript. Continue migrating the canvas, widget controls and drag lifecycle.
+
 Responsive selectors now use Vue and TypeScript. Structural row, column and widget editing remains to be migrated.
 
 Nested canvas navigation has moved to Vue and TypeScript. Continue migrating row, column and widget editing.
