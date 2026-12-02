@@ -1,4 +1,4 @@
-export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormElement, url: string) {
+export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormElement, url: string, openWidget: (id: string) => void) {
   const details = editor.querySelector<HTMLDetailsElement>('[data-live-preview]')!;
   const frame = details.querySelector<HTMLIFrameElement>('iframe')!;
   const width = details.querySelector<HTMLSelectElement>('[data-preview-width]')!;
@@ -31,6 +31,13 @@ export function createLivePreview(editor: HTMLElement, editorForm: HTMLFormEleme
     }, 500);
   }
 
+  window.addEventListener('message', event => {
+    if (!details.open || event.source !== frame.contentWindow || event.origin !== 'null') return;
+    const message: unknown = event.data;
+    if (typeof message !== 'object' || message === null || !('type' in message) || message.type !== 'structura:edit-widget'
+      || !('id' in message) || typeof message.id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(message.id)) return;
+    openWidget(message.id);
+  });
   details.addEventListener('toggle', schedule);
   width.addEventListener('change', () => { frame.className = 'preview-frame preview-' + width.value; });
   editorForm.addEventListener('input', event => { if (!editor.contains(event.target as Node)) schedule(); });

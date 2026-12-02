@@ -202,7 +202,7 @@ if ($post && $route === 'admin' && $action === 'preview-layout') {
             return [$site, $records, $page];
         });
         $paths = Pages::paths($records, 'published');
-        render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'pageId' => $id, 'previewFrame' => true]);
+        render('page', compact('site', 'records', 'paths', 'page', 'store') + ['preview' => true, 'pageId' => $id, 'previewFrame' => true, 'contextualPreview' => true]);
     } catch (DomainException $error) {
         http_response_code(422);
         securityPolicy(allowEmbedding: true);

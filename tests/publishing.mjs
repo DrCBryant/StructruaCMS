@@ -2675,6 +2675,14 @@ try {
       await liveFrame.getByRole('heading', { name: 'Responsive row' }).waitFor();
       await editorPage.getByRole('textbox', { name: 'Title', exact: true }).fill('Unsaved live title');
       await liveFrame.getByRole('heading', { name: 'Unsaved live title' }).waitFor();
+      await liveFrame.getByRole('button', { name: 'Edit Text', exact: true }).click();
+      await editorPage.waitForFunction(() => document.activeElement?.id === 'layout-responsive-copy');
+      await editorPage.locator('#layout-responsive-copy').getByLabel('Text', { exact: true }).fill('Changed from preview');
+      await liveFrame.getByText('Changed from preview', { exact: true }).waitFor();
+      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await liveFrame.getByText('Responsive sample', { exact: true }).waitFor();
+      assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /data-preview-edit|Changed from preview/);
+
       assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /Unsaved live title/);
       await editorPage.getByLabel('Preview width').selectOption('mobile');
       assert.equal(await editorPage.locator('iframe[title="Live layout preview"]').evaluate(node => Math.round(node.getBoundingClientRect().width)), 375);

@@ -188,11 +188,12 @@ final class Layout
         return $device === null ? '' : ' layout-hide-' . $device;
     }
 
-    public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = ''): array
+    public static function render(array $layout, BlockRegistry $registry, bool $preview, string $scope = '', bool $contextual = false): array
     {
         $rows = [];
         $styles = [];
         $scripts = [];
+        $definitions = $contextual ? $registry->settings() : [];
         foreach ($layout['rows'] as $index => $row) {
             $columns = [];
             foreach ($row['columns'] as $column) {
@@ -209,6 +210,12 @@ final class Layout
                     if ($embedded['css'] !== '') $styles[] = $embedded['css'];
                     foreach ($embedded['scripts'] as $script) $scripts[$script] = true;
                     $markup ??= $preview ? '<p>Unavailable widget: ' . escape($block['type']) . '</p>' : '';
+                    if ($contextual && $scope === '' && $markup !== '') {
+                        $title = $definitions[$block['type']]['title'] ?? $block['type'];
+                        $markup .= '<button type="button" data-preview-edit="' . escape($block['id']) . '">Edit '
+                            . escape($title) . '</button>';
+                        $scripts['./assets/preview-edit.js'] = true;
+                    }
                     $visibility = self::visibilityClass($block);
                     $widgets[] = $visibility === '' || $markup === '' ? $markup
                         : '<div class="layout-widget' . $visibility . '">' . $markup . '</div>';

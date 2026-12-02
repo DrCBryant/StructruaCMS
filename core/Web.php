@@ -85,7 +85,7 @@ function render(string $template, array $data): void
         $author = Users::publicAuthor($data['site']['users'] ?? [], $pageRecord['authorId'] ?? null);
         $registry = blockRegistry($data['site'], static fn (string $id): ?array =>
             $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null, null, $author);
-        $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
+        $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview'], '', $data['contextualPreview'] ?? false);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
             in_array('./assets/widget-map.js', $layout['scripts'], true),

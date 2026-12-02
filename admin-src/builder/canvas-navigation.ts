@@ -38,5 +38,12 @@ export function createCanvasNavigation<T extends Canvas>(host: HTMLElement, maxD
     }, parents.value.length === 1 ? 'Back to page layout' : 'Back to parent layout'),
   }).mount(host);
 
-  return { current, enter, get depth() { return parents.value.length; } };
+  function reset(page: T): T {
+    root = page;
+    canvas = page;
+    parents.value = [];
+    return page;
+  }
+
+  return { current, enter, reset, get depth() { return parents.value.length; } };
 }

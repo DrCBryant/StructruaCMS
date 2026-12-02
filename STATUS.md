@@ -1,5 +1,7 @@
 # Status
 
+Live preview edit buttons focus the matching top-level widget in the canvas. Nested widget targeting remains open.
+
 Editors can save a top-level draft row to the reusable layout library and insert a fresh copy into a page canvas.
 
 Columns now support independent phone and tablet visual ordering. The document reading and keyboard order follows the canvas.

@@ -80,7 +80,10 @@ function failureMessage(error: unknown, fallback: string): string {
   const autosave = createBuilderAutosave(form, editor.querySelector<HTMLInputElement>('[data-autosave]'),
     editor.querySelector<HTMLElement>('[data-layout-status]')!, payload, saved, editorUrl);
 
-  const livePreview = createLivePreview(editor, form, editorUrl);
+  const livePreview = createLivePreview(editor, form, editorUrl, widgetId => {
+    if (!layout.rows.some(row => row.columns.some(column => column.blocks.some(block => block.id === widgetId)))) return;
+    refresh(widgetId, true);
+  });
 
   function sync() {
     const snapshot = JSON.stringify(layout);
@@ -302,7 +305,7 @@ function failureMessage(error: unknown, fallback: string): string {
     sync();
   }, type => definitions[type]?.disabled === true);
 
-  function refresh(focusId?: string) {
+  function refresh(focusId?: string, pageCanvas = false) {
     structure.clear();
     inserters.clear();
     widgetFields.clear();
@@ -312,7 +315,7 @@ function failureMessage(error: unknown, fallback: string): string {
     visualEditors.clear();
     drag.clear();
     sync();
-    const selectedLayout = navigation.current(layout);
+    const selectedLayout = pageCanvas ? navigation.reset(layout) : navigation.current(layout);
     const columns = selectedLayout.rows.flatMap(row => row.columns);
     const definitionFor = (block: Widget) => Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
     renderLayoutCanvas<Row>(rows, selectedLayout.rows, {

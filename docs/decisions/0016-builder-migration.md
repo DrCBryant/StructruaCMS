@@ -43,3 +43,5 @@ Vite now builds the complete Page Builder entry point as layout-editor.js. Histo
 Column phoneWidth and tabletWidth are optional integer grid weights from 1 to 100. Missing values fall back to the base width. Device visibility filters the tracks and row stacking takes precedence.
 
 Optional phoneOrder and tabletOrder values from 1 to 12 set visual priority. Ties follow document order. The renderer reorders visible grid tracks with their columns and preserves HTML reading and tab order.
+
+Live preview responses add edit buttons for top-level widgets. The preview remains sandboxed. The parent verifies the frame source, opaque origin, message shape and widget membership before focusing a canvas control. Public and saved-preview output omit the buttons.
