@@ -6,6 +6,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   const form = editor.closest('form');
   const editorUrl = form.getAttribute('action') || window.location.href;
   let layout = JSON.parse(editor.dataset.layout);
+  let activePath = [];
   const saved = JSON.stringify(layout);
   const definitions = JSON.parse(editor.dataset.widgets);
   const mediaChoices = JSON.parse(editor.dataset.media);
@@ -33,6 +34,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
 
   const history = createBuilderHistory(editor.querySelector('[data-builder-history]'), saved, snapshot => {
     layout = JSON.parse(snapshot);
+    activePath = [];
     refresh();
   });
   const autosave = createBuilderAutosave(form, editor.querySelector('[data-autosave]'),
@@ -171,7 +173,34 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     return control;
   }
 
-  function createInserter(column) {
+  function findPath(root, target) {
+    const pending = [[root, []]];
+    while (pending.length) {
+      const [node, path] = pending.pop();
+      if (node === target) return path;
+      if (node && typeof node === 'object') {
+        for (const [key, value] of Object.entries(node)) pending.push([value, [...path, key]]);
+      }
+    }
+    return null;
+  }
+
+  function activeLayout() {
+    const selected = activePath.reduce((node, key) => node?.[key], layout);
+    if (selected && Array.isArray(selected.rows)) return selected;
+    activePath = [];
+    return layout;
+  }
+
+  const nestedForbidden = new Set(['core/layout-builder', 'core/layout-slider', 'core/global-block', 'core/contact-form']);
+  const nestedHosts = new Set(['core/layout-builder', 'core/layout-slider', 'core/post-loop', 'core/anything-carousel']);
+  const backToPage = document.createElement('button');
+  backToPage.type = 'button';
+  backToPage.textContent = 'Back to page layout';
+  backToPage.addEventListener('click', () => { activePath = []; refresh(); });
+  rows.before(backToPage);
+
+  function createInserter(column, selectedLayout) {
     const search = document.createElement('input');
     search.type = 'search';
     const widgets = document.createElement('select');
@@ -193,6 +222,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
       let matches = 0;
       widgets.replaceChildren();
       for (const [type, widget] of insertable) {
+        if (activePath.length && nestedForbidden.has(type)) continue;
         const searchable = [type, widget.title, widget.category, widget.description].join(' ').toLowerCase();
         if ((favorites.checked && !widget.favorite) || !terms.every(term => searchable.includes(term))) continue;
         if (!groups.has(widget.category)) {
@@ -222,7 +252,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     const inserter = document.createElement('div');
     inserter.className = 'widget-inserter';
     inserter.append(labeled('Find a widget', search), labeled('Favorites only', favorites), labeled('Widget', widgets), results, add);
-    if (blockPresets.length > 0) {
+    if (blockPresets.length > 0 && activePath.length === 0) {
       const presetSelect = select(blockPresets.map(preset => [preset.id, preset.title]));
       const presetButton = document.createElement('button');
       presetButton.type = 'button';
@@ -240,7 +270,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           if (!response.ok || !result.block) throw new Error(result.error || 'Preset unavailable.');
           const definition = definitions[result.block.type];
           if (!definition || definition.disabled || definition.version !== result.block.version) throw new Error('This widget cannot be inserted.');
-          if (!layout.rows.some(row => row.columns.includes(column)) || column.blocks.length >= 50) throw new Error('The destination changed. Try again.');
+          if (!selectedLayout.rows.some(row => row.columns.includes(column)) || column.blocks.length >= 50) throw new Error('The destination changed. Try again.');
           const block = structuredClone(result.block);
           block.id = id();
           column.blocks.push(block);
@@ -258,7 +288,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     return inserter;
   }
 
-  function insertFields(card, attributes, fields, focusId) {
+  function insertFields(card, attributes, fields, focusId, ownerType) {
     const controls = new Map();
     for (const [key, field] of Object.entries(fields)) {
       if (field.when && (attributes[field.when.field] ?? fields[field.when.field].default) !== field.when.equals) continue;
@@ -273,7 +303,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
         const count = document.createElement('p');
         count.textContent = current.rows.length + ' embedded rows';
         container.append(count);
-        if (reusableSelect) {
+        if (reusableSelect && activePath.length === 0) {
           const picker = reusableSelect.cloneNode(true);
           picker.removeAttribute('data-reusable-layout');
           const insert = document.createElement('button');
@@ -299,6 +329,23 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
             }
           });
           container.append(labeled('Reusable layout to embed', picker), insert);
+        }
+        if (activePath.length === 0 && nestedHosts.has(ownerType)) {
+          const edit = document.createElement('button');
+          edit.type = 'button';
+          edit.textContent = 'Edit embedded layout';
+          edit.addEventListener('click', () => {
+            if (attributes[key] === undefined) {
+              attributes[key] = current;
+              remember();
+            }
+            const path = findPath(layout, current);
+            if (path === null) return;
+            activePath = path;
+            refresh();
+            backToPage.focus();
+          });
+          container.append(edit);
         }
         const clear = document.createElement('button');
         clear.type = 'button';
@@ -328,7 +375,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           itemBox.tabIndex = -1;
           itemLegend.textContent = 'Item ' + (index + 1);
           itemBox.append(itemLegend);
-          insertFields(itemBox, item, field.fields, itemId(index));
+          insertFields(itemBox, item, field.fields, itemId(index), ownerType);
           const move = position => {
             items.splice(position, 0, items.splice(index, 1)[0]);
             return itemId(position);
@@ -437,9 +484,11 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
     for (const richEditor of richEditors.splice(0)) richEditor.destroy();
     for (const sortable of sortables.splice(0)) sortable.destroy();
     sync();
+    const selectedLayout = activeLayout();
+    backToPage.hidden = activePath.length === 0;
     rows.replaceChildren();
-    const columns = layout.rows.flatMap(row => row.columns);
-    layout.rows.forEach((row, rowIndex) => {
+    const columns = selectedLayout.rows.flatMap(row => row.columns);
+    selectedLayout.rows.forEach((row, rowIndex) => {
       const rowBox = document.createElement('fieldset');
       rowBox.id = 'layout-' + row.id;
       rowBox.tabIndex = -1;
@@ -449,18 +498,18 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
       rowBox.append(title);
       rowBox.append(
         button('Move row up', () => {
-          layout.rows.splice(rowIndex - 1, 0, layout.rows.splice(rowIndex, 1)[0]);
+          selectedLayout.rows.splice(rowIndex - 1, 0, selectedLayout.rows.splice(rowIndex, 1)[0]);
           return row.id;
         }, rowIndex === 0),
         button('Move row down', () => {
-          layout.rows.splice(rowIndex + 1, 0, layout.rows.splice(rowIndex, 1)[0]);
+          selectedLayout.rows.splice(rowIndex + 1, 0, selectedLayout.rows.splice(rowIndex, 1)[0]);
           return row.id;
-        }, rowIndex === layout.rows.length - 1),
+        }, rowIndex === selectedLayout.rows.length - 1),
         button('Duplicate row', () => {
           const copy = copyRow(row);
-          layout.rows.splice(rowIndex + 1, 0, copy);
+          selectedLayout.rows.splice(rowIndex + 1, 0, copy);
           return copy.id;
-        }, layout.rows.length >= 50 || row.columns.some(column =>
+        }, selectedLayout.rows.length >= 50 || row.columns.some(column =>
           column.blocks.some(block => definitions[block.type]?.disabled))),
         button('Add column', () => {
           const count = row.columns.length + 1;
@@ -471,7 +520,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           return row.columns.at(-1).id;
         }, row.columns.length >= 12),
         button('Remove empty row', () => {
-          layout.rows.splice(rowIndex, 1);
+          selectedLayout.rows.splice(rowIndex, 1);
         }, row.columns.some(column => column.blocks.length > 0)),
       );
 
@@ -525,7 +574,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
             if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
             if (block.type === 'core/editor') {
               const structured = document.createElement('div');
-              insertFields(structured, block.attributes, definition.fields, block.id);
+              insertFields(structured, block.attributes, definition.fields, block.id, block.type);
               const visual = document.createElement('div');
               const visualStatus = document.createElement('p');
               visualStatus.setAttribute('role', 'status');
@@ -565,7 +614,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
                 } finally { toggle.disabled = false; }
               });
               card.append(toggle, visualStatus, visual, structured);
-            } else insertFields(card, block.attributes, definition.fields, block.id);
+            } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
           }
           const destination = select(columns.map((target, number) => [target.id, 'Column ' + (number + 1)]));
           destination.value = column.id;
@@ -599,7 +648,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
           blockList.append(card);
         });
 
-        columnBox.append(blockList, createInserter(column));
+        columnBox.append(blockList, createInserter(column, selectedLayout));
         if (window.Sortable) {
           sortables.push(new window.Sortable(blockList, {
             group: 'structura-widgets',
@@ -631,13 +680,13 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
         draggable: '>fieldset',
         onEnd: event => {
           if (event.oldIndex === event.newIndex) return;
-          const [row] = layout.rows.splice(event.oldIndex, 1);
-          layout.rows.splice(event.newIndex, 0, row);
+          const [row] = selectedLayout.rows.splice(event.oldIndex, 1);
+          selectedLayout.rows.splice(event.newIndex, 0, row);
           finishDrag(row.id);
         },
       }));
     }
-    editor.querySelector('[data-add-row]').disabled = layout.rows.length >= 50;
+    editor.querySelector('[data-add-row]').disabled = selectedLayout.rows.length >= 50;
     if (focusId) document.getElementById('layout-' + focusId)?.focus();
   }
 
@@ -646,7 +695,7 @@ import { createBuilderAutosave, createBuilderHistory, createLivePreview } from '
   editor.querySelector('[data-add-row]').addEventListener('click', () => {
     const columns = presets[Number(preset.value)].map(width => ({ id: id(), width, blocks: [] }));
     const row = { id: id(), columns };
-    layout.rows.push(row);
+    activeLayout().rows.push(row);
     remember();
     refresh(row.id);
   });
