@@ -1,5 +1,9 @@
 # Roadmap
 
+## Architectural closure and beta
+
+Close the remaining essential Page Builder gaps, then complete theme/design, plugins, dynamic content and operations in coherent batches. Build an allowlisted PHP runtime ZIP and verify browser setup from a clean extraction before publishing a GitHub beta prerelease. PHP 8.2, Apache, Nginx and subdirectory behavior require recorded verification. Optional widget refinements resume after the architectural and operational work. Lottie remains excluded.
+
 Managed inline video is available. Inline captions and remaining Editor parity are pending.
 
 Managed inline audio is available. Additional inline media and rich Editor parity remain pending.
@@ -218,7 +222,7 @@ Phase 1 includes per-page search indexing preferences and automatic exclusion di
 |---|---|---|
 | 0 | Architecture, storage contract, contributor workflow | Initial foundation documented |
 | 1 | Browser setup, sign-in, hierarchical pages, draft preview, publication and revisions | Core workflow, nested page tree, transactional drag-and-drop and accessible sibling ordering verified by HTTP and browser tests; archiving, historical aliases, and authenticated manual redirects also verified. Default and full-width page templates available. Hosting verification and other page controls pending |
-| 2 | Registered blocks, structural editor, drag and drop, preview, autosave and undo | Initial registry, renderer and button-operated structural editor wired to publishing. Session layout undo, redo and opt-in draft autosave implemented. SortableJS drag and drop and core browser interactions verified. Vue migration and remaining builder functionality pending |
+| 2 | Registered blocks, structural editor, drag and drop, preview, autosave and undo | Vue and TypeScript canvas, Tiptap, bounded nested layouts, responsive widths and visibility, live preview, drag-and-drop, draft autosave and undo/redo implemented. Closure remains open for direct column resizing, responsive ordering, row presets and contextual editing on the rendered preview. Shared row, column and widget styling belongs with theme and design infrastructure. |
 | 2B.1 | Widget registry, dashboard, inserter, global settings and parity matrix | Reference inventory, registry, and widget dashboard with search, usage and insertion controls implemented. Category grouping, inserter search and repeater item reordering implemented. Global settings and remaining inserter features pending |
 | 2B.2 | Essential content widgets and shared configuration fields | Initial Button, Button Grid, Heading, Image, Image Grid, Call to Action, Features, Social Links, and Icon widgets available. Remaining widgets and parity work pending |
 | 2B.3 | Media widgets, shared carousel and nested layouts | Pending |

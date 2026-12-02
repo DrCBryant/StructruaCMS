@@ -1,5 +1,7 @@
 # Status
 
+The Page Builder closure audit verified nested draft autosave across reload and publication isolation in the browser suite. Direct column resizing, responsive ordering, saved row presets and contextual editing on the rendered preview remain open. The beta ZIP and clean installation checks are pending.
+
 The Editor supports uploaded video in both structured and visual content.
 
 The Editor supports inline playback of uploaded audio in structured and visual content.

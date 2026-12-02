@@ -2481,6 +2481,15 @@ try {
       assert.match(editedNestedDraft, /Heading edited in the builder/);
       assert.match(editedNestedDraft, /Direct embedded edit/);
       assert.doesNotMatch((await request('index.php?page=nested-layouts')).body, /Direct embedded edit|Heading edited in the builder/);
+      await editorPage.locator('[data-autosave]').check();
+      await nestedEditor.getByRole('button', { name: 'Edit embedded layout' }).click();
+      await editorPage.locator('[data-rows] > fieldset').nth(1).getByLabel('Heading text').fill('Autosaved embedded heading');
+      await editorPage.getByText('Layout saved to draft', { exact: true }).waitFor();
+      await editorPage.reload();
+      await nestedEditor.getByRole('button', { name: 'Edit embedded layout' }).click();
+      assert.equal(await editorPage.locator('[data-rows] > fieldset').nth(1).getByLabel('Heading text').inputValue(), 'Autosaved embedded heading');
+      assert.doesNotMatch((await request('index.php?page=nested-layouts')).body, /Autosaved embedded heading/);
+
       await editorPage.goto(new URL(admin, base).href);
       await editorPage.getByLabel('Reusable layout').selectOption(libraryId);
       await editorPage.getByRole('button', { name: 'Replace with reusable layout' }).click();
