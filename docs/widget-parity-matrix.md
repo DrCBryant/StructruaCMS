@@ -34,7 +34,7 @@ The middle columns describe the required functional scope and intended Structura
 | Blog | Initial published-entry titles and excerpts, category filter, title sorting and entry limit implemented. Pagination, grid, media, dates and configurable metadata remain pending | Collections and entry presentation |
 | Recent Posts | Initial published-entry list, category filter, limit, publication-date ordering and optional date display implemented. Images, excerpts, expanded design and responsive options remain pending | Collections and query builder |
 | Post Carousel | Published collection titles, excerpts, links, entry limits and manual navigation implemented. Category filtering and title sorting implemented; media, autoplay and responsive item counts remain pending | Collections and shared carousel |
-| Author Box | Entry author binding, avatar, biography, role, website, profiles, alignment and design | Author profiles and collection context |
+| Author Box | Initial opt-in page-author profiles include display name, biography, managed avatar and website. Collection-entry binding, role, author archives, profile links and design controls remain pending | Author profiles and collection context |
 | Taxonomy | Collection-local category links and optional published-entry counts and empty categories are implemented. Hierarchical terms, descriptions, display formats and styling remain pending | Taxonomies and archive routing |
 | Layout Builder (Page Builder) | Create and render a complete nested layout | Shared layout engine |
 | Post Content (Page Builder) | Current collection entry body renders in an assigned reusable-layout template. Rich content and expanded controls remain pending | Collection context and rendering |

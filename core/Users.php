@@ -10,6 +10,41 @@ final class Users
         return is_string($name) && preg_match('/\A[a-z][a-z0-9_-]{2,31}\z/', $name) === 1 && $name !== 'admin';
     }
 
+    public static function validateProfile(mixed $profile, mixed $version): void
+    {
+        if (!is_array($profile) || !is_int($version) || $version < 0 || !is_bool($profile['public'] ?? null)
+            || !is_string($profile['displayName'] ?? null) || strlen($profile['displayName']) > 200
+            || ($profile['public'] && trim($profile['displayName']) === '')
+            || !is_string($profile['bio'] ?? null) || strlen($profile['bio']) > 4000
+            || !is_string($profile['website'] ?? null) || !PageDocument::validCanonical($profile['website'])
+            || !is_string($profile['avatar'] ?? null) || ($profile['avatar'] !== ''
+                && !preg_match('/\A\?media=[a-f0-9]{32}\z/', $profile['avatar']))
+            || preg_match('//u', $profile['displayName'] . $profile['bio']) !== 1) {
+            throw new DomainException('Invalid author profile.');
+        }
+    }
+
+    public static function publicAuthor(array $users, ?string $id): ?array
+    {
+        if ($id === null) return null;
+        foreach ($users as $user) {
+            if ($user['id'] === $id && $user['role'] === 'author' && ($user['profile']['public'] ?? false) === true) {
+                return $user['profile'];
+            }
+        }
+        return null;
+    }
+
+    public static function profileMediaUsage(array $users): array
+    {
+        $usage = [];
+        foreach ($users as $name => $user) {
+            $avatar = $user['profile']['avatar'] ?? '';
+            if (preg_match('/\A\?media=([a-f0-9]{32})\z/', $avatar, $match)) $usage[$match[1]][$name] = true;
+        }
+        return $usage;
+    }
+
     public static function validate(mixed $users, mixed $version, mixed $epoch): void
     {
         if (!is_array($users) || count($users) > 100 || !is_int($version) || $version < 0
@@ -24,6 +59,9 @@ final class Users
                 || !is_int($user['authVersion'] ?? null) || $user['authVersion'] < 1
                 || !is_string($user['passwordHash'] ?? null) || password_get_info($user['passwordHash'])['algo'] === null) {
                 throw new DomainException('Invalid user account.');
+            }
+            if (array_key_exists('profile', $user) || array_key_exists('profileVersion', $user)) {
+                self::validateProfile($user['profile'] ?? null, $user['profileVersion'] ?? null);
             }
             $ids[$user['id']] = true;
         }
@@ -77,7 +115,7 @@ final class Users
     public static function permitted(array $actor, string $route, bool $post, string $action): bool
     {
         if ($actor['role'] === 'administrator') return true;
-        if ($route === 'account') return !$post || $action === 'change-password';
+        if ($route === 'account') return !$post || $action === 'change-password' || ($actor['role'] === 'author' && $action === 'save-profile');
         if ($route === 'admin' && $post && $action === 'logout') return true;
         if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);
         if ($actor['role'] === 'author') {

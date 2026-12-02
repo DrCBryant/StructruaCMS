@@ -80,8 +80,10 @@ function render(string $template, array $data): void
             return $store->collections($site);
         });
         Collections::validate($collections);
+        $pageRecord = $data['records'][$data['pageId'] ?? ''] ?? null;
+        $author = Users::publicAuthor($data['site']['users'] ?? [], $pageRecord['authorId'] ?? null);
         $registry = blockRegistry($data['site'], static fn (string $id): ?array =>
-            $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null);
+            $store->locked(fn () => $store->read('media/' . $id)), $collections, $data['pageId'] ?? null, null, $author);
         $layout = Layout::render($data['page']['layout'] ?? ['rows' => []], $registry, $data['preview']);
         $styleNonce = $layout['css'] === '' ? null : base64_encode(random_bytes(24));
         securityPolicy($styleNonce, $data['previewFrame'] ?? false, false,
@@ -117,10 +119,10 @@ function render(string $template, array $data): void
     require Themes::template($data['site'] ?? [], $template);
 }
 
-function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null): BlockRegistry
+function blockRegistry(array $site = [], ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null): BlockRegistry
 {
     $registry = new BlockRegistry();
-    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext);
+    registerCoreBlocks($registry, $mediaMetadata, $collections, $pageId, $entryContext, $author);
     Plugins::register($registry, $site);
     $globals = $site['globalBlocks'] ?? [];
     GlobalBlocks::validate($globals, $site['globalBlocksVersion'] ?? 0);

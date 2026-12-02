@@ -213,6 +213,10 @@ final class Media
             if (isset(SavedWidgets::mediaUsage($site['blockPresets'] ?? [])[$id])) {
                 throw new DomainException('This media item is referenced by a block preset.');
             }
+            Users::validate($site['users'] ?? [], $site['usersVersion'] ?? 0, $site['authEpoch'] ?? '');
+            if (isset(Users::profileMediaUsage($site['users'] ?? [])[$id])) {
+                throw new DomainException('This media item is referenced by an author profile.');
+            }
             if (isset(self::collectionUsage($store->collections($site))[$id])) {
                 throw new DomainException('This media item is referenced by a collection entry or its revision history.');
             }

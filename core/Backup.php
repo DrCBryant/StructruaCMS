@@ -51,6 +51,11 @@ final class Backup
             array_push($expectedMedia, ...self::validateAssetFiles($record, $id, $root . '/media'));
             $media[$id] = $record;
         }
+        foreach (Users::profileMediaUsage($site['users'] ?? []) as $id => $_) {
+            if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== 'image') {
+                throw new DomainException('An author profile references a missing image.');
+            }
+        }
         foreach (Media::collectionUsage($collections) as $id => $_) {
             if (!isset($media[$id]) || ($media[$id]['kind'] ?? 'image') !== 'image') {
                 throw new DomainException('A collection entry references a missing image.');

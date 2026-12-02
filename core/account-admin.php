@@ -1,7 +1,32 @@
 <?php
 declare(strict_types=1);
 
-if ($post) {
+if ($post && $action === 'save-profile') {
+    if ($actor['role'] !== 'author') throw new AccessDeniedException('Profile access denied.');
+    try {
+        $store->locked(function () use ($store, $actor): void {
+            $site = $store->read('site');
+            $user = $site['users'][$actor['name']];
+            $version = $user['profileVersion'] ?? 0;
+            if ((string) $version !== field($_POST, 'profileVersion')) throw new DomainException('Profile changed. Reload and try again.');
+            $profile = ['public' => field($_POST, 'public') === 'yes', 'displayName' => trim(field($_POST, 'displayName')),
+                'bio' => field($_POST, 'bio'), 'website' => trim(field($_POST, 'website')), 'avatar' => field($_POST, 'avatar')];
+            Users::validateProfile($profile, $version + 1);
+            if ($profile['avatar'] !== '') {
+                $asset = $store->read('media/' . substr($profile['avatar'], 7));
+                if ($asset === null || ($asset['kind'] ?? 'image') !== 'image') throw new DomainException('Choose an uploaded image.');
+            }
+            $site['users'][$actor['name']]['profile'] = $profile;
+            $site['users'][$actor['name']]['profileVersion'] = $version + 1;
+            $site['usersVersion'] = ($site['usersVersion'] ?? 0) + 1;
+            $store->write('site', $site);
+        }, true);
+        go(['route' => 'account']);
+    } catch (DomainException $error) {
+        http_response_code(422);
+        $problem = $error->getMessage();
+    }
+} elseif ($post) {
     try {
         if ($action !== 'change-password') throw new DomainException('Choose a valid account action.');
         $password = field($_POST, 'newPassword');
@@ -32,4 +57,5 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
+$site = $store->locked(fn () => $store->read('site'));
 render('account', compact('site', 'actor', 'problem'));

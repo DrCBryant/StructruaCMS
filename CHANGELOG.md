@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add opt-in author profiles and a page Author Box widget.
+
 - Add independent block presets with authenticated builder insertion and media protection.
 
 - Add centrally managed global widgets with live page references, access checks and backup protection.

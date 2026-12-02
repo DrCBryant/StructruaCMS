@@ -886,6 +886,36 @@ try {
   assert.equal((await request(admin, { ...audioPage, slug: 'managed-audio', layout: managedAudioLayout })).status, 303);
   assert.match((await request('index.php?page=managed-audio')).body, new RegExp('src="\\?media=' + audioId + '"'));
   assert.equal((await request(mediaRoute, { action: 'delete', id: audioId, confirm: 'yes' })).status, 422);
+  const beforeAvatar = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
+  assert.equal((await upload(png)).status, 303);
+  const authorAvatarId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeAvatar.has(id));
+  assert.ok(authorAvatarId);
+  const authorProfileRoute = 'index.php?route=account';
+  assert.match((await authorClient(authorProfileRoute)).body, /Author profile/);
+  assert.equal((await viewerClient(authorProfileRoute, { action: 'save-profile', profileVersion: '0' })).status, 403);
+  const profile = { action: 'save-profile', profileVersion: '0', displayName: 'Author <A>', bio: 'A <private> biography', website: 'https://example.test/author', avatar: '?media=' + authorAvatarId };
+  assert.equal((await authorClient(authorProfileRoute, { ...profile, csrf: 'bad' })).status, 403);
+  assert.equal((await authorClient(authorProfileRoute, { ...profile, website: 'javascript:alert(1)' })).status, 422);
+  assert.equal((await authorClient(authorProfileRoute, { ...profile, avatar: '?media=' + pdfId })).status, 422);
+  assert.equal((await authorClient(authorProfileRoute, profile)).status, 303);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: authorAvatarId, confirm: 'yes' })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'update', version: '10', username: 'author1', role: 'author' })).status, 422);
+  const authorBoxLayout = JSON.stringify({ rows: [{ id: 'author-row', columns: [{ id: 'author-column', width: 100, blocks: [
+    { id: 'author-box', type: 'core/author-box', version: 1, attributes: {} },
+  ] }] }] });
+  assert.equal((await editorClient(authorPage.location, { action: 'publish', version: '2', title: 'Author draft', slug: 'author-draft', body: 'Edited privately', layout: authorBoxLayout })).status, 303);
+  assert.doesNotMatch((await request('index.php?page=author-draft')).body, /Author &lt;A&gt;|private&gt; biography/);
+  assert.equal((await authorClient(authorProfileRoute, { ...profile, profileVersion: '1', public: 'yes' })).status, 303);
+  assert.equal((await authorClient(authorProfileRoute, { ...profile, profileVersion: '1', public: 'yes' })).status, 422);
+  const authorPublic = (await request('index.php?page=author-draft')).body;
+  assert.match(authorPublic, /<aside class="widget-author-box" aria-label="Author">/);
+  assert.match(authorPublic, /Author &lt;A&gt;/);
+  assert.match(authorPublic, /A &lt;private&gt; biography/);
+  assert.match(authorPublic, /href="https:\/\/example\.test\/author"/);
+  assert.match(authorPublic, new RegExp('<img src="\\?media=' + authorAvatarId + '" alt=""'));
+  assert.equal((await request(mediaRoute, { action: 'delete', id: authorAvatarId, confirm: 'yes' })).status, 422);
+  assert.match((await request(mediaRoute)).body, /In use by an author profile/);
+
   const beforeGalleryImages = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
   assert.equal((await upload(png)).status, 303);
   const galleryImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeGalleryImages.has(id));
@@ -1781,6 +1811,21 @@ try {
       await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').click();
       assert.equal(await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').getAttribute('aria-selected'), 'true');
       assert.equal(await editorPage.locator('#widget-tabs-global-tabs-two-0-tab').getAttribute('aria-selected'), 'true');
+      const authorContext = await browser.newContext();
+      try {
+        const authorBrowser = await authorContext.newPage();
+        await authorBrowser.goto(new URL(admin, base).href);
+        await authorBrowser.getByLabel('Username').fill('author1');
+        await authorBrowser.getByLabel('Password', { exact: true }).fill(authorPassword);
+        await authorBrowser.getByRole('button', { name: 'Sign in' }).click();
+        await authorBrowser.goto(new URL(authorProfileRoute, base).href);
+        assert.equal(await authorBrowser.getByLabel('Display name').inputValue(), 'Author <A>');
+        assert.equal(await authorBrowser.getByLabel('Make author profile public').isChecked(), true);
+        await authorBrowser.getByRole('button', { name: 'Save author profile' }).click();
+        await authorBrowser.getByRole('heading', { name: 'Author profile' }).waitFor();
+      } finally {
+        await authorContext.close();
+      }
       const visitorContext = await browser.newContext();
       try {
         const visitor = await visitorContext.newPage();
@@ -2320,6 +2365,8 @@ try {
   assert.equal((await request(presetsRoute, { action: 'delete', id: presetId, version: await presetVersion(), confirm: 'yes' })).status, 303);
   assert.equal((await request(presetsRoute + '&load=' + presetId)).status, 404);
   assert.match((await request('index.php?page=independent-preset')).body, /Shared updated/);
+  assert.match((await request('index.php?page=author-draft')).body, /Author &lt;A&gt;/);
+  assert.equal((await request(mediaRoute, { action: 'delete', id: authorAvatarId, confirm: 'yes' })).status, 422);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
   assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);

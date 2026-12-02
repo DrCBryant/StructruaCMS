@@ -1,8 +1,22 @@
 <?php
 declare(strict_types=1);
 
-function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null): void
+function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = null, ?array $collections = null, ?string $pageId = null, ?array $entryContext = null, ?array $author = null): void
 {
+    $registry->register('core/author-box', 'Author Box', 'Collections', 1, [
+        'showAvatar' => ['type' => 'select', 'label' => 'Show avatar', 'default' => 'yes', 'options' => ['yes', 'no']],
+        'showBio' => ['type' => 'select', 'label' => 'Show biography', 'default' => 'yes', 'options' => ['yes', 'no']],
+        'showWebsite' => ['type' => 'select', 'label' => 'Show website', 'default' => 'yes', 'options' => ['yes', 'no']],
+    ], static function (array $settings) use ($author): string {
+        if ($author === null) return '';
+        return '<aside class="widget-author-box" aria-label="Author">'
+            . ($settings['showAvatar'] === 'yes' && $author['avatar'] !== '' ? '<img src="' . escape($author['avatar']) . '" alt="" loading="lazy">' : '')
+            . '<h2>' . escape($author['displayName']) . '</h2>'
+            . ($settings['showBio'] === 'yes' && $author['bio'] !== '' ? '<p class="copy">' . escape($author['bio']) . '</p>' : '')
+            . ($settings['showWebsite'] === 'yes' && $author['website'] !== '' ? '<a href="' . escape($author['website']) . '" rel="noopener noreferrer">Website</a>' : '')
+            . '</aside>';
+    });
+
     $registry->register('core/entry-title', 'Entry Title', 'Collections', 1, [
         'level' => ['type' => 'select', 'label' => 'Heading level', 'default' => 1, 'options' => [1, 2, 3, 4, 5, 6]],
     ], static function (array $settings) use ($entryContext): string {
