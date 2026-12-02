@@ -2455,6 +2455,11 @@ try {
       await embeddedNewRow.getByRole('button', { name: 'Add column', exact: true }).click();
       const embeddedWidths = embeddedNewRow.getByLabel('Width (%)');
       assert.deepEqual(await embeddedWidths.evaluateAll(inputs => inputs.map(input => input.value)), ['50', '50']);
+      const resize = embeddedNewRow.getByRole('slider', { name: 'Resize columns 1 and 2' });
+      await resize.press('ArrowRight');
+      assert.deepEqual(await embeddedWidths.evaluateAll(inputs => inputs.map(input => input.value)), ['51', '49']);
+      await resize.press('ArrowLeft');
+      assert.deepEqual(await embeddedWidths.evaluateAll(inputs => inputs.map(input => input.value)), ['50', '50']);
       await embeddedWidths.first().fill('60');
       await embeddedWidths.last().fill('40');
       await embeddedNewRow.getByRole('button', { name: 'Remove empty column' }).last().click();

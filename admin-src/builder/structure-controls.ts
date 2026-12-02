@@ -71,6 +71,36 @@ export function createStructureControls(id: () => string, commit: (focus?: strin
           },
         })]));
       }
+      const next = row.columns[index + 1];
+      if (next) {
+        const resizeId = column.id + '-resize';
+        const pairWidth = () => (column.width ?? 0) + (next.width ?? 0);
+        const canResize = () => row.columns.every(item => item.width !== null && item.width >= 1)
+          && row.columns.reduce((total, item) => total + (item.width ?? 0), 0) === 100;
+        const updateRange = (event: Event) => {
+          const input = event.currentTarget as HTMLInputElement;
+          input.max = String(Math.max(1, pairWidth() - 1));
+          input.value = String(column.width ?? 1);
+        };
+        controls.push(h('label', ['Resize columns ' + (index + 1) + ' and ' + (index + 2), h('input', {
+          id: 'layout-' + resizeId, type: 'range', min: 1, max: Math.max(1, pairWidth() - 1), value: column.width ?? 1,
+          onFocus: updateRange, onPointerdown: updateRange,
+          onChange: (event: Event) => {
+            const input = event.currentTarget as HTMLInputElement;
+            if (!canResize()) {
+              updateRange(event);
+              input.setCustomValidity('Set valid column widths totaling 100% before resizing.');
+              input.reportValidity();
+              input.setCustomValidity('');
+              return;
+            }
+            const total = pairWidth();
+            column.width = Math.max(1, Math.min(total - 1, input.valueAsNumber));
+            next.width = total - column.width;
+            commit(resizeId);
+          },
+        })]));
+      }
       if (row.columns.length > 1) {
         controls.push(action('Remove empty column', () => {
           row.columns.splice(index, 1);

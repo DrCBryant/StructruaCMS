@@ -1,6 +1,8 @@
 # Status
 
-The Page Builder closure audit verified nested draft autosave across reload and publication isolation in the browser suite. Direct column resizing, responsive ordering, saved row presets and contextual editing on the rendered preview remain open. The beta ZIP and clean installation checks are pending.
+Adjacent columns can be resized with a pointer or keyboard while preserving their combined width.
+
+The Page Builder closure audit verified nested draft autosave across reload and publication isolation in the browser suite. Responsive ordering, saved row presets and contextual editing on the rendered preview remain open. The beta ZIP and clean installation checks are pending.
 
 The Editor supports uploaded video in both structured and visual content.
 

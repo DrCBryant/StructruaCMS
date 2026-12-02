@@ -1,5 +1,7 @@
 # Changelog
 
+Added pointer and keyboard resizing for adjacent Page Builder columns.
+
 Added managed inline video to the Editor widget.
 
 Added managed inline audio to the Editor widget.

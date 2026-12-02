@@ -2712,35 +2712,60 @@ function Da(e, t, n, r) {
 				}, s.columns.some((e) => e.blocks.length > 0))
 			]);
 		},
-		column(e, t) {
-			let r = e.columns[t], i = [Q("label", ["Width (%)", Q("input", {
+		column(e, r) {
+			let i = e.columns[r], s = [Q("label", ["Width (%)", Q("input", {
 				type: "number",
 				required: !0,
 				min: 1,
 				max: 100,
-				value: r.width,
+				value: i.width,
 				onInput: (e) => {
 					let t = e.currentTarget;
-					r.width = Number.isInteger(t.valueAsNumber) ? t.valueAsNumber : null, n(t);
+					i.width = Number.isInteger(t.valueAsNumber) ? t.valueAsNumber : null, n(t);
 				}
 			})])];
-			for (let [e, t] of [["phoneWidth", "Phone column weight"], ["tabletWidth", "Tablet column weight"]]) i.push(Q("label", [t, Q("input", {
+			for (let [e, t] of [["phoneWidth", "Phone column weight"], ["tabletWidth", "Tablet column weight"]]) s.push(Q("label", [t, Q("input", {
 				type: "number",
 				min: 1,
 				max: 100,
 				step: 1,
-				value: r[e],
+				value: i[e],
 				placeholder: "Use base width",
 				onInput: (t) => {
-					let i = t.currentTarget;
-					i.value === "" ? delete r[e] : r[e] = i.valueAsNumber, n(i);
+					let r = t.currentTarget;
+					r.value === "" ? delete i[e] : i[e] = r.valueAsNumber, n(r);
 				}
 			})]));
-			return e.columns.length > 1 && i.push(o("Remove empty column", () => {
-				e.columns.splice(t, 1);
-				let n = e.columns[0];
-				return n.width = (n.width ?? 0) + (r.width ?? 0), e.id;
-			}, r.blocks.length > 0)), a(i);
+			let c = e.columns[r + 1];
+			if (c) {
+				let n = i.id + "-resize", a = () => (i.width ?? 0) + (c.width ?? 0), o = () => e.columns.every((e) => e.width !== null && e.width >= 1) && e.columns.reduce((e, t) => e + (t.width ?? 0), 0) === 100, l = (e) => {
+					let t = e.currentTarget;
+					t.max = String(Math.max(1, a() - 1)), t.value = String(i.width ?? 1);
+				};
+				s.push(Q("label", ["Resize columns " + (r + 1) + " and " + (r + 2), Q("input", {
+					id: "layout-" + n,
+					type: "range",
+					min: 1,
+					max: Math.max(1, a() - 1),
+					value: i.width ?? 1,
+					onFocus: l,
+					onPointerdown: l,
+					onChange: (e) => {
+						let r = e.currentTarget;
+						if (!o()) {
+							l(e), r.setCustomValidity("Set valid column widths totaling 100% before resizing."), r.reportValidity(), r.setCustomValidity("");
+							return;
+						}
+						let s = a();
+						i.width = Math.max(1, Math.min(s - 1, r.valueAsNumber)), c.width = s - i.width, t(n);
+					}
+				})]));
+			}
+			return e.columns.length > 1 && s.push(o("Remove empty column", () => {
+				e.columns.splice(r, 1);
+				let t = e.columns[0];
+				return t.width = (t.width ?? 0) + (i.width ?? 0), e.id;
+			}, i.blocks.length > 0)), a(s);
 		},
 		widget(t, n, i) {
 			let s = n.blocks[i], c = n.id, l = (e) => (n.blocks.splice(i, 1), n.blocks.splice(e, 0, s), s.id);
