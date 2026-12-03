@@ -44,7 +44,7 @@ if ($post) {
                 if ($layoutId === '') unset($collections[$slug]['entryLayout']);
                 else $collections[$slug]['entryLayout'] = $layoutId;
                 ++$collections[$slug]['version'];
-            } elseif (in_array($action, ['add-field', 'rename-field'], true) && isset($collections[$slug])) {
+            } elseif (in_array($action, ['add-field', 'rename-field', 'delete-field'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
                 }
@@ -56,6 +56,13 @@ if ($post) {
                 if ($action === 'rename-field') {
                     if (!isset($fields[$key])) throw new DomainException('Field unavailable.');
                     $collections[$slug]['fields'][$key]['label'] = trim(field($_POST, 'fieldLabel'));
+                } elseif ($action === 'delete-field') {
+                    if (!isset($fields[$key])) throw new DomainException('Field unavailable.');
+                    if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm field removal first.');
+                    if (Collections::fieldUsedByWidgets($store->pages(), $site, $collections[$slug], $slug, $key)) {
+                        throw new DomainException('This field is used by an entry template or saved widget.');
+                    }
+                    $collections[$slug] = Collections::removeUnusedField($collections[$slug], $key);
                 } else {
                     if (isset($fields[$key])) throw new DomainException('Field key already exists.');
                     $type = field($_POST, 'fieldType');

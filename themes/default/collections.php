@@ -42,6 +42,9 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
 <label>Rename <?= escape($definition['label']) ?> <input name="fieldLabel" maxlength="200" required value="<?= escape($definition['label']) ?>"></label>
 <span><?= escape($key) ?>, <?= escape($definition['type']) ?></span> <button name="action" value="rename-field">Rename field</button></form>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm removal of <?= escape($definition['label']) ?></label>
+<button name="action" value="delete-field">Remove field</button></form>
 <?php endforeach; ?>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>

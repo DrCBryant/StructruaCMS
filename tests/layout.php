@@ -406,4 +406,30 @@ try {
     Layout::fromEditor(json_encode($disabledAfter, JSON_THROW_ON_ERROR), $registry, ['core/heading'], $disabledBefore);
     throw new RuntimeException('Accepted a disabled nested widget using an outer widget ID.');
 } catch (DomainException) {}
+$binding = ['id' => 'bound-field', 'type' => 'core/entry-field', 'attributes' => ['key' => 'priority']];
+$loop = ['id' => 'loop', 'type' => 'core/post-loop', 'attributes' => ['collection' => 'news', 'template' => $filterLayout([$binding])]];
+$revisedPage = ['draft' => ['layout' => $filterLayout([])], 'published' => null, 'revisions' => [1 => ['layout' => $filterLayout([$loop])]]];
+check(Collections::fieldUsedByWidgets([$revisedPage], [], [], 'news', 'priority'));
+check(!Collections::fieldUsedByWidgets([$revisedPage], [], [], 'events', 'priority'));
+$entryLayouts = ['reusableLayouts' => ['entry-template' => ['layout' => $filterLayout([$binding])]]];
+check(Collections::fieldUsedByWidgets([], $entryLayouts, ['entryLayout' => 'entry-template'], 'news', 'priority'));
+$globalReference = ['id' => 'global-reference', 'type' => 'core/global-block', 'attributes' => ['reference' => 'bound-global']];
+$entryLayouts['globalBlocks']['bound-global'] = ['block' => $binding];
+$entryLayouts['reusableLayouts']['entry-template']['layout'] = $filterLayout([$globalReference]);
+check(Collections::fieldUsedByWidgets([], $entryLayouts, ['entryLayout' => 'entry-template'], 'news', 'priority'));
+$imageList = ['id' => 'recent', 'type' => 'core/recent-posts', 'attributes' => ['collection' => 'news', 'imageField' => 'photo']];
+$entryLayouts['blockPresets']['image-list'] = ['block' => $imageList];
+check(Collections::fieldUsedByWidgets([], $entryLayouts, [], 'news', 'photo'));
+
+$emptyField = ['fields' => ['priority' => ['type' => 'text']], 'entries' => [
+    ['draft' => ['fields' => ['priority' => '', 'other' => 'Kept']], 'published' => null, 'revisions' => [1 => ['fields' => ['priority' => '']]]],
+]];
+$withoutPriority = Collections::removeUnusedField($emptyField, 'priority');
+check($withoutPriority['fields'] === [] && $withoutPriority['entries'][0]['draft']['fields'] === ['other' => 'Kept']);
+check($withoutPriority['entries'][0]['revisions'][1]['fields'] === [] && $withoutPriority['entries'][0]['published'] === null);
+$emptyField['entries'][0]['revisions'][1]['fields']['priority'] = 'Retained value';
+try {
+    Collections::removeUnusedField($emptyField, 'priority');
+    throw new RuntimeException('Removed a collection field with a retained revision value.');
+} catch (DomainException) {}
 echo "Layout checks passed.\n";

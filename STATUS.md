@@ -1,5 +1,7 @@
 # Status
 
+Collection field labels can be edited, and unused fields can be removed with confirmation. Field removal checks entry snapshots and core template bindings and invalidates older entry forms.
+
 Active plugins can register named choice field types for collections. Added fields retain their choices and labels in the collection schema, so entries can still be edited and published after plugin deactivation.
 
 Active plugins can register read-only dashboard screens for administrators or editors. The bundled Notice screen shows its published label configuration. Screens disappear when the plugin cannot run.

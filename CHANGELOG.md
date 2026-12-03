@@ -1,5 +1,7 @@
 # Changelog
 
+Added confirmed removal of unused collection fields with checks for values and template bindings.
+
 Added plugin-defined collection choice fields with portable validation and rendering.
 
 Added role-aware plugin admin screens with a bundled Notice example.

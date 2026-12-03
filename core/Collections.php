@@ -64,6 +64,75 @@ final class Collections
         foreach (array_keys($collections) as $slug) $visit((string) $slug);
     }
 
+    public static function removeUnusedField(array $collection, string $key): array
+    {
+        foreach ($collection['entries'] as &$entry) {
+            $clear = static function (?array $snapshot) use ($key): ?array {
+                if (($snapshot['fields'][$key] ?? '') !== '') throw new DomainException('This field has a value in an entry or revision.');
+                if ($snapshot !== null) unset($snapshot['fields'][$key]);
+                return $snapshot;
+            };
+            $entry['draft'] = $clear($entry['draft']);
+            $entry['published'] = $clear($entry['published']);
+            foreach ($entry['revisions'] ?? [] as $version => $snapshot) {
+                $entry['revisions'][$version] = $clear($snapshot);
+            }
+        }
+        unset($entry, $collection['fields'][$key]);
+        return $collection;
+    }
+
+    public static function fieldUsedByWidgets(array $pages, array $site, array $collection, string $slug, string $key): bool
+    {
+        $bound = static function (array $layout, array $seen = []) use (&$bound, $site, $key): bool {
+            foreach (Layout::allBlocks($layout) as $block) {
+                if ($block['type'] === 'core/entry-field' && ($block['attributes']['key'] ?? '') === $key) return true;
+                if ($block['type'] !== 'core/global-block') continue;
+                $id = $block['attributes']['reference'] ?? '';
+                $global = $site['globalBlocks'][$id]['block'] ?? null;
+                if ($global !== null && !isset($seen[$id])) {
+                    $global += ['id' => 'global-widget'];
+                    $nested = ['rows' => [['columns' => [['blocks' => [$global]]]]]];
+                    if ($bound($nested, $seen + [$id => true])) return true;
+                }
+            }
+            return false;
+        };
+        $usesLoop = static function (array $layout) use ($slug, $key, $bound): bool {
+            foreach (Layout::allBlocks($layout) as $block) {
+                $attributes = $block['attributes'];
+                if (($attributes['collection'] ?? '') !== $slug) continue;
+                if (in_array($block['type'], ['core/blog', 'core/recent-posts', 'core/post-carousel'], true)
+                    && ($attributes['imageField'] ?? '') === $key) return true;
+                if ($block['type'] !== 'core/post-loop') continue;
+                if ($bound($attributes['template'] ?? ['rows' => []])) return true;
+                foreach ($attributes['elements'] ?? [] as $element) {
+                    if (($element['type'] ?? '') === 'field' && ($element['key'] ?? '') === $key) return true;
+                }
+            }
+            return false;
+        };
+        $layouts = $site['reusableLayouts'] ?? [];
+        $entryLayout = $collection['entryLayout'] ?? '';
+        if (isset($layouts[$entryLayout]) && $bound($layouts[$entryLayout]['layout'])) return true;
+        foreach ($layouts as $item) {
+            if ($usesLoop($item['layout'])) return true;
+        }
+        foreach ($pages as $page) {
+            foreach ([$page['draft'], $page['published'], ...array_values($page['revisions'] ?? [])] as $snapshot) {
+                if ($snapshot !== null && $usesLoop($snapshot['layout'])) return true;
+            }
+        }
+        foreach (['globalBlocks', 'blockPresets'] as $library) {
+            foreach ($site[$library] ?? [] as $item) {
+                $block = $item['block'] + ['id' => 'widget'];
+                $layout = ['rows' => [['columns' => [['blocks' => [$block]]]]]];
+                if ($usesLoop($layout)) return true;
+            }
+        }
+        return false;
+    }
+
     public static function categoryUsedByWidgets(array $pages, array $site, string $collection, string $category): bool
     {
         $usesCategory = static function (array $layout) use ($collection, $category): bool {
