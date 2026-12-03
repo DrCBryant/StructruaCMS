@@ -114,6 +114,7 @@ final class Users
 
     public static function permitted(array $actor, string $route, bool $post, string $action): bool
     {
+        if ($route === 'plugin-screen') return !$post && in_array($actor['role'], ['administrator', 'editor'], true);
         if ($actor['role'] === 'administrator') return true;
         if ($route === 'account') return !$post || $action === 'change-password' || ($actor['role'] === 'author' && $action === 'save-profile');
         if ($route === 'admin' && $post && $action === 'logout') return true;

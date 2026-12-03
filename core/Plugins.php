@@ -90,8 +90,15 @@ final class Plugins
         $migrations = $directory . '/migrations.php';
         if (!is_int($migrationVersion) || $migrationVersion < 0 || $migrationVersion > 10000
             || ($migrationVersion > 0 && (!is_file($migrations) || is_link($migrations)))) return null;
+        $admin = $data['admin'] ?? null;
+        if ($admin !== null) {
+            $screen = $directory . '/admin.php';
+            if (!is_array($admin) || !is_string($admin['label'] ?? null) || trim($admin['label']) === ''
+                || strlen($admin['label']) > 100 || !in_array($admin['role'] ?? null, ['administrator', 'editor'], true)
+                || !is_file($screen) || is_link($screen)) return null;
+        }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion];
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin];
     }
 
     private static function validSetting(mixed $value): bool
@@ -235,6 +242,25 @@ final class Plugins
         $plugin = self::discover()[$id] ?? null;
         if ($plugin === null || !self::isManaged($plugin)) throw new DomainException('Choose a dashboard-installed plugin.');
         ExtensionArchive::remove($plugin['directory']);
+    }
+
+    public static function adminScreens(array $site, array $actor): array
+    {
+        $active = $site['activePlugins'] ?? [];
+        self::validate($active, $site['pluginVersion'] ?? 0);
+        [$running] = self::resolve(self::discover(), $active, $site['pluginMigrationVersions'] ?? []);
+        return array_filter($running, static fn (array $plugin): bool => $plugin['admin'] !== null
+            && ($actor['role'] === 'administrator' || $actor['role'] === $plugin['admin']['role']));
+    }
+
+    public static function adminMarkup(array $plugin, array $site): string
+    {
+        $render = require $plugin['directory'] . '/admin.php';
+        if (!$render instanceof Closure) throw new RuntimeException('Plugin admin entry must return a closure.');
+        $settings = self::configured($plugin, $site['pluginSettings'][$plugin['id']] ?? []);
+        $markup = $render($settings);
+        if (!is_string($markup)) throw new RuntimeException('Plugin admin screen must return HTML.');
+        return $markup;
     }
 
     public static function register(BlockRegistry $registry, array $site): void

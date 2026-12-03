@@ -1,5 +1,7 @@
 # Status
 
+Active plugins can register read-only dashboard screens for administrators or editors. The bundled Notice screen shows its published label configuration. Screens disappear when the plugin cannot run.
+
 Plugin packages can declare versioned settings migrations. Activation applies pending steps, and administrators can migrate already enabled plugins after deployment or restore. Failed steps preserve the previous configuration and migration version.
 
 Plugin manifests can declare editable text settings. The Plugins dashboard validates and saves settings by plugin ID, and the bundled Notice plugin uses its saved label override in public rendering.

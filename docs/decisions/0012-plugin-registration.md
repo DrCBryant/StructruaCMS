@@ -11,3 +11,5 @@ Plugin requirements use minimum numeric versions in the trusted manifest. One bo
 Plugin settings are bounded text values stored in the site record by plugin ID. Changes share the plugin version check and preflight active registration before writing. Backups validate portable setting data independently of installed manifests. Registration receives only keys declared by the current manifest, with declared defaults for unset keys.
 
 Plugin settings migrations use sequential schema steps from a fixed package entry point. Activation or an administrator migration action transforms only the plugin’s stored settings. A single site-record write commits settings, applied schema version and activation after validation and registration preflight. Public requests skip plugin code when its declared settings schema differs from the saved version.
+
+Administrative extensions use manifest-labeled read-only screens backed by a fixed package entry point. The route validates the authenticated role and resolves operational plugins before executing code. Screen HTML is trusted extension output, with untrusted configuration escaped by the extension.

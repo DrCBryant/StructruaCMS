@@ -4,7 +4,7 @@ Plugins are trusted PHP application code. Operator-deployed plugins live under `
 
 The authenticated Plugins dashboard activates and deactivates discovered compatible plugins. Activation checks registration before saving; deactivation stops registering its widgets without deleting their saved layout data. Unknown widgets remain in stored layouts and are identified in draft preview. Search and public rendering use active registrations. A backup stores active plugin IDs but does not include plugin code; missing or incompatible plugins are skipped until installed or deactivated.
 
-Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates and extension points beyond widget registration and the hooks below remain pending.
+Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates and collection field registration remain pending.
 
 ## Actions and filters
 
@@ -51,3 +51,9 @@ return [
 Activation runs pending steps in order. For an already enabled plugin, use **Apply migrations** in Plugins after deploying compatible code or restoring an older backup. Pending or newer-than-supported schemas block plugin registration and its dependents until compatible settings and code are available.
 
 Callbacks run under the site write lock. Return the transformed settings without filesystem writes, network calls, or additional store operations. Structura validates each intermediate result and commits the final settings and schema version together after registration preflight. Keep every step needed by supported installations and backups. Deactivation and removal preserve schema versions.
+
+## Dashboard screens
+
+Add an optional `admin` manifest entry with a label and a role, such as `"admin": {"label": "Notice widget", "role": "editor"}`. Use `administrator` for administrator-only screens or `editor` to include editors. Include `admin.php` at the package root. It returns a closure accepting the same settings array as widget registration and returning HTML for the dashboard panel.
+
+The Pages dashboard links to screens for authorized users of active, operational plugins. The screen route rechecks plugin availability and the current role before running its entry point. The screen is read-only. Use the Plugins dashboard to edit manifest settings, and escape untrusted values in returned HTML. See the bundled Notice plugin for an example.

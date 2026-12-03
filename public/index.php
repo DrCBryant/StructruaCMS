@@ -63,7 +63,7 @@ try {
         require dirname(__DIR__) . '/core/contact-public.php';
         return;
     }
-    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'layouts', 'users', 'account', 'global-blocks', 'block-presets'], true)) {
+    if (in_array($route, ['admin', 'preview', 'widgets', 'media', 'redirects', 'backups', 'backup-download', 'collections', 'collection-preview', 'submissions', 'themes', 'design', 'plugins', 'plugin-screen', 'layouts', 'users', 'account', 'global-blocks', 'block-presets'], true)) {
         require dirname(__DIR__) . '/core/admin.php';
         return;
     }

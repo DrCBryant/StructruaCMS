@@ -77,6 +77,21 @@ if ($route === 'layouts') {
     return;
 }
 
+if ($route === 'plugin-screen') {
+    $id = field($_GET, 'plugin');
+    $site = $store->locked(fn () => $store->read('site'));
+    $currentActor = Users::actor($site, $_SESSION['identity'] ?? null);
+    if ($currentActor === null) throw new AccessDeniedException('Access revoked.');
+    $screen = Plugins::adminScreens($site, $currentActor)[$id] ?? null;
+    if ($screen === null) {
+        http_response_code(404);
+        exit('Plugin screen unavailable.');
+    }
+    $markup = Plugins::adminMarkup($screen, $site);
+    render('plugin-screen', compact('site', 'screen', 'markup'));
+    return;
+}
+
 if ($route === 'plugins') {
     require __DIR__ . '/plugins-admin.php';
     return;

@@ -2083,6 +2083,15 @@ try {
   assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
   assert.match((await request(pluginsRoute)).body, /Notice label override/);
+  const noticeScreen = 'index.php?route=plugin-screen&plugin=notice';
+  assert.match((await request(admin)).body, /Plugin screens[\s\S]*Notice widget/);
+  assert.match((await editorClient(admin)).body, /Plugin screens[\s\S]*Notice widget/);
+  assert.doesNotMatch((await request(noticeScreen, undefined, true)).body, /Published notice label/);
+  assert.equal((await viewerClient(noticeScreen)).status, 403);
+  assert.equal((await editorClient(noticeScreen)).status, 200);
+  assert.equal((await request(noticeScreen, { action: 'save' })).status, 403);
+  assert.equal((await request(noticeScreen)).robots, 'noindex, nofollow');
+
   const settingsVersion = await pluginVersion();
   const noticeSettings = { action: 'save-settings', plugin: 'notice', version: settingsVersion, 'settings[label]': 'Site <bulletin>' };
   assert.equal((await request(pluginsRoute, { ...noticeSettings, csrf: 'bad' })).status, 403);
@@ -2092,7 +2101,12 @@ try {
   assert.equal((await request(pluginsRoute, noticeSettings)).status, 422);
   assert.match((await request(pluginsRoute)).body, /value="Site &lt;bulletin&gt;"/);
   assert.match((await request('index.php?page=plugin-page')).body, /Site &lt;bulletin&gt;/);
+  assert.match((await editorClient(noticeScreen)).body, /<dd>Site &lt;bulletin&gt;<\/dd>/);
+
   assert.equal((await request(pluginsRoute, { action: 'deactivate', plugin: 'notice', version: await pluginVersion() })).status, 303);
+  assert.equal((await editorClient(noticeScreen)).status, 404);
+  assert.doesNotMatch((await editorClient(admin)).body, /route=plugin-screen/);
+
   assert.equal((await request(pluginsRoute, { action: 'activate', plugin: 'notice', version: await pluginVersion() })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /Site &lt;bulletin&gt;/);
   assert.equal((await request(pluginsRoute, { ...noticeSettings, version: await pluginVersion(), 'settings[label]': '' })).status, 303);
@@ -2105,8 +2119,9 @@ try {
       execFileSync(php, [...phpArgs, '-r', `
         $zip = new ZipArchive();
         if ($zip->open($argv[1], ZipArchive::CREATE) !== true) exit(1);
-        $zip->addFromString('plugin.json', json_encode(['id' => $argv[2], 'name' => 'Packaged Notice', 'version' => '1.0.0', 'minPhp' => $argv[3], 'requires' => $argv[2] === 'notice' ? [] : ['notice' => $argv[4]], 'settings' => ['label' => ['label' => 'Packaged label', 'default' => '']], 'migrationVersion' => 2]));
+        $zip->addFromString('plugin.json', json_encode(['id' => $argv[2], 'name' => 'Packaged Notice', 'version' => '1.0.0', 'minPhp' => $argv[3], 'requires' => $argv[2] === 'notice' ? [] : ['notice' => $argv[4]], 'settings' => ['label' => ['label' => 'Packaged label', 'default' => '']], 'migrationVersion' => 2, 'admin' => ['role' => 'administrator', 'label' => 'Packaged management']]));
         $zip->addFromString('plugin.php', '<?php return require __DIR__ . "/parts/notice.php";');
+        $zip->addFromString('admin.php', '<?php return static fn (array $s): string => "<p>Packaged administration</p>";');
         $zip->addFromString('parts/notice.php', str_replace("notice/notice", "packaged-notice/notice", file_get_contents("plugins/notice/plugin.php")));
         $zip->addFromString('migrations.php', $argv[2] === 'broken-migration'
           ? '<?php return [1 => static fn (array $s): array => ["label" => "Partial"], 2 => static fn (): array => throw new RuntimeException("Broken migration")];'
@@ -2143,6 +2158,11 @@ try {
     assert.equal((await changePlugin('activate', 'notice')).status, 303);
 
     assert.equal((await changePlugin('activate')).status, 303);
+    const packagedScreen = 'index.php?route=plugin-screen&plugin=packaged-notice';
+    assert.match((await request(packagedScreen)).body, /Packaged administration/);
+    assert.equal((await editorClient(packagedScreen)).status, 404);
+    assert.doesNotMatch((await editorClient(admin)).body, /Packaged management/);
+
     assert.equal((await changePlugin('remove')).status, 422);
     const blockedDeactivation = await changePlugin('deactivate', 'notice');
     assert.equal(blockedDeactivation.status, 422);

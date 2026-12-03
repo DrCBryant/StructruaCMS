@@ -22,6 +22,14 @@
 <?= token() ?><button name="action" value="logout">Sign out</button>
 </form>
 </header>
+<?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?>
+<?php $pluginScreens = Plugins::adminScreens($site, $actor); ?>
+<?php if ($pluginScreens !== []): ?><nav class="actions" aria-label="Plugin screens">
+<?php foreach ($pluginScreens as $key => $pluginScreen): ?>
+<a href="<?= escape(url(['route' => 'plugin-screen', 'plugin' => $key])) ?>"><?= escape($pluginScreen['admin']['label']) ?></a>
+<?php endforeach; ?>
+</nav><?php endif; ?>
+<?php endif; ?>
 <main id="main" class="workspace">
 <?php if ($actor['role'] === 'author'): ?>
 <aside class="panel"><h2>My pages</h2><p><a href="<?= escape(url(['route' => 'admin'])) ?>">New page</a></p><ul>

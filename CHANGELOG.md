@@ -1,5 +1,7 @@
 # Changelog
 
+Added role-aware plugin admin screens with a bundled Notice example.
+
 Added versioned plugin settings migrations with atomic activation and upgrade handling.
 
 Added persistent plugin settings with a working Notice plugin configuration.
