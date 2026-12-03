@@ -1,5 +1,7 @@
 # Roadmap
 
+Live Editor selection, phone preview and draft isolation passed on the compact canvas. Reusable layouts and rich-text inspectors remain in the browser acceptance pass.
+
 Pointer-driven row ordering and cross-column widget moves passed on the compact canvas. Continue broader browser coverage for live preview, reusable layouts and rich editors.
 
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.

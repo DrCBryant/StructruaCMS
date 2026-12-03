@@ -1,5 +1,7 @@
 # Status
 
+Chrome verified that selecting a heading in Live Editor opens its inspector and updates the rendered preview. A signed-out browser retained the published heading before and after draft save. Phone preview measured 375 pixels.
+
 Chrome verified dragging widgets between occupied and empty columns, reordering rows with the drag handle, and persisting the resulting structure after saving a draft.
 
 Page Builder visual acceptance is reopened. Chrome verified proportional columns, contextual widget edits, draft persistence, resizing, undo, and nested insertion and navigation. Desktop and mobile captures are in docs/builder-screenshots. The broader browser regression suite still needs adaptation to the new interaction model.
