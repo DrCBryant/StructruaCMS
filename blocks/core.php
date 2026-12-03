@@ -945,7 +945,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         foreach ($collections[$slug]['entries'] as $id => $entry) {
             $snapshot = $entry['published'];
             if ($snapshot === null || ($settings['category'] !== ''
-                && !in_array($settings['category'], $snapshot['categories'] ?? [], true))) continue;
+                && !isset(Collections::categoryAncestors($collections[$slug], $snapshot['categories'] ?? [])[$settings['category']]))) continue;
             $items[$id] = ['snapshot' => $snapshot, 'publishedAt' => $entry['publishedAt'] ?? ''];
         }
         if ($settings['order'] !== 'default') {
@@ -1109,7 +1109,7 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
         $counts = array_fill_keys(array_keys($collection['categories'] ?? []), 0);
         foreach ($collection['entries'] as $entry) {
             if ($entry['published'] === null) continue;
-            foreach ($entry['published']['categories'] ?? [] as $category) ++$counts[$category];
+            foreach (Collections::categoryAncestors($collection, $entry['published']['categories'] ?? []) as $category => $_) ++$counts[$category];
         }
         $items = '';
         foreach ($collection['categories'] ?? [] as $key => $label) {

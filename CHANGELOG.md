@@ -1,5 +1,7 @@
 # Changelog
 
+Added hierarchical collection categories and descendant-aware archives, widgets and counts.
+
 Added confirmed removal of unused collection fields with checks for values and template bindings.
 
 Added plugin-defined collection choice fields with portable validation and rendering.

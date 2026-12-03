@@ -162,12 +162,50 @@ final class Collections
         return false;
     }
 
+    public static function categoryAncestors(array $collection, array $assigned): array
+    {
+        $parents = $collection['categoryParents'] ?? [];
+        $expanded = [];
+        foreach ($assigned as $key) {
+            while ($key !== null && !isset($expanded[$key])) {
+                $expanded[$key] = true;
+                $key = $parents[$key] ?? null;
+            }
+        }
+        return $expanded;
+    }
+
+    public static function categoryLabels(array $collection): array
+    {
+        $categories = $collection['categories'] ?? [];
+        $labels = [];
+        foreach ($categories as $key => $name) {
+            $ancestors = array_reverse(array_keys(self::categoryAncestors($collection, [$key])));
+            $labels[$key] = implode(' / ', array_map(static fn (string $id): string => $categories[$id], $ancestors));
+        }
+        return $labels;
+    }
+
+    private static function validateCategoryParents(mixed $parents, array $categories): void
+    {
+        if (!is_array($parents) || count($parents) > count($categories)) throw new DomainException('Invalid category hierarchy.');
+        foreach ($parents as $key => $parent) {
+            if (!isset($categories[$key]) || !is_string($parent) || !isset($categories[$parent])) {
+                throw new DomainException('Choose an available parent category.');
+            }
+        }
+        foreach ($parents as $key => $parent) {
+            $ancestors = self::categoryAncestors(['categoryParents' => $parents], [$parent]);
+            if (isset($ancestors[$key])) throw new DomainException('Categories cannot form a cycle.');
+        }
+    }
+
     public static function archivePage(array $collection, string $category, int $page): array
     {
         $published = [];
         foreach ($collection['entries'] as $id => $entry) {
             if ($entry['published'] === null || ($category !== ''
-                && !in_array($category, $entry['published']['categories'] ?? [], true))) continue;
+                && !isset(self::categoryAncestors($collection, $entry['published']['categories'] ?? [])[$category]))) continue;
             $published[$id] = $entry['published'];
         }
         $perPage = $collection['archivePageSize'] ?? 20;
@@ -225,6 +263,7 @@ final class Collections
                     throw new DomainException('Invalid collection category.');
                 }
             }
+            self::validateCategoryParents($collection['categoryParents'] ?? [], $categories);
             foreach ($collection['entries'] as $id => $entry) {
                 if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || !is_array($entry)
                     || !is_int($entry['version'] ?? null) || $entry['version'] < 1

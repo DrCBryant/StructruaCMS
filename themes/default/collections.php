@@ -25,11 +25,17 @@
 <label>Entry template <select aria-label="Entry template" name="layoutId"><option value="">Default</option><?php foreach ($site['reusableLayouts'] ?? [] as $id => $item): ?><option value="<?= escape($id) ?>" <?= ($collection['entryLayout'] ?? '') === $id ? 'selected' : '' ?>><?= escape($item['title']) ?></option><?php endforeach; ?></select></label>
 <button name="action" value="set-entry-layout">Set entry template</button></form>
 <h3>Categories</h3>
+<?php $categoryLabels = Collections::categoryLabels($collection); ?>
 <?php foreach ($collection['categories'] ?? [] as $key => $label): ?>
-<section><h4><?= escape($label) ?> (<?= escape($key) ?>)</h4>
+<section><h4><?= escape($categoryLabels[$key]) ?> (<?= escape($key) ?>)</h4>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="categoryKey" value="<?= escape($key) ?>">
 <label>Rename <?= escape($label) ?> <input name="categoryLabel" maxlength="200" required value="<?= escape($label) ?>"></label>
 <button name="action" value="rename-category">Rename category</button></form>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="categoryKey" value="<?= escape($key) ?>">
+<label>Parent category <select name="categoryParent"><option value="">None</option>
+<?php foreach ($categoryLabels as $parent => $path): if ($parent === $key) continue; ?>
+<option value="<?= escape($parent) ?>"<?= ($collection['categoryParents'][$key] ?? '') === $parent ? ' selected' : '' ?>><?= escape($path) ?></option>
+<?php endforeach; ?></select></label><button name="action" value="move-category">Move category</button></form>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="categoryKey" value="<?= escape($key) ?>">
 <label><input type="checkbox" name="confirm" value="yes"> Confirm category deletion</label><button name="action" value="delete-category">Delete category</button></form></section>
 <?php endforeach; ?>
@@ -109,7 +115,7 @@ $renderCategories = static function (array $categories, array $assigned, int $ve
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
 <label>Entry title <input name="title" maxlength="200" required value="<?= escape($entry['draft']['title']) ?>"></label>
 <label>Entry content <textarea name="body" maxlength="100000"><?= escape($entry['draft']['body']) ?></textarea></label>
-<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], $entry['draft']['fields'] ?? []); ?><?php $renderCategories($collection['categories'] ?? [], $entry['draft']['categories'] ?? [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
+<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], $entry['draft']['fields'] ?? []); ?><?php $renderCategories($categoryLabels, $entry['draft']['categories'] ?? [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
 <span><?= $entry['published'] === null ? 'Draft' : 'Published' ?></span><button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php if (!empty($entry['revisions'])): ?>
 <form method="post"><?= token() ?><input type="hidden" name="id" value="<?= escape($id) ?>"><input type="hidden" name="version" value="<?= escape((string) $entry['version']) ?>">
@@ -123,7 +129,7 @@ $renderCategories = static function (array $categories, array $assigned, int $ve
 <?php endforeach; ?>
 <h3>New entry</h3><form method="post"><?= token() ?><input type="hidden" name="version" value="0">
 <label>Entry title <input name="title" maxlength="200" required></label><label>Entry content <textarea name="body" maxlength="100000"></textarea></label>
-<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], []); ?><?php $renderCategories($collection['categories'] ?? [], [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
+<input type="hidden" name="fieldVersion" value="<?= escape((string) ($collection['fieldVersion'] ?? count($collection['fields'] ?? []))) ?>"><?php $renderFields($collection['fields'] ?? [], []); ?><?php $renderCategories($categoryLabels, [], $collection['categoryVersion'] ?? count($collection['categories'] ?? [])); ?>
 <button name="action" value="save-entry">Save draft</button><button name="action" value="publish-entry">Publish</button></form>
 <?php endif; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

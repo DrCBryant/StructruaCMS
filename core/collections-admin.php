@@ -78,7 +78,7 @@ if ($post) {
                 }
                 $collections[$slug]['fieldVersion'] = $fieldVersion + 1;
                 ++$collections[$slug]['version'];
-            } elseif (in_array($action, ['add-category', 'rename-category', 'delete-category'], true) && isset($collections[$slug])) {
+            } elseif (in_array($action, ['add-category', 'rename-category', 'move-category', 'delete-category'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
                 }
@@ -96,8 +96,15 @@ if ($post) {
                     throw new DomainException('Category unavailable.');
                 } elseif ($action === 'rename-category') {
                     $collections[$slug]['categories'][$key] = trim(field($_POST, 'categoryLabel'));
+                } elseif ($action === 'move-category') {
+                    $parent = field($_POST, 'categoryParent');
+                    if ($parent === '') unset($collections[$slug]['categoryParents'][$key]);
+                    else $collections[$slug]['categoryParents'][$key] = $parent;
                 } else {
                     if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm category deletion first.');
+                    if (in_array($key, $collections[$slug]['categoryParents'] ?? [], true)) {
+                        throw new DomainException('Move this category’s children before deleting it.');
+                    }
                     foreach ($collections[$slug]['entries'] as $entry) {
                         foreach ([$entry['draft'], $entry['published'], ...array_values($entry['revisions'] ?? [])] as $snapshot) {
                             if ($snapshot !== null && in_array($key, $snapshot['categories'] ?? [], true)) {
@@ -111,7 +118,7 @@ if ($post) {
                     if (Collections::categoryUsedByWidgets($store->pages(), $site, $slug, $key)) {
                         throw new DomainException('Category is used by a saved widget filter.');
                     }
-                    unset($collections[$slug]['categories'][$key]);
+                    unset($collections[$slug]['categories'][$key], $collections[$slug]['categoryParents'][$key]);
                 }
                 $collections[$slug]['categoryVersion'] = $categoryVersion + 1;
                 ++$collections[$slug]['version'];

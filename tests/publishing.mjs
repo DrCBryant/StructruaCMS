@@ -561,6 +561,26 @@ try {
   assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta' })).status, 422);
   assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta', confirm: 'yes' })).status, 303);
   assert.match((await request(categoryAdmin)).body, /name="categoryVersion" value="6"/);
+  const hierarchy = collectionsAdmin + '&collection=category-tree';
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'category-tree', title: 'Category tree' })).status, 303);
+  assert.equal((await request(hierarchy, { action: 'add-category', version: '1', categoryKey: 'parent', categoryLabel: 'Parent' })).status, 303);
+  assert.equal((await request(hierarchy, { action: 'add-category', version: '2', categoryKey: 'child', categoryLabel: 'Child' })).status, 303);
+  const moveChild = { action: 'move-category', version: '3', categoryKey: 'child', categoryParent: 'parent' };
+  assert.equal((await request(hierarchy, { ...moveChild, categoryParent: 'missing' })).status, 422);
+  assert.equal((await request(hierarchy, moveChild)).status, 303);
+  assert.match((await request(hierarchy)).body, /Parent \/ Child/);
+  assert.equal((await request(hierarchy, { ...moveChild, version: '4', categoryKey: 'parent', categoryParent: 'child' })).status, 422);
+  assert.equal((await request(hierarchy, { action: 'delete-category', version: '4', categoryKey: 'parent', confirm: 'yes' })).status, 422);
+  const childEntry = { action: 'publish-entry', id: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', version: '0', categoryVersion: '3', title: 'Child story', body: '', 'categories[]': 'child' };
+  assert.equal((await request(hierarchy, childEntry)).status, 303);
+  const parentArchive = 'index.php?collection=category-tree&category=parent';
+  assert.match((await request(parentArchive)).body, /Child story/);
+  assert.equal((await request(hierarchy, { ...moveChild, version: '5', categoryParent: '' })).status, 303);
+  assert.doesNotMatch((await request(parentArchive)).body, /Child story/);
+  assert.match((await request('index.php?collection=category-tree&category=child')).body, /Child story/);
+  assert.equal((await request(hierarchy, { action: 'delete-entry', id: childEntry.id, version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(hierarchy, { action: 'delete-collection', version: '7', confirm: 'yes' })).status, 303);
+
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'articles', title: 'Articles' })).status, 303);
   const articlesAdmin = collectionsAdmin + '&collection=articles';
   assert.equal((await request(articlesAdmin, { action: 'add-category', version: '1', categoryKey: 'community', categoryLabel: 'Community' }, true)).status, 403);

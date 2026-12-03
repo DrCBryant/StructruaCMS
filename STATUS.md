@@ -1,5 +1,7 @@
 # Status
 
+Collection categories can be moved under a parent while retaining their slugs and entry assignments. Parent archives, collection widgets and taxonomy counts include published entries in descendant categories.
+
 Collection field labels can be edited, and unused fields can be removed with confirmation. Field removal checks entry snapshots and core template bindings and invalidates older entry forms.
 
 Active plugins can register named choice field types for collections. Added fields retain their choices and labels in the collection schema, so entries can still be edited and published after plugin deactivation.

@@ -432,4 +432,17 @@ try {
     Collections::removeUnusedField($emptyField, 'priority');
     throw new RuntimeException('Removed a collection field with a retained revision value.');
 } catch (DomainException) {}
+$hierarchy = ['categories' => ['top' => 'Top', 'middle' => 'Middle', 'leaf' => 'Leaf'],
+    'categoryParents' => ['leaf' => 'middle', 'middle' => 'top']];
+check(Collections::categoryLabels($hierarchy)['leaf'] === 'Top / Middle / Leaf');
+check(array_keys(Collections::categoryAncestors($hierarchy, ['leaf', 'top', 'middle'])) === ['leaf', 'middle', 'top']);
+check(array_keys(Collections::categoryAncestors([], ['flat'])) === ['flat']);
+$hierarchy['entries'] = ['fixture' => ['published' => ['title' => 'Tree story', 'body' => '', 'categories' => ['leaf', 'top']]]];
+$taxonomyRegistry = new BlockRegistry();
+registerCoreBlocks($taxonomyRegistry, null, ['tree' => $hierarchy]);
+$taxonomyMarkup = $taxonomyRegistry->render(['type' => 'core/taxonomy', 'id' => 'taxonomy', 'version' => 1,
+    'attributes' => ['collection' => 'tree', 'showCounts' => 'yes']]);
+check(str_contains($taxonomyMarkup, 'category=top">Top</a> (1)'));
+check(str_contains($taxonomyMarkup, 'category=middle">Middle</a> (1)'));
+
 echo "Layout checks passed.\n";
