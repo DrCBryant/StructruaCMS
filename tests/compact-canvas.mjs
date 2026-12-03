@@ -89,6 +89,30 @@ try {
   await nested.click();
   await dialog.getByRole('button', {name:'Remove widget'}).click();
   assert.equal(await page.locator('[data-column-id="column-00"] fieldset').count(), 1);
+  await page.setViewportSize({ width: 1440, height: 1800 });
+  async function drag(handle, target) {
+    await handle.scrollIntoViewIfNeeded();
+    const source = await handle.boundingBox();
+    const destination = await target.boundingBox();
+    assert.ok(source && destination);
+    await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(destination.x + destination.width / 2, destination.y + 6, { steps: 20 });
+    await pause(200);
+    await page.mouse.up();
+  }
+  await drag(page.locator('#layout-block-11 .widget-grip'), page.locator('#layout-block-10'));
+  await page.locator('[data-column-id="column-10"] #layout-block-11').waitFor();
+  assert.equal(await page.locator('[data-column-id="column-11"] > fieldset').count(), 0);
+  await drag(page.locator('#layout-block-10 .widget-grip'), page.locator('[data-column-id="column-11"]'));
+  await page.locator('[data-column-id="column-11"] #layout-block-10').waitFor();
+  await drag(page.locator('#layout-row-2 .row-grip'), page.locator('#layout-row-1'));
+  await page.waitForFunction(() => document.querySelector('[data-rows]').children[1].id === 'layout-row-2');
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await page.locator('[data-column-id="column-11"] #layout-block-10').waitFor();
+  const persisted = JSON.parse(await page.locator('[name=layout]').inputValue());
+  assert.deepEqual(persisted.rows.map(row => row.id), ['row-0', 'row-2', 'row-1']);
+  assert.deepEqual(persisted.rows[2].columns.map(column => column.blocks.map(block => block.id)), [['block-11'], ['block-10']]);
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {
   await browser?.close();

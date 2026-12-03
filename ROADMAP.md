@@ -1,5 +1,7 @@
 # Roadmap
 
+Pointer-driven row ordering and cross-column widget moves passed on the compact canvas. Continue broader browser coverage for live preview, reusable layouts and rich editors.
+
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.
 
 The public_html layout passed local Apache installation and private-path checks. Verify Linux shared hosting next.

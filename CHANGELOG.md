@@ -1,5 +1,7 @@
 # Changelog
 
+Added a compact builder browser regression for pointer-driven row and widget moves and persisted draft order.
+
 Reworked the page editing workspace with proportional columns, compact widget cards and contextual settings.
 
 Added an Apache public_html entry point and default-deny .htaccess rules.
