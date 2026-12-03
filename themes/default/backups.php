@@ -6,6 +6,7 @@
 </header>
 <main id="main" class="panel">
 <h1>Back up and restore</h1>
+<p>Structura CMS version <?= escape($version === '' ? 'unpackaged build' : $version) ?></p>
 <p>Backups contain site settings, pages, revisions, media files, and responsive image variants. The administrator password hash is included so the site can be restored completely. Backups exclude sign-in throttling and active sessions.</p>
 <?php if ($restored): ?><p role="status">Backup restored. The current session remains signed in; use the restored administrator password on your next sign-in.</p><?php endif; ?>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>

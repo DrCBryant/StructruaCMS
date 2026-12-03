@@ -3,6 +3,53 @@ declare(strict_types=1);
 
 final class ContactForms
 {
+    public static function networkLimit(array $site): int
+    {
+        $limit = $site['contactNetworkLimit'] ?? 30;
+        if (!is_int($limit) || $limit < 1 || $limit > 60) {
+            throw new DomainException('Choose a network limit from 1 to 60 submissions per minute.');
+        }
+        return $limit;
+    }
+
+    public static function reserveSubmission(Store $store, array $site, string $remoteAddress, int $now): void
+    {
+        $window = intdiv($now, 60);
+        $bucket = $store->read('contact-throttle');
+        if (($bucket['minute'] ?? -1) !== $window) $bucket = ['schemaVersion' => 1, 'minute' => $window, 'total' => 0, 'networks' => []];
+
+        $address = @inet_pton($remoteAddress);
+        if (is_string($address) && strlen($address) === 16) {
+            $mapped = str_repeat("\0", 10) . "\xff\xff";
+            $address = str_starts_with($address, $mapped) ? substr($address, 12) : substr($address, 0, 8);
+        }
+        $key = hash_hmac('sha256', $window . ':' . ($address ?: ''), $site['passwordHash']);
+        $count = $bucket['networks'][$key] ?? 0;
+        if ($count >= self::networkLimit($site) || $bucket['total'] >= 120) {
+            throw new DomainException('Please wait before sending another message.');
+        }
+        $bucket['networks'][$key] = $count + 1;
+        ++$bucket['total'];
+        $store->write('contact-throttle', $bucket);
+    }
+
+    public static function retentionDays(array $site): int
+    {
+        $days = $site['submissionRetentionDays'] ?? 0;
+        $version = $site['submissionRetentionVersion'] ?? 0;
+        if (!is_int($days) || $days < 0 || $days > 3650 || !is_int($version) || $version < 0) {
+            throw new DomainException('Invalid contact retention settings.');
+        }
+        return $days;
+    }
+
+    public static function retainedSubmissions(array $items, int $days, int $now): array
+    {
+        if ($days === 0) return $items;
+        $cutoff = $now - $days * 86400;
+        return array_values(array_filter($items, static fn (array $item): bool => $item['created'] >= $cutoff));
+    }
+
     public static function publishedWidget(Store $store, string $pageId, string $widgetId): ?array
     {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $pageId) || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/', $widgetId)) return null;

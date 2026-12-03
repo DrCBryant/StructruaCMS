@@ -34,6 +34,7 @@ require dirname(__DIR__) . '/core/Media.php';
 require dirname(__DIR__) . '/core/Pages.php';
 require dirname(__DIR__) . '/core/Collections.php';
 require dirname(__DIR__) . '/core/ContactForms.php';
+require dirname(__DIR__) . '/core/ContactDelivery.php';
 require dirname(__DIR__) . '/core/Themes.php';
 require dirname(__DIR__) . '/core/ExtensionArchive.php';
 require dirname(__DIR__) . '/core/Design.php';
@@ -58,7 +59,7 @@ if ($requestPath !== $scriptPath && $requestPath !== $directoryPath) {
 securityPolicy();
 
 try {
-    $store = new Store(getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage',
+    $store = new Store(defined('STRUCTURA_HOSTED_ROOT') ? STRUCTURA_HOSTED_ROOT . '/storage' : (getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage'),
         $_SERVER['DOCUMENT_ROOT'] ?? '');
     Themes::setPackageRoot($store->themePackageRoot());
     Plugins::setPackageRoot($store->pluginPackageRoot());

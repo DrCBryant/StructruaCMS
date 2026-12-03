@@ -4,12 +4,12 @@
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <h2>Create account</h2><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['usersVersion'] ?? 0)) ?>">
 <label>Username <input name="username" minlength="3" maxlength="32" pattern="[a-z][a-z0-9_-]{2,31}" required autocomplete="off"></label>
-<label>Role <select name="role"><option value="editor">Editor</option><option value="author">Author</option><option value="viewer">Viewer</option></select></label>
+<label>Role <select name="role"><?php foreach (Users::NAMED_ROLES as $role => $label): ?><option value="<?= escape($role) ?>"<?= $role === 'editor' ? ' selected' : '' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
 <label>Password <input name="password" type="password" minlength="12" maxlength="72" required autocomplete="new-password"></label>
 <button name="action" value="create">Create account</button></form>
 <?php foreach ($users as $name => $user): ?><section><h2><?= escape($name) ?></h2>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['usersVersion'] ?? 0)) ?>"><input type="hidden" name="username" value="<?= escape($name) ?>">
-<label>Role <select name="role"><option value="editor" <?= $user['role'] === 'editor' ? 'selected' : '' ?>>Editor</option><option value="author" <?= $user['role'] === 'author' ? 'selected' : '' ?>>Author</option><option value="viewer" <?= $user['role'] === 'viewer' ? 'selected' : '' ?>>Viewer</option></select></label>
+<label>Role <select name="role"><?php foreach (Users::NAMED_ROLES as $role => $label): ?><option value="<?= escape($role) ?>"<?= $user['role'] === $role ? ' selected' : '' ?>><?= escape($label) ?></option><?php endforeach; ?></select></label>
 <label>New password (optional) <input name="password" type="password" minlength="12" maxlength="72" autocomplete="new-password"></label>
 <button name="action" value="update">Update <?= escape($name) ?></button></form>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['usersVersion'] ?? 0)) ?>"><input type="hidden" name="username" value="<?= escape($name) ?>">

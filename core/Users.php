@@ -5,6 +5,7 @@ final class AccessDeniedException extends RuntimeException {}
 
 final class Users
 {
+    public const NAMED_ROLES = ['administrator' => 'Administrator', 'editor' => 'Editor', 'author' => 'Author', 'viewer' => 'Viewer'];
     public static function validName(mixed $name): bool
     {
         return is_string($name) && preg_match('/\A[a-z][a-z0-9_-]{2,31}\z/', $name) === 1 && $name !== 'admin';
@@ -55,7 +56,7 @@ final class Users
         foreach ($users as $name => $user) {
             if (!self::validName($name) || !is_array($user) || !is_string($user['id'] ?? null)
                 || !preg_match('/\A[a-f0-9]{32}\z/', $user['id']) || isset($ids[$user['id']])
-                || !in_array($user['role'] ?? null, ['editor', 'author', 'viewer'], true)
+                || !is_string($user['role'] ?? null) || !isset(self::NAMED_ROLES[$user['role']])
                 || !is_int($user['authVersion'] ?? null) || $user['authVersion'] < 1
                 || !is_string($user['passwordHash'] ?? null) || password_get_info($user['passwordHash'])['algo'] === null) {
                 throw new DomainException('Invalid user account.');
@@ -84,14 +85,49 @@ final class Users
     // Called while holding the exclusive storage lock.
     public static function authenticateLimited(Store $store, array $site, string $name, string $password): ?array
     {
+        return self::limited($store, static fn () => self::authenticate($site, $name, $password));
+    }
+
+    private static function limited(Store $store, callable $check): mixed
+    {
         $now = time();
         $attempt = $store->read('login');
         if (($attempt['until'] ?? 0) <= $now) $attempt = ['schemaVersion' => 1, 'until' => $now + 60, 'count' => 0];
         if ($attempt['count'] >= 10) return null;
-        $identity = self::authenticate($site, $name, $password);
+        $identity = $check();
         $attempt['count'] = $identity === null ? $attempt['count'] + 1 : 0;
         $store->write('login', $attempt);
         return $identity;
+    }
+
+    public static function issueOwnerRecovery(Store $store, array $site, string $password): string
+    {
+        if (self::authenticateLimited($store, $site, 'admin', $password) === null) {
+            throw new DomainException('Current password is incorrect or sign-in is temporarily limited.');
+        }
+        $code = bin2hex(random_bytes(24));
+        $site['ownerRecoveryHash'] = self::recoveryHash($site, $code);
+        $store->write('site', $site);
+        return $code;
+    }
+
+    public static function recoverOwner(Store $store, array $site, string $code, string $password): bool
+    {
+        return self::limited($store, static function () use ($store, $site, $code, $password): ?bool {
+            $saved = $site['ownerRecoveryHash'] ?? '';
+            if (!preg_match('/\A[a-f0-9]{48}\z/', $code) || !is_string($saved)
+                || !hash_equals($saved, self::recoveryHash($site, $code))) return null;
+            unset($site['ownerRecoveryHash']);
+            $site['passwordHash'] = password_hash($password, PASSWORD_DEFAULT);
+            $site['authEpoch'] = bin2hex(random_bytes(16));
+            $store->write('site', $site);
+            return true;
+        }) === true;
+    }
+
+    private static function recoveryHash(array $site, string $code): string
+    {
+        return hash('sha256', ($site['authEpoch'] ?? '') . ':' . $code);
     }
 
     public static function actor(array $site, mixed $identity): ?array
@@ -102,7 +138,7 @@ final class Users
         if (($identity['kind'] ?? null) === 'owner') {
             $fingerprint = $identity['fingerprint'] ?? null;
             return is_string($fingerprint) && hash_equals(hash('sha256', $site['passwordHash']), $fingerprint)
-                ? ['role' => 'administrator', 'name' => 'admin'] : null;
+                ? ['role' => 'administrator', 'name' => 'admin', 'owner' => true] : null;
         }
         $name = $identity['name'] ?? null;
         if (($identity['kind'] ?? null) !== 'user' || !self::validName($name)) return null;
@@ -114,8 +150,14 @@ final class Users
 
     public static function permitted(array $actor, string $route, bool $post, string $action): bool
     {
+        if (in_array($route, ['users', 'backups', 'backup-download'], true)
+            || ($route === 'submissions' && $post && $action === 'save-contact-delivery')
+            || ($post && in_array($route, ['themes', 'plugins'], true) && in_array($action, ['install', 'remove'], true))) {
+            return ($actor['owner'] ?? false) === true;
+        }
         if ($route === 'plugin-screen') return !$post && in_array($actor['role'], ['administrator', 'editor'], true);
         if ($actor['role'] === 'administrator') return true;
+        if ($route === 'media' && $post && $action === 'save-upload-limits') return false;
         if ($route === 'account') return !$post || $action === 'change-password' || ($actor['role'] === 'author' && $action === 'save-profile');
         if ($route === 'admin' && $post && $action === 'logout') return true;
         if ($actor['role'] === 'viewer') return !$post && in_array($route, ['admin', 'preview'], true);

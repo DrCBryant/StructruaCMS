@@ -10,6 +10,22 @@ if ($actor === null) {
         http_response_code(403);
         exit('Sign in to preview a draft.');
     }
+    if ($post && $action === 'recover-owner' && $route === 'admin') {
+        $newPassword = field($_POST, 'newPassword');
+        if (strlen($newPassword) < 12 || strlen($newPassword) > 72 || str_contains($newPassword, "\0")
+            || $newPassword !== field($_POST, 'confirmPassword')) {
+            http_response_code(422);
+            $problem = 'Enter matching passwords of 12 to 72 bytes.';
+        } elseif ($store->locked(fn () => Users::recoverOwner($store, $store->read('site'),
+            trim(field($_POST, 'recoveryCode')), $newPassword), true)) {
+            session_regenerate_id(true);
+            $_SESSION = ['csrf' => bin2hex(random_bytes(32))];
+            go(['route' => 'admin', 'recovered' => 'yes']);
+        } else {
+            http_response_code(422);
+            $problem = 'Recovery failed. Check your code or try again in a minute.';
+        }
+    }
     if ($post && $action === 'login' && $route === 'admin') {
         $name = strtolower(trim(field($_POST, 'username')));
         $password = field($_POST, 'password');
@@ -125,6 +141,10 @@ if ($route === 'collection-preview') {
     });
     Collections::validate($collections);
     $collection = $collections[$slug] ?? null;
+    $currentActor = Users::actor($site, $_SESSION['identity'] ?? null);
+    if ($currentActor === null || ($collection !== null && !Collections::editorAllowed($collection, $currentActor))) {
+        throw new AccessDeniedException('Collection access denied.');
+    }
     $entry = $collection['entries'][$id]['draft'] ?? null;
     if ($entry === null) {
         http_response_code(404);

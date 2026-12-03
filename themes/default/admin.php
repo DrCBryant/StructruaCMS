@@ -7,7 +7,7 @@
 <a href="<?= escape(url(['route' => 'widgets'])) ?>">Widgets</a>
 <a href="<?= escape(url(['route' => 'themes'])) ?>">Themes</a>
 <a href="<?= escape(url(['route' => 'plugins'])) ?>">Plugins</a>
-<a href="<?= escape(url(['route' => 'users'])) ?>">Users</a>
+<?php if (Users::permitted($actor, 'users', false, '')): ?><a href="<?= escape(url(['route' => 'users'])) ?>">Users</a><?php endif; ?>
 <?php endif; ?>
 <?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?><a href="<?= escape(url(['route' => 'global-blocks'])) ?>">Global blocks</a><?php endif; ?>
 <?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?><a href="<?= escape(url(['route' => 'block-presets'])) ?>">Block presets</a><?php endif; ?>
@@ -17,7 +17,7 @@
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'submissions'])) ?>">Submissions</a><?php endif; ?>
 <?php if ($actor['role'] !== 'author'): ?><a href="<?= escape(url(['route' => 'media'])) ?>">Media</a><?php endif; ?>
 <?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'redirects'])) ?>">Redirects</a><?php endif; ?>
-<?php if ($actor['role'] === 'administrator'): ?><a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a><?php endif; ?>
+<?php if (Users::permitted($actor, 'backups', false, '')): ?><a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a><?php endif; ?>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
 <?= token() ?><button name="action" value="logout">Sign out</button>
 </form>

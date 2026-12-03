@@ -16,4 +16,13 @@
 <label>New password <input type="password" name="newPassword" minlength="12" maxlength="72" required autocomplete="new-password"></label>
 <label>Confirm new password <input type="password" name="confirmPassword" minlength="12" maxlength="72" required autocomplete="new-password"></label>
 <button name="action" value="change-password">Change password</button></form>
+<?php if (($actor['owner'] ?? false) === true): ?>
+<h2>Owner recovery</h2>
+<p>Save a one-time recovery code offline. Creating a new code, changing the owner password or restoring a backup invalidates the previous code.</p>
+<?php if ($recoveryCode !== ''): ?><p role="status">Recovery code <code><?= escape($recoveryCode) ?></code></p><?php endif; ?>
+<form method="post"><?= token() ?>
+<label>Current owner password <input type="password" name="currentPassword" required autocomplete="current-password"></label>
+<button name="action" value="create-recovery-code">Create recovery code</button>
+</form>
+<?php endif; ?>
 </main><?php require __DIR__ . '/footer.php'; ?>

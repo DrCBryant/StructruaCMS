@@ -1,5 +1,29 @@
 # Changelog
 
+Added an Apache public_html entry point and default-deny .htaccess rules.
+
+Added TLS SMTP contact notifications with a deployment-configured transport and owner-managed recipient.
+
+Added cross-session contact form throttling and a configurable per-network limit.
+
+Added configurable contact submission retention and confirmed removal of expired records.
+
+Added browser-based owner recovery using an offline one-time code.
+
+Added named administrator accounts with separate passwords and explicit owner-only operations.
+
+Added administrator-managed collection editor assignments and draft access enforcement.
+
+Added compatible collection field type changes with validation across drafts, published entries and revisions.
+
+Published the Structura CMS 0.1.0-beta.1 installation ZIP and SHA-256 checksum on GitHub.
+
+Added administrator-configurable limits for media uploads and image replacement.
+
+Added installed release version reporting to Backups.
+
+Added Apache and Nginx deployment checks for root and subdirectory installs.
+
 Added cross-release verification for manual upgrade and rollback using installation ZIPs.
 
 Extended release verification to exercise backup rejection and recovery from an actual install ZIP.

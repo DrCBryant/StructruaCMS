@@ -1,5 +1,27 @@
 # Status
 
+The revised Apache package uses public_html/index.php and stores site data in public_html/storage. Apache 2.4.71 on Windows passed setup, sign-in, publishing, private-path denial and backup recovery.
+
+Contact submissions can send SMTP notifications through PHPMailer over TLS. The owner sets the recipient in Submissions, and SMTP credentials stay in deployment configuration. Delivery is attempted after the submission is stored.
+
+Contact forms enforce a configurable per-network limit across browser sessions and a bounded site-wide limit. The transient counters use minute-scoped HMAC keys and are excluded from inbox exports and backups.
+
+Administrators can set a contact submission retention period and purge expired submissions. A successful new submission also removes expired records through the existing recoverable inbox transaction.
+
+The site owner can generate an offline one-time recovery code after confirming their password. Redeeming it resets the owner password and revokes existing sessions.
+
+The site owner can create named administrators for site operations. Account management, full-site backups and executable package installation or removal remain owner permissions. Named administrators can rotate their own credentials.
+
+Administrators can restrict a collection to selected editors. Restrictions apply to dashboard lists, direct management requests, draft previews and unpublished relationship targets. Published content remains public.
+
+Structura CMS 0.1.0-beta.1 is available as a GitHub prerelease from revision 3702bfd. The attached ZIP passed installation, publishing, backup recovery and compatible-release rollback checks. GitHub verified its SHA-256 digest.
+
+Administrators can lower per-kind media upload limits in the Media dashboard. The same policy applies to uploads and image replacement.
+
+The Backups dashboard reports the installed release version from the ZIP or identifies an unpackaged source build.
+
+A GitHub Actions deployment matrix runs the ZIP smoke test with Apache and Nginx on PHP 8.2 at the root and under /cms/. Local Nginx 1.30.8 with PHP 8.4.28 FastCGI passed both mounts using the ZIP from revision 3702bfd. Apache and the PHP 8.2 matrix remain unverified. GitHub rejected the matrix push because the OAuth credential lacks workflow scope.
+
 The release verifier can deploy two independently extracted, checksum-verified ZIPs against shared private storage. The manual upgrade and rollback check preserved content across the switch and recovered the earlier publication from the pre-upgrade backup. No schema-changing upgrade was exercised.
 
 Browser setup reports PHP prerequisites, verifies private storage with an atomic write and cleanup, and shows optional backup, ZIP, image and upload capabilities.
@@ -8,7 +30,7 @@ The release ZIP builder packages a committed revision with compiled assets and a
 
 Collection categories can be moved under a parent while retaining their slugs and entry assignments. Parent archives, collection widgets and taxonomy counts include published entries in descendant categories.
 
-Collection field labels can be edited, and unused fields can be removed with confirmation. Field removal checks entry snapshots and core template bindings and invalidates older entry forms.
+Collection field labels and compatible scalar types can be edited, and unused fields can be removed with confirmation. Field removal checks entry snapshots and core template bindings and invalidates older entry forms.
 
 Active plugins can register named choice field types for collections. Added fields retain their choices and labels in the collection schema, so entries can still be edited and published after plugin deactivation.
 

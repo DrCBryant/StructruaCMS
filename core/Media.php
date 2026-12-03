@@ -4,6 +4,28 @@ declare(strict_types=1);
 final class Media
 {
     public const MAX_BYTES = 5 * 1024 * 1024;
+    public const LIMIT_LABELS = ['image' => 'Images', 'document' => 'Documents', 'audio' => 'Audio', 'video' => 'Video'];
+
+    public static function uploadLimits(array $site): array
+    {
+        $limits = $site['mediaUploadLimits'] ?? [];
+        $version = $site['mediaUploadLimitVersion'] ?? 0;
+        if (!is_int($version) || $version < 0 || !is_array($limits) || array_diff_key($limits, self::LIMIT_LABELS) !== []) {
+            throw new DomainException('Invalid media upload settings.');
+        }
+        foreach ($limits as $megabytes) {
+            if (!is_int($megabytes) || $megabytes < 1 || $megabytes * 1024 * 1024 > self::MAX_BYTES) {
+                throw new DomainException('Choose media upload limits from 1 to 5 MiB.');
+            }
+        }
+        return $limits + array_fill_keys(array_keys(self::LIMIT_LABELS), intdiv(self::MAX_BYTES, 1024 * 1024));
+    }
+
+    private static function enforceUploadLimit(array $site, string $kind, int $bytes): void
+    {
+        $limit = self::uploadLimits($site)[$kind];
+        if ($bytes > $limit * 1024 * 1024) throw new DomainException("The configured limit for this file type is $limit MiB.");
+    }
 
     private const TYPES = [
         IMAGETYPE_JPEG => 'image/jpeg',
@@ -108,12 +130,14 @@ final class Media
             'audio' => 'Upload a supported PCM WAV file of 5 MB or less.',
             'video' => 'Upload a WebM file with a valid container header, 5 MB or less.',
         });
+        self::enforceUploadLimit($store->locked(fn () => $store->read('site')), $kind, strlen($bytes));
         [$title, $alt] = self::labels($title, '');
         $id = bin2hex(random_bytes(16));
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
             'kind' => $kind, 'mime' => match ($kind) { 'document' => 'application/pdf', 'audio' => 'audio/wav', 'video' => 'video/webm' },
             'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
-        $store->locked(function () use ($store, $id, $record, $bytes): void {
+        $store->locked(function () use ($store, $id, $record, $bytes, $kind): void {
+            self::enforceUploadLimit($store->read('site'), $kind, strlen($bytes));
             if ($store->read('media/' . $id) !== null) throw new RuntimeException('Media ID collision.');
             $store->writeMedia($id, $record, $bytes);
         }, true);
@@ -129,6 +153,7 @@ final class Media
         if ($bytes === false || strlen($bytes) > self::MAX_BYTES) {
             throw new DomainException('Images must be 5 MB or smaller.');
         }
+        self::enforceUploadLimit($store->locked(fn () => $store->read('site')), 'image', strlen($bytes));
         $image = @getimagesizefromstring($bytes);
         if ($image === false || !isset(self::TYPES[$image[2]]) || $image[0] < 1 || $image[1] < 1
             || $image[0] > 8192 || $image[1] > 8192 || $image[0] * $image[1] > 24000000) {
@@ -144,6 +169,7 @@ final class Media
             'mime' => self::TYPES[$image[2]], 'width' => $image[0], 'height' => $image[1], 'bytes' => strlen($bytes)];
         $variants = self::variants($bytes, $image);
         $store->locked(function () use ($store, $id, $record, $bytes, $version, $replacing, $variants): void {
+            self::enforceUploadLimit($store->read('site'), 'image', strlen($bytes));
             $current = $store->read('media/' . $id);
             if ($replacing && ($current === null || ($current['kind'] ?? 'image') !== 'image' || self::editToken($current) !== $version)
                 || !$replacing && $current !== null) {

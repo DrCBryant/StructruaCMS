@@ -1,8 +1,12 @@
 # Roadmap
 
-A reproducible release candidate ZIP and clean-extraction installation and backup recovery checks are available. Manual upgrade and rollback passed between packaged revisions under the PHP development server. Verify Apache, Nginx and subdirectory deployment before publishing the beta prerelease. Keep automated update integrity, schema upgrade migrations and rollback on the production roadmap.
+The public_html layout passed local Apache installation and private-path checks. Verify Linux shared hosting next.
 
-Trusted plugin ZIP installation, activation, deactivation and removal are available. Plugin dependency validation and ordered registration are available. Plugin text settings are available. Versioned plugin settings migrations are available. Read-only plugin admin screens are available with role checks. Plugins can register collection choice fields. Confirmed removal of unused fields is available. Hierarchical categories are available. Continue with field type evolution, additional taxonomies and collection editorial permissions.
+Named administrator accounts are available. Offline one-time owner recovery is available. Contact submission retention and cross-session spam throttling are available. SMTP contact notifications are available. Continue with delivery retries, scheduled maintenance and additional editorial permissions.
+
+A reproducible release candidate ZIP and clean-extraction installation and backup recovery checks are available. Manual upgrade and rollback passed between packaged revisions under the PHP development server. Nginx root and subdirectory smoke checks passed locally on PHP 8.4. The 0.1.0-beta.1 prerelease is published with verified ZIP and checksum assets. Apache and the PHP 8.2 GitHub Actions matrix remain deployment verification tasks. Backups reports the running release version. Keep automated update integrity, schema upgrade migrations and rollback on the production roadmap.
+
+Trusted plugin ZIP installation, activation, deactivation and removal are available. Plugin dependency validation and ordered registration are available. Plugin text settings are available. Versioned plugin settings migrations are available. Read-only plugin admin screens are available with role checks. Plugins can register collection choice fields. Confirmed removal of unused fields is available. Hierarchical categories are available. Compatible scalar field type changes are available. Continue with specialized field migrations, additional taxonomies and finer collection editorial roles. Collection access can be restricted to selected editors.
 
 Reusable header and footer regions are available in the bundled themes. The active theme supports its own design overrides. Trusted theme ZIP installation, activation and removal are available. Themes can provide selectable page templates. Continue with region design.
 

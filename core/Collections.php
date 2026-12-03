@@ -6,6 +6,50 @@ final class Collections
     public const FIELD_TYPES = ['text' => 'Short text', 'textarea' => 'Long text', 'number' => 'Number',
         'date' => 'Date', 'url' => 'Link', 'image' => 'Image', 'relationship' => 'Related entry', 'boolean' => 'Yes or no'];
 
+    public static function editorAllowed(array $collection, array $actor): bool
+    {
+        return $actor['role'] === 'administrator' || ($actor['role'] === 'editor'
+            && (!isset($collection['editorIds']) || in_array($actor['id'], $collection['editorIds'], true)));
+    }
+
+    public static function validateEditorIds(mixed $ids): void
+    {
+        if (!is_array($ids) || !array_is_list($ids) || count($ids) > 100) {
+            throw new DomainException('Invalid collection editor assignments.');
+        }
+        $seen = [];
+        foreach ($ids as $id) {
+            if (!is_string($id) || !preg_match('/\A[a-f0-9]{32}\z/', $id) || isset($seen[$id])) {
+                throw new DomainException('Invalid collection editor assignment.');
+            }
+            $seen[$id] = true;
+        }
+    }
+
+    public static function scalarFieldTypes(): array
+    {
+        return array_diff_key(self::FIELD_TYPES, ['image' => true, 'relationship' => true]);
+    }
+
+    public static function changeScalarFieldType(array $collection, string $key, string $type): array
+    {
+        $current = $collection['fields'][$key]['type'] ?? '';
+        $allowed = self::scalarFieldTypes();
+        if (!isset($allowed[$current], $allowed[$type]) || $current === $type) {
+            throw new DomainException('Choose a different scalar type for this field.');
+        }
+        foreach ($collection['entries'] as $entry) {
+            foreach ([$entry['draft'], $entry['published'], ...array_values($entry['revisions'] ?? [])] as $snapshot) {
+                $value = $snapshot['fields'][$key] ?? '';
+                if (!self::validFieldValue($type, $value)) {
+                    throw new DomainException('A draft, published entry or revision contains a value incompatible with this type.');
+                }
+            }
+        }
+        $collection['fields'][$key]['type'] = $type;
+        return $collection;
+    }
+
     public static function validChoices(mixed $options): bool
     {
         if (!is_array($options) || count($options) < 1 || count($options) > 32) return false;
@@ -235,6 +279,7 @@ final class Collections
                 || !preg_match('/\A[a-f0-9]{32}\z/', $collection['entryLayout']))) {
                 throw new DomainException('Invalid collection entry template.');
             }
+            if (array_key_exists('editorIds', $collection)) self::validateEditorIds($collection['editorIds']);
             $fields = $collection['fields'] ?? [];
             if (!is_array($fields) || count($fields) > 20) throw new DomainException('Invalid collection fields.');
             if (array_key_exists('fieldVersion', $collection) && (!is_int($collection['fieldVersion'])

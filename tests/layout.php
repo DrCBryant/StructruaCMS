@@ -445,4 +445,14 @@ $taxonomyMarkup = $taxonomyRegistry->render(['type' => 'core/taxonomy', 'id' => 
 check(str_contains($taxonomyMarkup, 'category=top">Top</a> (1)'));
 check(str_contains($taxonomyMarkup, 'category=middle">Middle</a> (1)'));
 
+$typedHistory = ['fields' => ['amount' => ['label' => 'Amount', 'type' => 'text']], 'entries' => [
+    ['draft' => ['fields' => ['amount' => '21']], 'published' => null, 'revisions' => [1 => ['fields' => ['amount' => 'unknown']]]],
+]];
+try {
+    Collections::changeScalarFieldType($typedHistory, 'amount', 'number');
+    throw new RuntimeException('Retyped a field with an incompatible revision value.');
+} catch (DomainException) {}
+$typedHistory['entries'][0]['revisions'][1]['fields']['amount'] = '10';
+$retyped = Collections::changeScalarFieldType($typedHistory, 'amount', 'number');
+check($retyped['fields']['amount']['type'] === 'number' && $retyped['entries'] === $typedHistory['entries']);
 echo "Layout checks passed.\n";

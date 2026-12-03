@@ -1,10 +1,8 @@
 # Deployment
 
-Extract the release ZIP into an application directory and configure the web root as described below. The archive includes compiled administration assets and a VERSION file. For a release downloaded with its SHA-256 checksum, verify that checksum before extracting.
+Verify the ZIP checksum. Extract its contents directly into public_html, including the hidden .htaccess file. Use Apache 2.4 with PHP 8.2+, mod_rewrite, mod_env, mod_dir and permission for FileInfo, Indexes and Options overrides. Configure HTTPS. The root index requires the marker set by these rules. Only the entry point and bundled JS and CSS are served.
 
-Use PHP 8.2+ with session support. Place the application in a private parent directory and set the domain's document root to its public directory. Make the parent writable to PHP for the default storage location, or precreate a writable private directory and pass its absolute path through STRUCTURA_STORAGE. Do not map that directory into the web server through an alias.
-
-For Apache, configure DocumentRoot to the public directory and enable the host's PHP handler. For Nginx, set root to the public directory and pass index.php to PHP-FPM with SCRIPT_FILENAME set to the resolved public index path. Only index.php and assets need web access. The application uses query-string URLs and can also be mounted below a path if the shared application and storage directories stay outside the site's document root.
+Create public_html/storage owned by the PHP account with mode 0700. Keep the release code read-only to PHP wherever hosting ownership permits. Runtime files use a restrictive umask. Confirm requests to /VERSION, /core/Store.php and /storage/site.json receive 403 before installing. Never leave a ZIP, database export or backup in a publicly served assets path.
 
 Restrict setup to the operator with hosting-level authentication or IP rules. Open index.php to create the site and administrator, then remove the temporary access restriction. Setup checks required PHP functions and verifies an atomic write in private storage. It reports availability of ZIP packages, GD image variants, Phar with zlib for backups, and browser file uploads. The site document locks setup. Configure HTTPS and keep PHP error display disabled.
 
@@ -12,7 +10,7 @@ Enable the optional PHP GD extension to generate responsive variants for new JPE
 
 The Backups dashboard uses PHP's PharData support for gzip TAR archives. Configure PHP `upload_max_filesize`, `post_max_size`, and temporary upload storage to accommodate the archives operators need to restore (up to 2 GB). Keep exported archives private; they contain the administrator password hash and all stored content. Restore validates the archive before replacing the site.
 
-Apache, Nginx, and shared-hosting deployment verification are pending.
+Nginx 1.30.8 with PHP 8.4 FastCGI passed clean installation, publication, and recovery at the root and under /cms/ on Windows. Apache 2.4.71 with PHP FastCGI passed the public_html installation, publishing, denial and backup recovery checks on Windows. Linux shared-hosting verification is pending.
 
 ## Build and verify a release package
 
@@ -33,12 +31,31 @@ To recover content, install compatible application and extension code, sign in a
 
 ## Upgrade and roll back manually
 
-Verify and extract the new release into a separate application directory. Keep the earlier application directory and a pre-upgrade backup. Preserve the absolute private storage path, including installed theme and plugin packages. Reconfigure the server to serve the new release’s public directory and verify sign-in, publication and the installed extensions before reopening traffic.
-
-To roll back, return the web server to the earlier public directory. If the upgrade changed stored data, restore the pre-upgrade backup with the earlier application. This reverts content changes made after that backup.
+During maintenance, download a backup and keep a copy of the installed code offline. Replace release files inside public_html, preserving storage and its permissions. Verify the deny rules, sign-in, installed version and publication before reopening traffic. To roll back, reinstate the earlier code and restore its matching backup if data changed.
 
 To verify this path with the PHP development server, pass both checksum-verified packages to the release checker.
 
 ```text
 python scripts/check-release.py dist/structura-cms-0.1.0-beta.1.zip --previous dist/structura-cms-0.1.0-beta.0.zip
 ```
+
+## Recover owner access
+
+While signed in as the site owner, open Account and create a recovery code using the current owner password. Store the code offline. Structura displays it only when created.
+
+If you lose the password, choose **Recover the owner account** on the sign-in page and enter the code and a new password. Recovery consumes the code and revokes existing sessions. Sign in with the new password and generate a replacement code. Generate a new code after changing the owner password or restoring a backup.
+
+## Contact email delivery
+
+Enable PHP OpenSSL and configure the following variables for the PHP process. The SMTP server must present a certificate trusted by PHP.
+
+| Variable | Value |
+| --- | --- |
+| STRUCTURA_SMTP_HOST | SMTP relay hostname |
+| STRUCTURA_SMTP_FROM | Envelope and message sender address |
+| STRUCTURA_SMTP_PORT | Relay port, defaults to 587 |
+| STRUCTURA_SMTP_TLS | `starttls` by default, or `smtps` for implicit TLS |
+| STRUCTURA_SMTP_USERNAME | Optional relay username |
+| STRUCTURA_SMTP_PASSWORD | Relay password when using a username |
+
+Set the notification recipient in **Submissions → Email notifications** as the site owner. A blank recipient disables email. Structura stores the message before attempting delivery. Server logs report delivery failures, and the inbox remains the source for received submissions.

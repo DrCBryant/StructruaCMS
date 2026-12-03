@@ -10,7 +10,7 @@ Bundled themes load the same-origin `design-css` stylesheet on public templates 
 
 ## Theme ZIP installation
 
-Enable the PHP ZIP extension and set PHP upload and request limits for the intended package size. Open Themes as an administrator and upload a ZIP from a trusted source. Put `theme.json`, `page.php`, `header.php` and `footer.php` at the ZIP root. Templates may use `__DIR__` to load private partials in the same package. ZIP names use lowercase ASCII letters, digits, hyphens, underscores and internal periods in each path segment.
+Enable the PHP ZIP extension and set PHP upload and request limits for the intended package size. Open Themes as the site owner and upload a ZIP from a trusted source. Put `theme.json`, `page.php`, `header.php` and `footer.php` at the ZIP root. Templates may use `__DIR__` to load private partials in the same package. ZIP names use lowercase ASCII letters, digits, hyphens, underscores and internal periods in each path segment.
 
 An archive can contain up to 256 entries, occupy up to 8 MB compressed and expand to up to 32 MB. Existing theme IDs are reserved. Installation adds the theme to the dashboard, where it can be activated separately. Package files stay outside the web root. Deploy public assets separately as described above.
 

@@ -42,4 +42,7 @@ if ($post) {
     }
 }
 $restored = field($_GET, 'restored') === 'yes';
-render('backups', compact('site', 'problem', 'restored'));
+$versionFile = dirname(__DIR__) . '/VERSION';
+$version = is_file($versionFile) ? trim((string) @file_get_contents($versionFile, false, null, 0, 128)) : '';
+if (!preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?\z/', $version)) $version = '';
+render('backups', compact('site', 'problem', 'restored', 'version'));

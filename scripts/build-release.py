@@ -11,11 +11,11 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 RELEASE_PATHS = (
     "core", "blocks", "themes", "plugins", "public",
-    "README.md", "CHANGELOG.md", "SECURITY.md",
+    ".htaccess", "index.php", "README.md", "CHANGELOG.md", "SECURITY.md",
     "docs/deployment.md", "docs/theme-api.md", "docs/plugin-api.md", "docs/block-api.md",
 )
 REQUIRED = (
-    "public/index.php", "public/assets/layout-editor.js",
+    ".htaccess", "index.php", "public/index.php", "public/assets/layout-editor.js",
     "public/assets/tiptap-editor.js", "themes/default/setup.php", "docs/deployment.md",
 )
 
@@ -40,7 +40,7 @@ def build(version: str, revision: str) -> Path:
                 raise ValueError("The release is missing application files or compiled assets.")
             for entry in zip_file.infolist():
                 parts = entry.filename.rstrip("/").split("/")
-                if any(part.startswith(".") or part.lower() in {"tests", "fixtures", "node_modules", "__pycache__", "storage"} for part in parts):
+                if entry.filename != ".htaccess" and any(part.startswith(".") or part.lower() in {"tests", "fixtures", "node_modules", "__pycache__", "storage"} for part in parts):
                     raise ValueError(f"Release contains a development or private path: {entry.filename}")
                 if entry.filename.lower().endswith((".env", ".local.php", ".pem", ".key", ".log")):
                     raise ValueError(f"Release contains a machine-specific file: {entry.filename}")

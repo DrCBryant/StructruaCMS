@@ -15,19 +15,21 @@ final class Store
             throw new StorageConfigurationException('An absolute private storage path and document root are required.');
         }
         $web = $this->normalized($web);
+        $hosted = defined('STRUCTURA_HOSTED_ROOT') && $path === STRUCTURA_HOSTED_ROOT . '/storage'
+            && !is_link($path) && realpath(STRUCTURA_HOSTED_ROOT) !== false;
         $candidate = $path;
         while (!file_exists($candidate) && !is_link($candidate)) {
             $candidate = dirname($candidate);
         }
         $ancestor = realpath($candidate);
-        if ($ancestor === false || str_starts_with($this->normalized($ancestor), $web)) {
+        if ($ancestor === false || (!$hosted && str_starts_with($this->normalized($ancestor), $web))) {
             throw new StorageConfigurationException('Storage must be outside the document root.');
         }
         if (!is_dir($path) && !@mkdir($path, 0700, true) && !is_dir($path)) {
             throw new StorageConfigurationException('Give PHP write access to a private storage directory.');
         }
         $resolved = realpath($path);
-        if ($resolved === false || str_starts_with($this->normalized($resolved), $web)) {
+        if ($resolved === false || ($hosted ? $this->normalized($resolved) !== $this->normalized(realpath(STRUCTURA_HOSTED_ROOT) . '/storage') : str_starts_with($this->normalized($resolved), $web))) {
             throw new StorageConfigurationException('Storage must be outside the document root.');
         }
         $this->root = $resolved;
@@ -304,6 +306,7 @@ final class Store
                 $stagedSite = json_decode((string) file_get_contents($stage . '/site.json'), true, 512, JSON_THROW_ON_ERROR);
                 $epoch = bin2hex(random_bytes(16));
                 $stagedSite['authEpoch'] = $epoch;
+                unset($stagedSite['ownerRecoveryHash']);
                 $this->writeJson($stage . '/site.json', $stagedSite);
             } catch (Throwable $error) {
                 $this->removeTree($stage);
@@ -650,7 +653,7 @@ final class Store
 
     private function path(string $key): string
     {
-        if (!preg_match('~\A(?:site|login|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
+        if (!preg_match('~\A(?:site|login|contact-throttle|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
             throw new InvalidArgumentException('Invalid storage key.');
         }
         return $this->root . '/' . $key . '.json';

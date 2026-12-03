@@ -1,7 +1,17 @@
 <?php
 declare(strict_types=1);
 
-if ($post && $action === 'save-profile') {
+$recoveryCode = '';
+if ($post && $action === 'create-recovery-code') {
+    if (($actor['owner'] ?? false) !== true) throw new AccessDeniedException('Owner access required.');
+    try {
+        $recoveryCode = $store->locked(fn () => Users::issueOwnerRecovery($store, $store->read('site'),
+            field($_POST, 'currentPassword')), true);
+    } catch (DomainException $error) {
+        http_response_code(422);
+        $problem = $error->getMessage();
+    }
+} elseif ($post && $action === 'save-profile') {
     if ($actor['role'] !== 'author') throw new AccessDeniedException('Profile access denied.');
     try {
         $store->locked(function () use ($store, $actor): void {
@@ -38,8 +48,9 @@ if ($post && $action === 'save-profile') {
             $site = $store->read('site');
             $identity = Users::authenticateLimited($store, $site, $actor['name'], field($_POST, 'currentPassword'));
             if ($identity === null) return false;
-            if ($actor['role'] === 'administrator') {
+            if (($actor['owner'] ?? false) === true) {
                 $site['passwordHash'] = password_hash($password, PASSWORD_DEFAULT);
+                unset($site['ownerRecoveryHash']);
             } else {
                 $site['users'][$actor['name']]['passwordHash'] = password_hash($password, PASSWORD_DEFAULT);
                 ++$site['users'][$actor['name']]['authVersion'];
@@ -58,4 +69,4 @@ if ($post && $action === 'save-profile') {
     }
 }
 $site = $store->locked(fn () => $store->read('site'));
-render('account', compact('site', 'actor', 'problem'));
+render('account', compact('site', 'actor', 'problem', 'recoveryCode'));

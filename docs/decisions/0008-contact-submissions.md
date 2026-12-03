@@ -16,3 +16,9 @@ Contact widgets may define up to 12 additional text, multiline text, email, sing
 ## Inbox export
 
 An administrator may export a locked, validated inbox snapshot through a CSRF-protected POST. JSON preserves each record exactly, including historical answer labels and optional legacy fields. CSV has one row per submission and twelve fixed label, type and value column groups; it prefixes spreadsheet-formula-like cells with an apostrophe. The original values remain available in JSON. Downloads are attachments with no-store caching; neither export changes the inbox.
+
+Retention defaults to indefinite. Administrators can set a versioned retention period in days. Expiration is applied when a valid submission is accepted or when an administrator confirms a purge. The existing inbox transaction commits those deletions with the incoming submission when applicable, including legacy records. Saving the setting alone does not delete data. Previously exported archives remain operator-managed.
+
+Contact submissions share a per-network limit across sessions and a 120-per-minute site cap. Only the server-reported connection address is used; IPv6 is grouped by /64 and IPv4-mapped values are normalized. A minute-scoped HMAC indexes counters without storing raw addresses. The bounded transient record is excluded from backup and inbox export. Proxy deployments must configure their trusted web server to provide the intended client address.
+
+Contact notifications use pinned PHPMailer 7.3.0 (LGPL-2.1-only or later, accompanying license in core/vendor/phpmailer). The owner edits the stored recipient. Deployment environment variables supply the TLS relay and optional credentials. Sending happens after the inbox write lock is released. A failure logs a generic message and leaves the submission in the inbox. Delivery retry and queueing are separate work.

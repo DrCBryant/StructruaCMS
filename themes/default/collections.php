@@ -3,13 +3,22 @@
 <main id="main" class="panel">
 <h1>Collections</h1>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
-<ul><?php foreach ($collections as $key => $item): ?><li><a href="<?= escape(url(['route' => 'collections', 'collection' => $key])) ?>"><?= escape($item['title']) ?></a></li><?php endforeach; ?></ul>
+<ul><?php foreach ($visibleCollections as $key => $item): ?><li><a href="<?= escape(url(['route' => 'collections', 'collection' => $key])) ?>"><?= escape($item['title']) ?></a></li><?php endforeach; ?></ul>
 <form method="post" action="<?= escape(url(['route' => 'collections'])) ?>"><?= token() ?>
 <label>Collection name <input name="title" maxlength="200" required></label>
 <label>Collection slug <input name="slug" maxlength="80" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" required></label>
 <button name="action" value="create">Create collection</button></form>
 <?php if ($collection !== null): ?>
 <h2><?= escape($collection['title']) ?></h2>
+<?php if ($currentActor['role'] === 'administrator'): ?>
+<details><summary>Editor access</summary><form method="post"><?= token() ?>
+<input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
+<label>Who can edit <select name="editorScope"><option value="all">All editors</option><option value="selected"<?= isset($collection['editorIds']) ? ' selected' : '' ?>>Selected editors</option></select></label>
+<?php foreach ($site['users'] ?? [] as $name => $account): if ($account['role'] !== 'editor') continue; ?>
+<label><input type="checkbox" name="editors[]" value="<?= escape($account['id']) ?>"<?= in_array($account['id'], $collection['editorIds'] ?? [], true) ? ' checked' : '' ?>> <?= escape($name) ?></label>
+<?php endforeach; ?>
+<button name="action" value="set-collection-editors">Save editor access</button></form></details>
+<?php endif; ?>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Collection name <input name="title" maxlength="200" required value="<?= escape($collection['title']) ?>"></label>
 <button name="action" value="rename-collection">Rename collection</button></form>
@@ -44,6 +53,7 @@
 <label>Category slug <input name="categoryKey" maxlength="64" pattern="[a-z][a-z0-9]*(?:-[a-z0-9]+)*" required></label>
 <button name="action" value="add-category">Add category</button></form>
 <h3>Fields</h3>
+<?php $scalarTypes = Collections::scalarFieldTypes(); ?>
 <?php foreach ($collection['fields'] ?? [] as $key => $definition): ?>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
 <label>Rename <?= escape($definition['label']) ?> <input name="fieldLabel" maxlength="200" required value="<?= escape($definition['label']) ?>"></label>
@@ -51,13 +61,22 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
 <label><input type="checkbox" name="confirm" value="yes" required> Confirm removal of <?= escape($definition['label']) ?></label>
 <button name="action" value="delete-field">Remove field</button></form>
+<?php if (isset($scalarTypes[$definition['type']])): ?>
+<details><summary>Change type of <?= escape($definition['label']) ?></summary>
+<form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>"><input type="hidden" name="fieldKey" value="<?= escape($key) ?>">
+<label>New type <select name="fieldType" required><option value="">Choose type</option>
+<?php foreach ($scalarTypes as $type => $label): if ($type === $definition['type']) continue; ?>
+<option value="<?= escape($type) ?>"><?= escape($label) ?></option><?php endforeach; ?></select></label>
+<label><input type="checkbox" name="confirm" value="yes" required> Confirm type change</label>
+<button name="action" value="change-field-type">Change field type</button></form>
+</details><?php endif; ?>
 <?php endforeach; ?>
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>
 <label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
 <label>Field type <select name="fieldType"><?php foreach (Collections::FIELD_TYPES as $type => $label): ?><option value="<?= escape($type) ?>"><?= escape($label) ?></option><?php endforeach; ?>
 <?php foreach (Plugins::collectionFields($site) as $type => $field): ?><option value="<?= escape($type) ?>"><?= escape($field['label']) ?></option><?php endforeach; ?></select></label>
-<label>Relationship collection <select name="fieldTarget"><option value="">Select collection</option><?php foreach ($collections as $targetSlug => $target): ?><option value="<?= escape((string) $targetSlug) ?>"><?= escape($target['title']) ?></option><?php endforeach; ?></select></label>
+<label>Relationship collection <select name="fieldTarget"><option value="">Select collection</option><?php foreach ($visibleCollections as $targetSlug => $target): ?><option value="<?= escape((string) $targetSlug) ?>"><?= escape($target['title']) ?></option><?php endforeach; ?></select></label>
 <button name="action" value="add-field">Add field</button></form>
 <?php
 $renderFields = static function (array $fields, array $values) use ($collections, $media): void {
@@ -78,6 +97,9 @@ $renderFields = static function (array $fields, array $values) use ($collections
             foreach ($collections[$definition['target']]['entries'] as $id => $target) {
                 echo '<option value="' . escape($id) . '"' . ($value === $id ? ' selected' : '') . '>'
                     . escape($target['draft']['title']) . ($target['published'] === null ? ' (draft)' : '') . '</option>';
+            }
+            if ($value !== '' && !isset($collections[$definition['target']]['entries'][$value])) {
+                echo '<option value="' . escape($value) . '" selected>Existing restricted entry</option>';
             }
             echo '</select>';
         } elseif ($definition['type'] === 'boolean' || isset($definition['options'])) {

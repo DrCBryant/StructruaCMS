@@ -18,7 +18,7 @@ if ($post) {
                 $exists = isset($users[$name]);
                 if (($action === 'create' && $exists) || ($action === 'update' && !$exists)) throw new DomainException('Account already exists or is unavailable.');
                 $role = field($_POST, 'role');
-                if (!in_array($role, ['editor', 'author', 'viewer'], true)) throw new DomainException('Choose a valid role.');
+                if (!isset(Users::NAMED_ROLES[$role])) throw new DomainException('Choose a valid role.');
                 $password = field($_POST, 'password');
                 if (($action === 'create' || $password !== '') && (strlen($password) < 12 || strlen($password) > 72 || str_contains($password, "\0"))) {
                     throw new DomainException('Passwords must be 12 to 72 bytes.');

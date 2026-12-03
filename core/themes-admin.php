@@ -30,4 +30,4 @@ if ($post) {
 }
 $site = $store->locked(fn () => $store->read('site'));
 $themes = Themes::discover();
-render('themes', compact('site', 'themes', 'problem'));
+render('themes', compact('actor', 'site', 'themes', 'problem'));

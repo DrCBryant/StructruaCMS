@@ -45,6 +45,46 @@ if ($post) {
             fclose($stream);
             return;
         }
+        if (in_array($action, ['save-retention', 'save-spam-limit', 'save-contact-delivery', 'purge-expired'], true)) {
+            $store->locked(function () use ($store, $action): void {
+                $site = $store->read('site');
+                $days = ContactForms::retentionDays($site);
+                $version = $site['submissionRetentionVersion'] ?? 0;
+                if ((string) $version !== field($_POST, 'retentionVersion') || $version === PHP_INT_MAX) {
+                    throw new DomainException('Retention settings changed. Reload and try again.');
+                }
+                if ($action === 'save-contact-delivery') {
+                    $current = $_POST['recipient'] ?? null;
+                    if (!is_string($current)) throw new DomainException('Enter a valid notification email address.');
+                    $site['contactRecipient'] = trim($current);
+                    $site['submissionRetentionVersion'] = $version + 1;
+                    ContactDelivery::recipient($site);
+                    $store->write('site', $site);
+                    return;
+                }
+                if ($action === 'save-spam-limit') {
+                    $site['contactNetworkLimit'] = filter_var(field($_POST, 'networkLimit'), FILTER_VALIDATE_INT);
+                    $site['submissionRetentionVersion'] = $version + 1;
+                    ContactForms::networkLimit($site);
+                    $store->write('site', $site);
+                    return;
+                }
+                if ($action === 'save-retention') {
+                    $site['submissionRetentionDays'] = filter_var(field($_POST, 'retentionDays'), FILTER_VALIDATE_INT);
+                    $site['submissionRetentionVersion'] = $version + 1;
+                    ContactForms::retentionDays($site);
+                    $store->write('site', $site);
+                    return;
+                }
+                if (field($_POST, 'confirm') !== 'yes' || $days === 0) {
+                    throw new DomainException('Set a retention period and confirm removal of expired submissions.');
+                }
+                $items = $store->submissions($site);
+                $retained = ContactForms::retainedSubmissions($items, $days, time());
+                if (count($items) !== count($retained)) $store->replaceSubmissions($site, $retained);
+            }, true);
+            go(['route' => 'submissions']);
+        }
         if ($action !== 'delete' || field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm deletion first.');
         $id = field($_POST, 'id');
         $store->locked(function () use ($store, $id): void {
@@ -62,4 +102,8 @@ if ($post) {
     $site = $store->read('site');
     return [$site, $store->submissions($site)];
 });
-render('submissions', compact('site', 'submissions', 'problem'));
+$retentionDays = ContactForms::retentionDays($site);
+$networkLimit = ContactForms::networkLimit($site);
+$recipient = ContactDelivery::recipient($site);
+$deliveryAvailable = ContactDelivery::available();
+render('submissions', compact('actor', 'recipient', 'deliveryAvailable', 'site', 'submissions', 'retentionDays', 'networkLimit', 'problem'));

@@ -18,7 +18,7 @@ const php = process.env.PHP_EXECUTABLE || 'php';
 const phpArgs = JSON.parse(process.env.STRUCTURA_PHP_ARGS || '[]');
 const hasGd = execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("gd");']).toString() === '1';
 const server = spawn(php, [...phpArgs, '-S', '127.0.0.1:' + port, '-t', 'public'], {
-  env: { ...process.env, STRUCTURA_STORAGE: storage },
+  env: { ...process.env, STRUCTURA_STORAGE: storage, STRUCTURA_SMTP_HOST: '' },
   stdio: ['ignore', 'ignore', 'pipe'],
 });
 let log = '';
@@ -112,7 +112,7 @@ try {
   assert.doesNotMatch((await request(usersRoute, undefined, true)).body, /Create account/);
   assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'editor', password: accountPassword, csrf: 'bad' })).status, 403);
   assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'admin', role: 'editor', password: accountPassword })).status, 422);
-  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'administrator', password: accountPassword })).status, 422);
+  assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'owner', password: accountPassword })).status, 422);
   assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'editor1', role: 'editor', password: accountPassword })).status, 303);
   assert.equal((await request(usersRoute, { action: 'create', version: '0', username: 'viewer1', role: 'viewer', password: viewerPassword })).status, 422);
   assert.equal((await request(usersRoute, { action: 'create', version: '1', username: 'viewer1', role: 'viewer', password: viewerPassword })).status, 303);
@@ -564,6 +564,41 @@ try {
   assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta' })).status, 422);
   assert.equal((await request(categoryAdmin, { action: 'delete-category', version: '10', categoryKey: 'beta', confirm: 'yes' })).status, 303);
   assert.match((await request(categoryAdmin)).body, /name="categoryVersion" value="6"/);
+  const typedCollection = collectionsAdmin + '&collection=type-changes';
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'type-changes', title: 'Type changes' })).status, 303);
+  assert.equal((await request(typedCollection, { action: 'add-field', version: '1', fieldKey: 'amount', fieldLabel: 'Amount', fieldType: 'text' })).status, 303);
+  const typedEntry = { action: 'publish-entry', id: 'abababababababababababababababab', version: '0', fieldVersion: '1',
+    title: 'Typed entry', body: '', 'fields[amount]': '21' };
+  assert.equal((await request(typedCollection, typedEntry)).status, 303);
+  const typeChange = { action: 'change-field-type', version: '3', fieldKey: 'amount', fieldType: 'number', confirm: 'yes' };
+  assert.equal((await request(typedCollection, { ...typeChange, fieldType: 'date' })).status, 422);
+  assert.equal((await request(typedCollection, { ...typeChange, confirm: '' })).status, 422);
+  assert.equal((await request(typedCollection, typeChange)).status, 303);
+  assert.match((await request(typedCollection)).body, /type="number" name="fields\[amount\]"[^>]*value="21"/);
+  assert.match((await request('index.php?collection=type-changes&entry=' + typedEntry.id)).body, /<dd class="copy">21<\/dd>/);
+  assert.equal((await request(typedCollection, { ...typedEntry, action: 'save-entry', version: '1' })).status, 422);
+  assert.equal((await request(typedCollection, { action: 'delete-entry', id: typedEntry.id, version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(typedCollection, { action: 'delete-collection', version: '5', confirm: 'yes' })).status, 303);
+  const scopedCollection = collectionsAdmin + '&collection=editor-scope';
+  assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'editor-scope', title: 'Editorial scope test' })).status, 303);
+  const scopedEntry = { action: 'publish-entry', version: '0', id: 'acacacacacacacacacacacacacacacac', title: 'Scoped entry', body: 'Published version' };
+  assert.equal((await editorClient(scopedCollection, scopedEntry)).status, 303);
+  const setScope = { action: 'set-collection-editors', version: '2', editorScope: 'selected' };
+  assert.equal((await editorClient(scopedCollection, setScope)).status, 403);
+  assert.equal((await request(scopedCollection, { ...setScope, 'editors[]': 'ffffffffffffffffffffffffffffffff' })).status, 422);
+  assert.equal((await request(scopedCollection, setScope)).status, 303);
+  assert.doesNotMatch((await editorClient(collectionsAdmin)).body, /Editorial scope test/);
+  assert.equal((await editorClient(scopedCollection)).status, 403);
+  assert.equal((await editorClient(scopedCollection, { ...scopedEntry, action: 'save-entry', version: '1' })).status, 403);
+  const scopedPreview = 'index.php?route=collection-preview&collection=editor-scope&entry=' + scopedEntry.id;
+  assert.equal((await editorClient(scopedPreview)).status, 403);
+  assert.match((await request('index.php?collection=editor-scope&entry=' + scopedEntry.id)).body, /Published version/);
+  const editorId = JSON.parse(await readFile(siteFile, 'utf8')).users.editor1.id;
+  assert.equal((await request(scopedCollection, { ...setScope, version: '3', 'editors[]': editorId })).status, 303);
+  assert.equal((await editorClient(scopedPreview)).status, 200);
+  assert.match((await editorClient(scopedCollection)).body, /Scoped entry/);
+  assert.equal((await request(scopedCollection, { action: 'delete-entry', id: scopedEntry.id, version: '1', confirm: 'yes' })).status, 303);
+  assert.equal((await request(scopedCollection, { action: 'delete-collection', version: '5', confirm: 'yes' })).status, 303);
   const hierarchy = collectionsAdmin + '&collection=category-tree';
   assert.equal((await request(collectionsAdmin, { action: 'create', slug: 'category-tree', title: 'Category tree' })).status, 303);
   assert.equal((await request(hierarchy, { action: 'add-category', version: '1', categoryKey: 'parent', categoryLabel: 'Parent' })).status, 303);
@@ -985,6 +1020,18 @@ try {
     form.set('image', new Blob([bytes], { type: 'image/png' }), 'claimed.png');
     return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
   };
+  const uploadLimits = { action: 'save-upload-limits', version: '0', image: '1', document: '5', audio: '5', video: '5' };
+  assert.equal((await editorClient(mediaRoute, uploadLimits)).status, 403);
+  assert.equal((await request(mediaRoute, { ...uploadLimits, csrf: 'bad' })).status, 403);
+  assert.equal((await request(mediaRoute, { ...uploadLimits, image: '6' })).status, 422);
+  assert.equal((await request(mediaRoute, uploadLimits)).status, 303);
+  assert.equal((await request(mediaRoute, uploadLimits)).status, 422);
+  const oversizedImage = Buffer.concat([png, Buffer.alloc(Math.max(0, 1024 * 1024 + 1 - png.length))]);
+  const limitedUpload = await upload(oversizedImage);
+  assert.equal(limitedUpload.status, 422);
+  assert.match(await limitedUpload.text(), /configured limit for this file type is 1 MiB/);
+  assert.match((await request(mediaRoute)).body, /name="image" min="1" max="5" required value="1"/);
+  assert.equal((await request(mediaRoute, { ...uploadLimits, version: '1', image: '5' })).status, 303);
   assert.equal((await upload(png, 'bad')).status, 403);
   assert.equal((await upload(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'))).status, 422);
   assert.equal((await upload(png)).status, 303);
@@ -3982,7 +4029,47 @@ try {
   assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
   assert.equal((await restoreUpload(backupsRoute, legacyInboxBackup, { action: 'restore', confirm: 'yes' })).status, 303);
   assert.match((await request('index.php?route=submissions')).body, /Preserved legacy message/);
-  assert.equal((await request('index.php?route=submissions', { action: 'delete', id: legacySubmissionId, confirm: 'yes' })).status, 303);
+  const retention = { action: 'save-retention', retentionVersion: '0', retentionDays: '30' };
+  assert.equal((await request(submissionRoute, { ...retention, retentionDays: '3651' })).status, 422);
+  assert.equal((await request(submissionRoute, { ...retention, csrf: 'bad' })).status, 403);
+  assert.equal((await request(submissionRoute, retention)).status, 303);
+  assert.equal((await request(submissionRoute, retention)).status, 422);
+  assert.match((await request(submissionRoute)).body, /Preserved legacy message/);
+  const spamLimit = { action: 'save-spam-limit', retentionVersion: '1', networkLimit: '1' };
+  assert.equal((await request(submissionRoute, { ...spamLimit, networkLimit: '0' })).status, 422);
+  assert.equal((await request(submissionRoute, spamLimit)).status, 303);
+  const contactDelivery = { action: 'save-contact-delivery', retentionVersion: '2', recipient: 'inbox@example.test' };
+  assert.equal((await request(submissionRoute, { ...contactDelivery, recipient: 'invalid' })).status, 422);
+  assert.equal((await request(submissionRoute, { ...contactDelivery, csrf: 'bad' })).status, 403);
+  assert.equal((await request(submissionRoute, contactDelivery)).status, 303);
+  assert.match((await request(submissionRoute)).body, /value="inbox@example.test"/);
+  const throttleFile = join(storage, 'contact-throttle.json');
+  await rm(throttleFile, { force: true });
+  const minuteOffset = Date.now() % 60000;
+  if (minuteOffset > 55000) await delay(60000 - minuteOffset + 100);
+  const retentionVisitor = separateClient();
+  const newContactForm = await retentionVisitor(sharedContactRoute);
+  const retentionNonce = newContactForm.body.match(/name="nonce" value="([^"]+)"/)[1];
+  assert.equal((await retentionVisitor(sharedContactRoute, { nonce: retentionNonce, name: 'New visitor',
+    email: 'new@example.test', message: 'Fresh retained submission' })).status, 200);
+  assert.match((await request(submissionRoute)).body, /Fresh retained submission/);
+  const separateVisitor = separateClient();
+  const freshForm = await separateVisitor(sharedContactRoute);
+  const freshNonce = freshForm.body.match(/name="nonce" value="([^"]+)"/)[1];
+  const throttled = await separateVisitor(sharedContactRoute, { nonce: freshNonce, name: 'Another visitor',
+    email: 'another@example.test', message: 'Second visitor window' });
+  assert.equal(throttled.status, 422);
+  assert.match(throttled.body, /Please wait before sending another message/);
+  const throttle = JSON.parse(await readFile(throttleFile, 'utf8'));
+  assert.equal(throttle.total, 1);
+  assert.match(Object.keys(throttle.networks)[0], /^[a-f0-9]{64}$/);
+
+  assert.doesNotMatch((await request(submissionRoute)).body, /Preserved legacy message/);
+  assert.equal((await restoreUpload(backupsRoute, legacyInboxBackup, { action: 'restore', confirm: 'yes' })).status, 303);
+  assert.equal((await request(submissionRoute, retention)).status, 303);
+  const purge = { action: 'purge-expired', retentionVersion: '1', confirm: 'yes' };
+  assert.equal((await request(submissionRoute, { ...purge, confirm: '' })).status, 422);
+  assert.equal((await request(submissionRoute, purge)).status, 303);
   assert.equal(JSON.parse(await readFile(siteFile, 'utf8')).submissionStorage, 1);
   assert.match((await request('index.php?route=submissions')).body, /No submissions/);
   assert.equal((await restoreUpload(backupsRoute, legacyBackup, { action: 'restore', confirm: 'yes' })).status, 303);
@@ -4003,6 +4090,33 @@ try {
   await rename(join(storage, 'collections'), join(rollbackDir, 'collections'));
   assert.match((await request('index.php?collection=legacy&entry=' + legacyId)).body, /Preserved public text/);
   assert.match((await request('index.php?route=collection-preview&collection=legacy&entry=' + legacyId)).body, /Earlier text/);
+  const namedAdmin = separateClient();
+  const accountVersion = async () => (await request(usersRoute)).body.match(/name="version" value="(\d+)"/)[1];
+  const namedAdminPassword = 'named-admin-initial-password';
+  assert.equal((await request(usersRoute, { action: 'create', version: await accountVersion(),
+    username: 'opsadmin', role: 'administrator', password: namedAdminPassword })).status, 303);
+  await namedAdmin(admin);
+  assert.equal((await namedAdmin(admin, { action: 'login', username: 'opsadmin', password: namedAdminPassword })).status, 303);
+  const namedDashboard = await namedAdmin(admin);
+  assert.match(namedDashboard.body, /route=design/);
+  assert.doesNotMatch(namedDashboard.body, /route=users|route=backups/);
+  assert.equal((await namedAdmin('index.php?route=design')).status, 200);
+  assert.equal((await namedAdmin(usersRoute)).status, 403);
+  assert.equal((await namedAdmin('index.php?route=backup-download')).status, 403);
+  assert.equal((await namedAdmin(pluginsRoute, { action: 'install' })).status, 403);
+  assert.equal((await namedAdmin(submissionRoute, contactDelivery)).status, 403);
+
+  assert.equal((await namedAdmin(themesRoute, { action: 'remove', theme: 'paper' })).status, 403);
+  const changedNamedAdminPassword = 'named-admin-replacement-password';
+  const ownerBeforeNamedChange = JSON.parse(await readFile(siteFile, 'utf8')).passwordHash;
+  await namedAdmin(accountRoute);
+  assert.equal((await namedAdmin(accountRoute, { action: 'change-password', currentPassword: namedAdminPassword,
+    newPassword: changedNamedAdminPassword, confirmPassword: changedNamedAdminPassword })).status, 303);
+  assert.equal(JSON.parse(await readFile(siteFile, 'utf8')).passwordHash, ownerBeforeNamedChange);
+  await namedAdmin(admin);
+  assert.equal((await namedAdmin(admin, { action: 'login', username: 'opsadmin', password: changedNamedAdminPassword })).status, 303);
+  assert.equal((await request(usersRoute, { action: 'delete', version: await accountVersion(), username: 'opsadmin', confirm: 'yes' })).status, 303);
+  assert.match((await namedAdmin(admin)).body, /Sign in/);
   assert.match((await request(accountRoute)).body, /Current password/);
   const ownerReplacement = 'owner-replacement-password';
   assert.equal((await request(accountRoute, { action: 'change-password', currentPassword: password, newPassword: ownerReplacement, confirmPassword: ownerReplacement })).status, 303);
@@ -4010,7 +4124,27 @@ try {
   assert.equal((await request(admin, { action: 'login', password })).status, 200);
   assert.equal((await request(admin, { action: 'login', password: ownerReplacement })).status, 303);
   assert.match((await request(admin)).body, /Pages/);
-  assert.equal((await request(admin, { action: 'logout' })).status, 303);
+  const issueCode = { action: 'create-recovery-code', currentPassword: ownerReplacement };
+  assert.equal((await request(accountRoute, { ...issueCode, currentPassword: 'wrong' })).status, 422);
+  const firstCode = (await request(accountRoute, issueCode)).body.match(/Recovery code <code>([a-f0-9]{48})/)[1];
+  assert.doesNotMatch((await request(accountRoute)).body, /Recovery code <code>/);
+  const secondCode = (await request(accountRoute, issueCode)).body.match(/Recovery code <code>([a-f0-9]{48})/)[1];
+  assert.notEqual(firstCode, secondCode);
+  assert.ok(!(await readFile(siteFile, 'utf8')).includes(secondCode));
+  const recoveryClient = separateClient();
+  await recoveryClient(admin);
+  const replacementAfterRecovery = 'owner-recovered-password';
+  const recover = { action: 'recover-owner', recoveryCode: secondCode, newPassword: replacementAfterRecovery,
+    confirmPassword: replacementAfterRecovery };
+  assert.equal((await recoveryClient(admin, { ...recover, csrf: 'bad' })).status, 403);
+  assert.equal((await recoveryClient(admin, { ...recover, recoveryCode: firstCode })).status, 422);
+  assert.equal((await recoveryClient(admin, recover)).status, 303);
+  assert.match((await request(admin)).body, /Sign in/);
+  assert.match((await recoveryClient(admin + '&recovered=yes')).body, /Owner password reset/);
+  assert.equal((await recoveryClient(admin, recover)).status, 422);
+  assert.equal((await recoveryClient(admin, { action: 'login', password: replacementAfterRecovery })).status, 303);
+  await recoveryClient(admin);
+  assert.equal((await recoveryClient(admin, { action: 'logout' })).status, 303);
   assert.equal((await request(preview)).status, 403);
   console.log('Publishing integration checks passed.');
 } catch (error) {

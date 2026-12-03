@@ -19,7 +19,7 @@ Callbacks execute synchronously. Exceptions stop dispatch and propagate to the c
 
 ## Plugin ZIP installation
 
-With PHP ZIP enabled, sign in as an administrator and upload the package from Plugins. Place `plugin.json` and `plugin.php` at the ZIP root. Entry names and limits follow the theme ZIP format. A package ID cannot replace an installed ID, and its minimum PHP version must be compatible. Installation and activation are separate actions.
+With PHP ZIP enabled, sign in with the site owner account and upload the package from Plugins. Place `plugin.json` and `plugin.php` at the ZIP root. Entry names and limits follow the theme ZIP format. A package ID cannot replace an installed ID, and its minimum PHP version must be compatible. Installation and activation are separate actions.
 
 Deactivate a dashboard-installed plugin before removing its package. Removing a package preserves page content. Reinstalling and activating compatible code for the same widget types restores their rendering.
 

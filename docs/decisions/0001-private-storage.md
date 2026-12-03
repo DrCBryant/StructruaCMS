@@ -1,5 +1,7 @@
 # 0001. Private data outside the document root
 
+The production deployment decision below is superseded for the public_html package. Apache denies all routes except the entry point and compiled assets. The hosted entry point requires the Apache configuration marker and fixes storage at public_html/storage. The isolated public directory remains available for development.
+
 Serve public/ and place private data alongside it by default. Deployments can set STRUCTURA_STORAGE to an absolute private directory. Setup rejects storage resolved inside the document root. There is no inside-root fallback in this milestone. Query-string routes work without rewrite rules.
 
 
@@ -13,3 +15,5 @@ Open the selected immutable media blob under the storage lock, then serve from t
 WebM uploads use the existing 5 MB media limit, private blob storage, byte-range delivery, reference protection and backup validation. The server validates the EBML header, WebM document type and top-level segment bounds; it does not parse all elements or verify codecs. Files are served with a fixed video/webm type and nosniff. Additional video formats and full container validation remain future work.
 
 Browser setup checks core PHP functions before loading the application. The empty-site workflow writes and removes a temporary JSON file under the store lock to verify permissions. Optional hosting capabilities are reported separately. Storage configuration errors report actionable messages without exposing absolute paths.
+
+Versioned per-kind media intake limits can lower the 5 MiB storage and validation ceiling. Uploads check the active policy before image processing and again under the write lock. Existing assets and backups retain the storage ceiling so lowering an intake limit does not invalidate existing data.

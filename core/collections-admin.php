@@ -8,7 +8,28 @@ if ($post) {
             $site = $store->read('site');
             $collections = $store->collections($site);
             Collections::validate($collections);
-            if ($action === 'create') {
+            $currentActor = Users::actor($site, $_SESSION['identity'] ?? null);
+            if ($currentActor === null || ($slug !== '' && isset($collections[$slug])
+                && !Collections::editorAllowed($collections[$slug], $currentActor))) throw new AccessDeniedException('Collection access denied.');
+            if ($action === 'set-collection-editors' && isset($collections[$slug])) {
+                if ($currentActor['role'] !== 'administrator') throw new AccessDeniedException('Collection access denied.');
+                if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
+                    throw new DomainException('Collection changed. Reload and try again.');
+                }
+                $scope = field($_POST, 'editorScope');
+                if ($scope === 'all') {
+                    unset($collections[$slug]['editorIds']);
+                } elseif ($scope === 'selected') {
+                    $ids = $_POST['editors'] ?? [];
+                    Collections::validateEditorIds($ids);
+                    $available = array_column(array_filter($site['users'] ?? [], static fn (array $user): bool => $user['role'] === 'editor'), 'id');
+                    if (array_diff($ids, $available) !== []) throw new DomainException('Choose available editor accounts.');
+                    $collections[$slug]['editorIds'] = $ids;
+                } else {
+                    throw new DomainException('Choose who may edit this collection.');
+                }
+                ++$collections[$slug]['version'];
+            } elseif ($action === 'create') {
                 $key = field($_POST, 'slug');
                 if (isset($collections[$key])) throw new DomainException('Collection already exists.');
                 $collections[$key] = ['title' => trim(field($_POST, 'title')), 'version' => 1, 'entries' => []];
@@ -44,7 +65,7 @@ if ($post) {
                 if ($layoutId === '') unset($collections[$slug]['entryLayout']);
                 else $collections[$slug]['entryLayout'] = $layoutId;
                 ++$collections[$slug]['version'];
-            } elseif (in_array($action, ['add-field', 'rename-field', 'delete-field'], true) && isset($collections[$slug])) {
+            } elseif (in_array($action, ['add-field', 'rename-field', 'delete-field', 'change-field-type'], true) && isset($collections[$slug])) {
                 if ((string) $collections[$slug]['version'] !== field($_POST, 'version')) {
                     throw new DomainException('Collection changed. Reload and try again.');
                 }
@@ -56,6 +77,9 @@ if ($post) {
                 if ($action === 'rename-field') {
                     if (!isset($fields[$key])) throw new DomainException('Field unavailable.');
                     $collections[$slug]['fields'][$key]['label'] = trim(field($_POST, 'fieldLabel'));
+                } elseif ($action === 'change-field-type') {
+                    if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm the field type change first.');
+                    $collections[$slug] = Collections::changeScalarFieldType($collections[$slug], $key, field($_POST, 'fieldType'));
                 } elseif ($action === 'delete-field') {
                     if (!isset($fields[$key])) throw new DomainException('Field unavailable.');
                     if (field($_POST, 'confirm') !== 'yes') throw new DomainException('Confirm field removal first.');
@@ -69,6 +93,10 @@ if ($post) {
                     $definition = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => $type];
                     if ($type === 'relationship') {
                         $definition['target'] = field($_POST, 'fieldTarget');
+                        $target = $collections[$definition['target']] ?? null;
+                        if ($target !== null && !Collections::editorAllowed($target, $currentActor)) {
+                            throw new AccessDeniedException('Collection access denied.');
+                        }
                     } elseif (!isset(Collections::FIELD_TYPES[$type])) {
                         $registered = Plugins::collectionFields($site)[$type] ?? null;
                         if ($registered === null) throw new DomainException('Choose an available field type.');
@@ -140,6 +168,14 @@ if ($post) {
                     throw new DomainException('Invalid collection fields.');
                 }
                 foreach ($fields as $key => $definition) {
+                    if ($definition['type'] === 'relationship' && is_string($values[$key])
+                        && $values[$key] !== '' && $values[$key] !== ($entry['draft']['fields'][$key] ?? '')) {
+                        $target = $collections[$definition['target']];
+                        if (!Collections::editorAllowed($target, $currentActor)
+                            && ($target['entries'][$values[$key]]['published'] ?? null) === null) {
+                            throw new AccessDeniedException('Collection access denied.');
+                        }
+                    }
                     if ($definition['type'] !== 'image' || !is_string($values[$key]) || $values[$key] === '') continue;
                     if (!preg_match('/\A\?media=([a-f0-9]{32})\z/', $values[$key], $match)) throw new DomainException('Choose an uploaded image.');
                     $asset = $store->read('media/' . $match[1]);
@@ -201,5 +237,14 @@ if ($post) {
     return [$site, $store->collections($site), $store->media()];
 });
 Collections::validate($collections);
-$collection = $collections[$slug] ?? null;
-render('collections', compact('site', 'collections', 'collection', 'slug', 'problem', 'media'));
+$currentActor = Users::actor($site, $_SESSION['identity'] ?? null);
+if ($currentActor === null) throw new AccessDeniedException('Collection access denied.');
+$visibleCollections = array_filter($collections, static fn (array $item): bool => Collections::editorAllowed($item, $currentActor));
+if (isset($collections[$slug]) && !isset($visibleCollections[$slug])) throw new AccessDeniedException('Collection access denied.');
+$collection = $visibleCollections[$slug] ?? null;
+foreach (array_diff_key($collections, $visibleCollections) as $key => $restricted) {
+    $collections[$key]['entries'] = array_filter($restricted['entries'], static fn (array $entry): bool => $entry['published'] !== null);
+    foreach ($collections[$key]['entries'] as &$entry) $entry['draft'] = $entry['published'];
+    unset($entry);
+}
+render('collections', compact('site', 'collections', 'visibleCollections', 'collection', 'slug', 'problem', 'media', 'currentActor'));

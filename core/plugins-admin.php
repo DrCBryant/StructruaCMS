@@ -85,4 +85,4 @@ $plugins = Plugins::discover();
 $active = $site['activePlugins'] ?? [];
 Plugins::validate($active, $site['pluginVersion'] ?? 0);
 [, $issues] = Plugins::resolve($plugins, $active, $site['pluginMigrationVersions'] ?? []);
-render('plugins', compact('site', 'plugins', 'active', 'issues', 'problem'));
+render('plugins', compact('actor', 'site', 'plugins', 'active', 'issues', 'problem'));

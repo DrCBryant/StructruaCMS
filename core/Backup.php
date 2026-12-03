@@ -24,9 +24,13 @@ final class Backup
         $site = self::readJson($root . '/site.json', 'site');
         $collections = self::readCollections($root, $site, $strict);
         self::readSubmissions($root, $site);
+        ContactForms::retentionDays($site);
+        ContactForms::networkLimit($site);
+        ContactDelivery::recipient($site);
         Design::validate($site['design'] ?? null, $site['designVersion'] ?? 0);
         Design::validateThemeDesigns($site['themeDesigns'] ?? []);
         Plugins::validate($site['activePlugins'] ?? [], $site['pluginVersion'] ?? 0);
+        Media::uploadLimits($site);
         Plugins::validateSettings($site['pluginSettings'] ?? []);
         Plugins::validateMigrationVersions($site['pluginMigrationVersions'] ?? []);
         ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0);
