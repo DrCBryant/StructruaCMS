@@ -1,5 +1,7 @@
 # Changelog
 
+Added cross-release verification for manual upgrade and rollback using installation ZIPs.
+
 Extended release verification to exercise backup rejection and recovery from an actual install ZIP.
 
 Added browser setup diagnostics for PHP requirements, private storage and hosting capabilities.

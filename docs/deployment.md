@@ -30,3 +30,15 @@ The builder packages the named committed revision and creates its checksum in `d
 From Backups, download the current site archive before deployment changes. Keep a separate copy of the deployed application and any separately installed themes or plugins. Store archives securely.
 
 To recover content, install compatible application and extension code, sign in as an administrator, and restore the site archive from Backups. Restoration replaces the current stored site. Confirm the expected public pages and private administrative access after restoring. To recover both code and content, restore the earlier code separately and use a backup from its compatible release.
+
+## Upgrade and roll back manually
+
+Verify and extract the new release into a separate application directory. Keep the earlier application directory and a pre-upgrade backup. Preserve the absolute private storage path, including installed theme and plugin packages. Reconfigure the server to serve the new release’s public directory and verify sign-in, publication and the installed extensions before reopening traffic.
+
+To roll back, return the web server to the earlier public directory. If the upgrade changed stored data, restore the pre-upgrade backup with the earlier application. This reverts content changes made after that backup.
+
+To verify this path with the PHP development server, pass both checksum-verified packages to the release checker.
+
+```text
+python scripts/check-release.py dist/structura-cms-0.1.0-beta.1.zip --previous dist/structura-cms-0.1.0-beta.0.zip
+```
