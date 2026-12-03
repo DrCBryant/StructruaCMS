@@ -1,5 +1,7 @@
 # Roadmap
 
+Compact inspector verification now covers creating tables, merging cells and publishing them. Managed media insertion remains open.
+
 Basic rich-text inspector editing and publication passed browser verification. The broader browser regression suite still needs conversion for advanced media and table editing.
 
 Reusable row insertion and complete layout replacement passed browser acceptance, including copy independence and undo. Rich-text inspector coverage remains open.

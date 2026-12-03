@@ -1,5 +1,7 @@
 # Changelog
 
+Added a browser regression for rich-text table insertion, cell merging, draft isolation and published table structure.
+
 The compact Editor widget now previews its rich text on the card. Added browser coverage for formatted draft editing and publication.
 
 Added browser regression coverage for saving, inserting, editing and reapplying reusable rows through the compact builder.

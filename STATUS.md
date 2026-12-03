@@ -1,5 +1,7 @@
 # Status
 
+Chrome verified table insertion and cell merging in the compact rich-text inspector. Reopening the draft preserved both paragraphs in the merged cell. A signed-out visitor saw the table and headers after publication.
+
 Editor widget cards display an excerpt from the first nonempty text paragraph. Chrome verified creating bold text in the inspector, displaying its excerpt, reopening the saved draft and rendering the published formatting for a signed-out visitor.
 
 Chrome verified saving a draft row, inserting and editing a copy with fresh identifiers, reloading the draft, applying the original library snapshot and undoing replacement.
