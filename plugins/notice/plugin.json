@@ -1,1 +1,1 @@
-{"id":"notice","name":"Notice","version":"1.0.0","minPhp":"8.2.0","admin":{"label":"Notice widget","role":"editor"},"settings":{"label":{"label":"Notice label override","default":""}}}
+{"id":"notice","name":"Notice","version":"1.0.0","minPhp":"8.2.0","collectionFields":{"priority":{"label":"Notice priority","options":{"routine":"Routine","important":"Important notice"}}},"admin":{"label":"Notice widget","role":"editor"},"settings":{"label":{"label":"Notice label override","default":""}}}

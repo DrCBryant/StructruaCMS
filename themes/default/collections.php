@@ -46,7 +46,8 @@
 <form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) $collection['version']) ?>">
 <label>Field label <input name="fieldLabel" maxlength="200" required></label>
 <label>Field key <input name="fieldKey" maxlength="64" pattern="[a-z][a-z0-9_-]*" required></label>
-<label>Field type <select name="fieldType"><option value="text">Short text</option><option value="textarea">Long text</option><option value="number">Number</option><option value="date">Date</option><option value="url">Link</option><option value="image">Image</option><option value="relationship">Related entry</option><option value="boolean">Yes or no</option></select></label>
+<label>Field type <select name="fieldType"><?php foreach (Collections::FIELD_TYPES as $type => $label): ?><option value="<?= escape($type) ?>"><?= escape($label) ?></option><?php endforeach; ?>
+<?php foreach (Plugins::collectionFields($site) as $type => $field): ?><option value="<?= escape($type) ?>"><?= escape($field['label']) ?></option><?php endforeach; ?></select></label>
 <label>Relationship collection <select name="fieldTarget"><option value="">Select collection</option><?php foreach ($collections as $targetSlug => $target): ?><option value="<?= escape((string) $targetSlug) ?>"><?= escape($target['title']) ?></option><?php endforeach; ?></select></label>
 <button name="action" value="add-field">Add field</button></form>
 <?php
@@ -70,10 +71,10 @@ $renderFields = static function (array $fields, array $values) use ($collections
                     . escape($target['draft']['title']) . ($target['published'] === null ? ' (draft)' : '') . '</option>';
             }
             echo '</select>';
-        } elseif ($definition['type'] === 'boolean') {
+        } elseif ($definition['type'] === 'boolean' || isset($definition['options'])) {
             echo '<select aria-label="' . escape($definition['label']) . '" name="' . escape($name) . '">';
-            foreach (['' => 'Not set', 'yes' => 'Yes', 'no' => 'No'] as $option => $label) {
-                echo '<option value="' . escape($option) . '"' . ($value === $option ? ' selected' : '') . '>' . $label . '</option>';
+            foreach (['' => 'Not set'] + ($definition['options'] ?? ['yes' => 'Yes', 'no' => 'No']) as $option => $label) {
+                echo '<option value="' . escape($option) . '"' . ($value === $option ? ' selected' : '') . '>' . escape($label) . '</option>';
             }
             echo '</select>';
         } elseif ($definition['type'] === 'textarea') {

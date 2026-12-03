@@ -4,7 +4,7 @@ Plugins are trusted PHP application code. Operator-deployed plugins live under `
 
 The authenticated Plugins dashboard activates and deactivates discovered compatible plugins. Activation checks registration before saving; deactivation stops registering its widgets without deleting their saved layout data. Unknown widgets remain in stored layouts and are identified in draft preview. Search and public rendering use active registrations. A backup stores active plugin IDs but does not include plugin code; missing or incompatible plugins are skipped until installed or deactivated.
 
-Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates and collection field registration remain pending.
+Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates remain pending.
 
 ## Actions and filters
 
@@ -57,3 +57,9 @@ Callbacks run under the site write lock. Return the transformed settings without
 Add an optional `admin` manifest entry with a label and a role, such as `"admin": {"label": "Notice widget", "role": "editor"}`. Use `administrator` for administrator-only screens or `editor` to include editors. Include `admin.php` at the package root. It returns a closure accepting the same settings array as widget registration and returning HTML for the dashboard panel.
 
 The Pages dashboard links to screens for authorized users of active, operational plugins. The screen route rechecks plugin availability and the current role before running its entry point. The screen is read-only. Use the Plugins dashboard to edit manifest settings, and escape untrusted values in returned HTML. See the bundled Notice plugin for an example.
+
+## Collection choice fields
+
+Add a `collectionFields` object to the manifest. Each field has a `label` and an `options` object mapping stable option IDs to display labels. The bundled Notice plugin registers `notice/priority` with Routine and Important notice choices. The collection editor offers registered types while the plugin is operational.
+
+Adding a field copies its options into the collection schema. Editors select an option, entries store the option ID, and the public renderer displays the escaped option label. The copied schema works in backups and remains editable after deactivation or removal. Package changes affect fields added afterward.

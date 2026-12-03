@@ -1,5 +1,7 @@
 # Status
 
+Active plugins can register named choice field types for collections. Added fields retain their choices and labels in the collection schema, so entries can still be edited and published after plugin deactivation.
+
 Active plugins can register read-only dashboard screens for administrators or editors. The bundled Notice screen shows its published label configuration. Screens disappear when the plugin cannot run.
 
 Plugin packages can declare versioned settings migrations. Activation applies pending steps, and administrators can migrate already enabled plugins after deployment or restore. Failed steps preserve the previous configuration and migration version.

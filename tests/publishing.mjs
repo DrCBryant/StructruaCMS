@@ -2083,6 +2083,17 @@ try {
   assert.equal((await request(pluginsRoute, { action: 'activate', version: '2', plugin: 'notice' })).status, 303);
   assert.match((await request('index.php?page=plugin-page')).body, /&lt;Open today&gt;/);
   assert.match((await request(pluginsRoute)).body, /Notice label override/);
+  const fieldCollection = 'index.php?route=collections&collection=notice-field-test';
+  assert.equal((await request('index.php?route=collections', { action: 'create', slug: 'notice-field-test', title: 'Notice field test' })).status, 303);
+  assert.match((await request(fieldCollection)).body, /value="notice\/priority">Notice priority/);
+  assert.equal((await request(fieldCollection, { action: 'add-field', version: '1', fieldType: 'notice/priority', fieldLabel: 'Priority', fieldKey: 'priority' })).status, 303);
+  assert.match((await request(fieldCollection)).body, /name="fields\[priority\]"[\s\S]*Important notice/);
+  const priorityEntry = { action: 'publish-entry', version: '0', fieldVersion: '1', title: 'Priority entry', body: 'Entry body', 'fields[priority]': 'important' };
+  assert.equal((await request(fieldCollection, { ...priorityEntry, 'fields[priority]': 'unknown' })).status, 422);
+  assert.equal((await request(fieldCollection, priorityEntry)).status, 303);
+  const priorityId = (await request(fieldCollection)).body.match(/name="id" value="([a-f0-9]{32})"/)[1];
+  const priorityUrl = 'index.php?collection=notice-field-test&entry=' + priorityId;
+  assert.match((await request(priorityUrl)).body, /Important notice/);
   const noticeScreen = 'index.php?route=plugin-screen&plugin=notice';
   assert.match((await request(admin)).body, /Plugin screens[\s\S]*Notice widget/);
   assert.match((await editorClient(admin)).body, /Plugin screens[\s\S]*Notice widget/);
@@ -2105,6 +2116,14 @@ try {
 
   assert.equal((await request(pluginsRoute, { action: 'deactivate', plugin: 'notice', version: await pluginVersion() })).status, 303);
   assert.equal((await editorClient(noticeScreen)).status, 404);
+  assert.match((await request(priorityUrl)).body, /Important notice/);
+  assert.doesNotMatch((await request(fieldCollection)).body, /value="notice\/priority">Notice priority/);
+  assert.equal((await request(fieldCollection, { action: 'add-field', version: '3', fieldType: 'notice/priority', fieldLabel: 'New priority', fieldKey: 'other' })).status, 422);
+  assert.equal((await request(fieldCollection, { ...priorityEntry, id: priorityId, version: '1', 'fields[priority]': 'routine' })).status, 303);
+  assert.match((await request(priorityUrl)).body, /Routine/);
+  assert.equal((await request(fieldCollection, { action: 'delete-entry', id: priorityId, version: '2', confirm: 'yes' })).status, 303);
+  assert.equal((await request(fieldCollection, { action: 'delete-collection', version: '5', confirm: 'yes' })).status, 303);
+
   assert.doesNotMatch((await editorClient(admin)).body, /route=plugin-screen/);
 
   assert.equal((await request(pluginsRoute, { action: 'activate', plugin: 'notice', version: await pluginVersion() })).status, 303);

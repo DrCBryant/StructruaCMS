@@ -3,6 +3,29 @@ declare(strict_types=1);
 
 final class Collections
 {
+    public const FIELD_TYPES = ['text' => 'Short text', 'textarea' => 'Long text', 'number' => 'Number',
+        'date' => 'Date', 'url' => 'Link', 'image' => 'Image', 'relationship' => 'Related entry', 'boolean' => 'Yes or no'];
+
+    public static function validChoices(mixed $options): bool
+    {
+        if (!is_array($options) || count($options) < 1 || count($options) > 32) return false;
+        foreach ($options as $key => $label) {
+            if (!Plugins::validId($key) || !is_string($label) || trim($label) === ''
+                || strlen($label) > 200 || preg_match('//u', $label) !== 1) return false;
+        }
+        return true;
+    }
+
+    private static function validFieldDefinition(array $field): bool
+    {
+        $type = $field['type'] ?? null;
+        if (!is_string($type)) return false;
+        if (isset(self::FIELD_TYPES[$type])) return !array_key_exists('options', $field);
+        $parts = explode('/', $type, 2);
+        return count($parts) === 2 && Plugins::validId($parts[0]) && Plugins::validId($parts[1])
+            && self::validChoices($field['options'] ?? null);
+    }
+
     public static function validFieldValue(string $type, string $value): bool
     {
         if (preg_match('//u', $value) !== 1) return false;
@@ -114,7 +137,7 @@ final class Collections
                     || !is_array($field) || !is_string($field['label'] ?? null)
                     || trim($field['label']) === '' || strlen($field['label']) > 200
                     || preg_match('//u', $field['label']) !== 1
-                    || !in_array($field['type'] ?? null, ['text', 'textarea', 'number', 'date', 'url', 'image', 'relationship', 'boolean'], true)) {
+                    || !self::validFieldDefinition($field)) {
                     throw new DomainException('Invalid collection field.');
                 }
                 if ($field['type'] === 'relationship' && (!is_string($field['target'] ?? null)
@@ -183,7 +206,8 @@ final class Collections
                                 || !isset($collections[$definition['target']]['entries'][$value]))) {
                                 throw new DomainException('A relationship references an unavailable entry.');
                             }
-                        } elseif (!self::validFieldValue($definition['type'], $value)) {
+                        } elseif (isset($definition['options']) ? ($value !== '' && !isset($definition['options'][$value]))
+                            : !self::validFieldValue($definition['type'], $value)) {
                             throw new DomainException('Invalid collection field value.');
                         }
                     }

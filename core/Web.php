@@ -8,6 +8,7 @@ function escape(string $value): string
 
 function collectionFieldHtml(string $type, string $value, array $definition = [], array $collections = [], array $media = []): string
 {
+    if (isset($definition['options'])) return escape($definition['options'][$value] ?? '');
     if ($type === 'image') {
         $id = substr($value, 7);
         $asset = $media[$id] ?? null;

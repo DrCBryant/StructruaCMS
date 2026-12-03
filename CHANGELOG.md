@@ -1,5 +1,7 @@
 # Changelog
 
+Added plugin-defined collection choice fields with portable validation and rendering.
+
 Added role-aware plugin admin screens with a bundled Notice example.
 
 Added versioned plugin settings migrations with atomic activation and upgrade handling.

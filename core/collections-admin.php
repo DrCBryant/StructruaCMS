@@ -58,10 +58,16 @@ if ($post) {
                     $collections[$slug]['fields'][$key]['label'] = trim(field($_POST, 'fieldLabel'));
                 } else {
                     if (isset($fields[$key])) throw new DomainException('Field key already exists.');
-                    $collections[$slug]['fields'][$key] = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => field($_POST, 'fieldType')];
-                    if (field($_POST, 'fieldType') === 'relationship') {
-                        $collections[$slug]['fields'][$key]['target'] = field($_POST, 'fieldTarget');
+                    $type = field($_POST, 'fieldType');
+                    $definition = ['label' => trim(field($_POST, 'fieldLabel')), 'type' => $type];
+                    if ($type === 'relationship') {
+                        $definition['target'] = field($_POST, 'fieldTarget');
+                    } elseif (!isset(Collections::FIELD_TYPES[$type])) {
+                        $registered = Plugins::collectionFields($site)[$type] ?? null;
+                        if ($registered === null) throw new DomainException('Choose an available field type.');
+                        $definition['options'] = $registered['options'];
                     }
+                    $collections[$slug]['fields'][$key] = $definition;
                 }
                 $collections[$slug]['fieldVersion'] = $fieldVersion + 1;
                 ++$collections[$slug]['version'];

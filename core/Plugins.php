@@ -90,6 +90,13 @@ final class Plugins
         $migrations = $directory . '/migrations.php';
         if (!is_int($migrationVersion) || $migrationVersion < 0 || $migrationVersion > 10000
             || ($migrationVersion > 0 && (!is_file($migrations) || is_link($migrations)))) return null;
+        $collectionFields = $data['collectionFields'] ?? [];
+        if (!is_array($collectionFields) || count($collectionFields) > 16) return null;
+        foreach ($collectionFields as $key => $definition) {
+            if (!self::validId($key) || !is_array($definition)
+                || !is_string($definition['label'] ?? null) || trim($definition['label']) === ''
+                || strlen($definition['label']) > 100 || !Collections::validChoices($definition['options'] ?? null)) return null;
+        }
         $admin = $data['admin'] ?? null;
         if ($admin !== null) {
             $screen = $directory . '/admin.php';
@@ -98,7 +105,7 @@ final class Plugins
                 || !is_file($screen) || is_link($screen)) return null;
         }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin];
+            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin, 'collectionFields' => $collectionFields];
     }
 
     private static function validSetting(mixed $value): bool
@@ -242,6 +249,16 @@ final class Plugins
         $plugin = self::discover()[$id] ?? null;
         if ($plugin === null || !self::isManaged($plugin)) throw new DomainException('Choose a dashboard-installed plugin.');
         ExtensionArchive::remove($plugin['directory']);
+    }
+
+    public static function collectionFields(array $site): array
+    {
+        [$running] = self::resolve(self::discover(), $site['activePlugins'] ?? [], $site['pluginMigrationVersions'] ?? []);
+        $fields = [];
+        foreach ($running as $id => $plugin) {
+            foreach ($plugin['collectionFields'] as $key => $definition) $fields[$id . '/' . $key] = $definition;
+        }
+        return $fields;
     }
 
     public static function adminScreens(array $site, array $actor): array
