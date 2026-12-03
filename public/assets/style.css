@@ -290,3 +290,70 @@ button { justify-self: start; padding: .4rem .8rem; border: 1px solid #153d30; b
   border-radius: var(--site-panel-radius, .5rem);
 }
 .layout-surface-panel { background: var(--site-background, #f4f7f4); box-shadow: var(--site-panel-shadow, none); }
+
+.canvas-toolbar { display:flex; align-items:start; gap:.45rem; flex-wrap:wrap; border-block:1px solid #cdd8d1; padding:.7rem 0 }
+.canvas-toolbar summary,.page-options summary,[data-live-preview]>summary { cursor:pointer; font-weight:600; padding:.5rem }
+.canvas-columns { display:grid; gap:.55rem; align-items:stretch }
+#layout-editor [data-rows]>fieldset { background:#eef3f0; padding:.65rem; margin:1rem 0 }
+#layout-editor .canvas-columns>fieldset { background:#f9fbfa; margin:0; overflow-wrap:anywhere }
+#layout-editor [data-column-id]>fieldset { background:white; border-left:3px solid #34735b; padding:.55rem }
+[data-column-id] { min-height:1.25rem }
+[data-canvas-controls]>small { display:block; color:#43534d }
+[data-canvas-controls]>button { font-size:.85rem; padding:.35rem .65rem }
+.canvas-inspector { width:min(42rem,92vw); max-height:84vh; overflow:auto; border:1px solid #93a99d; border-radius:.6rem; padding:1.2rem }
+.canvas-inspector::backdrop { background:#13251dcc }
+.canvas-inspector h3 { display:inline-block; margin-right:1rem }
+.canvas-columns input[type=range] { width:100% }
+.page-options { margin:.35rem 0 }
+@media(max-width:42rem){[data-rows] { overflow-x:auto }.canvas-columns { min-width:max(100%, 19rem) }.workspace:has(#layout-editor) {display:flex;flex-direction:column}.workspace:has(#layout-editor)>aside {order:2}}
+
+.workspace:has(#layout-editor) { max-width:92rem }
+.canvas-columns>fieldset>[data-canvas-controls]:first-of-type { display:flex; align-items:center; gap:.4rem; flex-wrap:wrap }
+.canvas-columns>fieldset>[data-canvas-controls]>label:has(input[type=range]) { font-size:.73rem; max-width:8rem; margin:0 }
+.canvas-toolbar .actions:empty,[data-layout-status]:empty {display:none}
+.canvas-toolbar summary {border:1px solid #98afa1; border-radius:.35rem}
+#layout-editor [data-live-preview]:not([open]) {display:none}
+form:has(>#layout-editor)>.actions {position:sticky;bottom:0;background:white;padding:.45rem;z-index:1;border-top:1px solid #cdd8d1}
+.workspace-sections { display:flex; flex-wrap:wrap; border-bottom:1px solid #91a49b; margin-bottom:.6rem }
+.workspace-sections button { border:0; background:transparent; border-radius:0 }
+.workspace-sections button[aria-pressed=true] {border-bottom:3px solid #39765f;font-weight:bold}
+.workspace-sections~form .page-options>summary,.workspace-sections~details.page-options>summary {display:none}
+.canvas-end-row {width:100%;background:transparent;border:1px dashed #809b8c;margin-block:.6rem}
+#layout-editor .canvas-columns {background:#deebe4;padding:.45rem;border-radius:.4rem}
+#layout-editor .canvas-columns>fieldset {border:0;background:transparent;padding:.2rem}
+#layout-editor [data-column-id]>fieldset {background:#263731;color:#fff;border:0;border-radius:.4rem}
+#layout-editor [data-column-id]>fieldset>legend {background:#263731;border-radius:.3rem;padding:0 .35rem}
+#layout-editor [data-column-id] small {color:#d6e8de}
+#layout-editor .canvas-inspector {color:#21342b;background:white}
+@media(max-width:42rem){.workspace:has(#layout-editor)>section {min-width:0}.canvas-columns {min-width:0}.canvas-columns:has(>fieldset:nth-child(3)) {min-width:31rem}}
+.workspace:has(#page-draft) {display:block;max-width:90rem}
+.workspace:has(#page-draft)>#page-tree {border:0;background:transparent;padding:.3rem .7rem}
+#page-tree summary {cursor:pointer;font-weight:bold}
+.workspace:has(#page-draft)>section {position:relative;padding:clamp(.8rem,2vw,1.6rem)}
+.workspace:has(#page-draft) h1 {margin:.2rem 0}
+.draft-actions {float:right;gap:.4rem}
+#layout-heading {position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#layout-editor [data-rows]>fieldset {position:relative;padding:.3rem;border:0;background:transparent;margin:.8rem 0}
+#layout-editor [data-rows]>fieldset>[data-canvas-controls] {position:absolute;right:0;top:-1.75rem}
+.canvas-columns>fieldset {position:relative}
+.canvas-columns>fieldset>[data-canvas-controls]:first-of-type {justify-content:flex-end;margin:0}
+#layout-editor button[aria-label$="settings"] {background:transparent;border:0;font-size:1rem;line-height:1;padding:.2rem .4rem}
+#layout-editor [data-column-id]>fieldset {position:relative; margin:.15rem 0;padding:.45rem .7rem .65rem}
+#layout-editor [data-column-id] button[aria-label="Edit widget"] {position:absolute;right:.25rem;top:.1rem;color:white;background:transparent;border:0;font-size:1.15rem}
+#layout-editor [data-column-id] small {padding-right:2rem;font-size:.9rem}
+#layout-editor .canvas-columns>fieldset>[data-canvas-controls]:last-child>button {background:transparent;border:0;padding:.22rem;font-size:.8rem}
+.canvas-toolbar {align-items:center}.canvas-toolbar>.actions {order:2}
+@media(min-width:48rem){.canvas-columns>fieldset>[data-canvas-controls]:first-of-type {height:1.55rem}.canvas-columns>fieldset>[data-canvas-controls]>label:has(input[type=range]) {font-size:0;width:4rem}}
+.admin-menu {margin-left:auto;position:relative}
+.admin-menu summary {cursor:pointer;padding:.5rem}
+.admin-menu nav {position:absolute;right:0;top:100%;z-index:4;display:grid;grid-template-columns:repeat(2,max-content);gap:.65rem;background:#173d30;padding:1rem;border-radius:.4rem}
+form:has(>#layout-editor),#layout-editor,[data-rows] {min-width:0;max-width:100%}
+.workspace:has(#page-draft) {background:#191e1b;color:#f0f5f2;border-radius:.55rem}
+.workspace:has(#page-draft)>section,.workspace:has(#page-draft)>#page-tree {background:transparent;color:inherit;border:0}
+.workspace:has(#page-draft) a {color:#add8c1}
+.workspace-sections button,.canvas-toolbar summary,.canvas-end-row,#layout-editor [data-rows]>fieldset>legend {color:#e8f1eb}
+#layout-editor .canvas-columns {color:#20392e}
+#layout-editor [data-column-id]>fieldset>legend {color:#f2f7f3}
+#layout-editor [data-rows]>fieldset>[data-canvas-controls]>button {color:#dce8df}
+.workspace-sections button[aria-pressed=true] {border-color:#a1cfb6}
+@media(max-width:42rem){.draft-actions {float:none;justify-content:flex-end}.canvas-toolbar {gap:.3rem}.canvas-toolbar button,.canvas-toolbar summary {font-size:.85rem}.workspace:has(#page-draft) {margin:.4rem;padding:.2rem}.canvas-columns:has(>fieldset:nth-child(3)) {min-width:0}.canvas-columns>fieldset>[data-canvas-controls]>label:has(input[type=range]) {width:2.5rem;font-size:0}.canvas-columns>fieldset>[data-canvas-controls]:first-of-type {height:1.8rem;flex-wrap:nowrap}.canvas-columns>fieldset>legend {font-size:.7rem}}

@@ -104,6 +104,7 @@ function failureMessage(error: unknown, fallback: string): string {
     if (!canvas.rows.some(row => row.columns.some(column => column.blocks.some(block => block.id === widgetId)))) return;
     navigation.show(layout, trail);
     refresh(widgetId);
+    rows.querySelector<HTMLButtonElement>(`[data-inspect="${CSS.escape(widgetId!)}"]`)?.click();
   });
 
   function sync() {
@@ -326,7 +327,50 @@ function failureMessage(error: unknown, fallback: string): string {
     sync();
   }, type => definitions[type]?.disabled === true);
 
+  function inspect(host: HTMLElement, key: string, label: string, heading: string, populate: (panel: HTMLElement) => void) {
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.textContent = label;
+    trigger.title = label;
+    trigger.setAttribute('aria-label', label);
+    if (label === 'Edit widget') trigger.textContent = '✎';
+    if (label.endsWith(' settings')) trigger.textContent = '⚙';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.dataset.inspect = key;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'canvas-inspector';
+    dialog.dataset.inspector = key;
+    dialog.setAttribute('aria-label', heading);
+    const title = document.createElement('h3');
+    title.textContent = heading;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = 'Done';
+    close.onclick = () => dialog.close();
+    const body = document.createElement('div');
+    dialog.append(title, close, body);
+    host.append(trigger, dialog);
+    trigger.onclick = () => {
+      if (!body.hasChildNodes()) populate(body);
+      dialog.showModal();
+    };
+    dialog.addEventListener('close', () => {
+      if (!dialog.isConnected) return;
+      refresh();
+      rows.querySelector<HTMLButtonElement>(`[data-inspect="${CSS.escape(key)}"]`)?.focus();
+    });
+  }
+
+  function summary(block: Widget, definition: Definition | null) {
+    for (const key of ['title', 'heading', 'text', 'body', 'label', 'caption', ...Object.keys(block.attributes)]) {
+      const value = block.attributes[key];
+      if (typeof value === 'string' && value.trim() && !/^[a-f0-9]{32}$/.test(value)) return value.trim().slice(0, 100);
+    }
+    return definition?.description || definition?.category || block.type;
+  }
+
   function refresh(focusId?: string) {
+    const editing = rows.querySelector<HTMLDialogElement>('dialog[open]')?.dataset.inspector;
     structure.clear();
     inserters.clear();
     widgetFields.clear();
@@ -341,10 +385,14 @@ function failureMessage(error: unknown, fallback: string): string {
     const definitionFor = (block: Widget) => Object.hasOwn(definitions, block.type) ? definitions[block.type] : null;
     renderLayoutCanvas<Row>(rows, selectedLayout.rows, {
       row(host, row, index) {
-        host.append(structure.row(selectedLayout.rows, index, copyRow), responsive.stacking(row), responsive.surface(row));
+        inspect(host, row.id, 'Row settings', 'Row ' + (index + 1), panel => panel.append(structure.row(selectedLayout.rows, index, copyRow), responsive.stacking(row), responsive.surface(row)));
       },
       column(host, row, index) {
-        host.append(structure.column(row, index), responsive.visibility(row.columns[index]), responsive.surface(row.columns[index]));
+        const column = row.columns[index];
+        const controls = structure.column(row, index);
+        const resize = controls.querySelector('input[type=range]')?.closest('label');
+        inspect(host, column.id, 'Column settings', 'Column ' + (index + 1), panel => panel.append(controls, responsive.visibility(column), responsive.surface(column)));
+        if (resize) host.append(resize);
       },
       widgetTitle(block) {
         const definition = definitionFor(block);
@@ -353,25 +401,34 @@ function failureMessage(error: unknown, fallback: string): string {
       widget(card, column, index) {
         const block = column.blocks[index];
         const definition = definitionFor(block);
-        card.append(responsive.visibility(block), responsive.surface(block));
-        if (definition?.version === block.version) {
-          if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
-          if (block.type === 'core/editor') {
-            const structured = document.createElement('div');
-            insertFields(structured, block.attributes, definition.fields, block.id, block.type);
-            card.append(visualEditors.mount(block.attributes, structured, () => refresh(block.id)), structured);
-          } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
-        }
-        card.append(structure.widget(columns, column, index));
+        const description = document.createElement('small');
+        description.textContent = summary(block, definition);
+        card.append(description);
+        inspect(card, block.id, 'Edit widget', definition?.title || block.type, card => {
+          card.append(responsive.visibility(block), responsive.surface(block));
+          if (definition?.version === block.version) {
+            if (Array.isArray(block.attributes)) block.attributes = { ...block.attributes };
+            if (block.type === 'core/editor') {
+              const structured = document.createElement('div');
+              insertFields(structured, block.attributes, definition.fields, block.id, block.type);
+              card.append(visualEditors.mount(block.attributes, structured, () => refresh(block.id)), structured);
+            } else insertFields(card, block.attributes, definition.fields, block.id, block.type);
+          }
+          card.append(structure.widget(columns, column, index));
+        });
+        card.parentElement!.addEventListener('click', event => {
+          if (!(event.target as Element).closest('button, dialog, .widget-grip')) card.querySelector('button')?.click();
+        });
       },
       widgetList(host, blockList, column) {
-        host.append(createInserter(column));
+        inspect(host, 'insert-' + column.id, '+ Add widget', 'Add widget', panel => panel.append(createInserter(column)));
         drag.widgets(blockList, column, columns);
       },
     });
     drag.rows(rows, selectedLayout.rows);
     addRow.disabled = selectedLayout.rows.length >= 50;
-    if (focusId) document.getElementById('layout-' + focusId)?.focus();
+    if (editing && (focusId === editing || focusId?.startsWith(editing + '-repeater-'))) rows.querySelector<HTMLButtonElement>(`[data-inspect="${CSS.escape(editing)}"]`)?.click();
+    else if (focusId) document.getElementById('layout-' + focusId)?.focus();
   }
 
   const preset = select(presets.map((widths, index) => [index, widths.join('% / ') + '%']));
@@ -380,9 +437,53 @@ function failureMessage(error: unknown, fallback: string): string {
     const columns = presets[Number(preset.value)].map(width => ({ id: id(), width, blocks: [] }));
     const row = { id: id(), columns };
     navigation.current(layout).rows.push(row);
+    preset.closest('details')!.open = false;
     remember();
     refresh(row.id);
   });
+  editor.querySelector('[data-toolbar-widget]')?.addEventListener('click', () => {
+    if (!navigation.current(layout).rows.length) addRow.click();
+    rows.querySelector<HTMLButtonElement>('[data-inspect^="insert-"]')?.click();
+  });
+  editor.querySelector('[data-open-live]')?.addEventListener('click', () => {
+    const preview = editor.querySelector<HTMLDetailsElement>('[data-live-preview]')!;
+    preview.open = !preview.open;
+  });
+  editor.querySelector('[data-responsive-preview]')?.addEventListener('click', () => {
+    const preview = editor.querySelector<HTMLDetailsElement>('[data-live-preview]')!;
+    preview.open = true;
+    preview.querySelector('select')?.focus();
+  });
+  editor.querySelector('.canvas-end-row')?.addEventListener('click', () => {
+    preset.closest('details')!.open = true;
+    preset.focus();
+  });
+  const workspace = form.closest('section')!;
+  const sections = [editor, ...workspace.querySelectorAll<HTMLDetailsElement>('.page-options')];
+  const nav = document.createElement('nav');
+  nav.className = 'workspace-sections';
+  nav.setAttribute('aria-label', 'Page editing sections');
+  const activate = (index: number) => {
+    sections.forEach((panel, position) => {
+      panel.hidden = position !== index;
+      if (panel instanceof HTMLDetailsElement) panel.open = position === index;
+      nav.children[position].setAttribute('aria-pressed', String(position === index));
+    });
+  };
+  sections.forEach((panel, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = panel.querySelector(':scope > summary')?.textContent || 'Page Builder';
+    button.onclick = () => activate(index);
+    nav.append(button);
+  });
+  form.before(nav);
+  form.addEventListener('invalid', event => {
+    const target = event.target as HTMLElement;
+    const index = sections.findIndex(section => section.contains(target));
+    if (index >= 0) activate(index);
+  }, true);
+  activate(0);
   refresh();
   editor.hidden = false;
 })();

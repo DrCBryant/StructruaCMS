@@ -1,6 +1,7 @@
 <?php $heading = 'Pages · ' . $site['title']; require __DIR__ . '/header.php'; ?>
 <header class="bar">
 <strong><?= escape($site['title']) ?></strong>
+<details class="admin-menu"><summary>Site administration</summary><nav aria-label="Site administration">
 <a href="<?= escape(url()) ?>">View site</a>
 <a href="<?= escape(url(['route' => 'account'])) ?>">Account</a>
 <?php if ($actor['role'] === 'administrator'): ?>
@@ -20,7 +21,7 @@
 <?php if (Users::permitted($actor, 'backups', false, '')): ?><a href="<?= escape(url(['route' => 'backups'])) ?>">Backups</a><?php endif; ?>
 <form method="post" action="<?= escape(url(['route' => 'admin'])) ?>">
 <?= token() ?><button name="action" value="logout">Sign out</button>
-</form>
+</form></nav></details>
 </header>
 <?php if (in_array($actor['role'], ['administrator', 'editor'], true)): ?>
 <?php $pluginScreens = Plugins::adminScreens($site, $actor); ?>
@@ -37,7 +38,7 @@
 <li><a href="<?= escape(url(['route' => 'admin', 'id' => $key])) ?>"><?= escape($item['draft']['title']) ?></a></li><?php endforeach; ?></ul></aside>
 <?php else: ?>
 <aside class="panel" id="page-tree" data-page-tree data-admin-url="<?= escape(url(['route' => 'admin'] + ($id === null ? [] : ['id' => $id]))) ?>" data-csrf="<?= escape($_SESSION['csrf']) ?>">
-<h2>Pages</h2>
+<details><summary>Pages</summary>
 <p><a href="<?= escape(url(['route' => 'admin'])) ?>">New page</a></p>
 <p>Drag pages within a list to reorder. Changes to published navigation take effect immediately; move buttons are also available.</p>
 <p data-tree-status role="status" aria-live="polite"></p>
@@ -76,20 +77,25 @@ $showTree = function (string $parent = '') use (&$showTree, $children, $records,
 };
 $showTree();
 ?>
-</aside>
+</details></aside>
 <script src="./assets/vendor/sortable-1.15.6.min.js" defer></script>
 <script src="./assets/page-tree.js" defer></script>
 <?php endif; ?>
 <section class="panel">
-<h1><?= $record === null ? 'New page' : 'Edit page' ?></h1>
+<?php if (!($record['archived'] ?? false)): ?><div class="actions draft-actions">
+<button form="page-draft" name="action" value="save">Save draft</button>
+<?php if ($actor['role'] !== 'author'): ?><button form="page-draft" name="action" value="publish">Publish</button><?php endif; ?>
+</div><?php endif; ?>
+<h1><?= $record === null ? 'New page' : 'Edit page · ' . escape($editing['title']) ?></h1>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <?php if ($record !== null): ?>
 <p><?= ($record['archived'] ?? false) ? 'Archived' : ($record['published'] === null ? 'Draft' : 'Published') ?> · <a href="<?= escape(url(['route' => 'preview', 'id' => $id, 'device' => 'desktop'])) ?>">Preview saved draft</a></p>
 <?php endif; ?>
 <?php if (!($record['archived'] ?? false)): ?>
-<form method="post">
+<form id="page-draft" method="post">
 <?= token() ?>
 <input type="hidden" name="version" value="<?= escape($formVersion) ?>">
+<details class="page-options"><summary>Page Settings</summary>
 <label>Title <input name="title" required maxlength="200" value="<?= escape($editing['title']) ?>"></label>
 <label>URL slug <input name="slug" required maxlength="100" pattern="[a-z0-9]+(?:-[a-z0-9]+)*" value="<?= escape($editing['slug']) ?>"></label>
 <label>Parent page
@@ -110,6 +116,8 @@ $showTree();
 <?php endforeach; ?>
 </select></label>
 <label><span><input type="checkbox" name="navigationVisible" value="yes" <?= ($editing['navigationVisible'] ?? true) ? 'checked' : '' ?>> Show in site navigation</span></label>
+</details>
+<details class="page-options"><summary>SEO</summary>
 <label>Search title <input name="seoTitle" maxlength="200" value="<?= escape($editing['seoTitle'] ?? '') ?>"></label>
 <label>Canonical URL (optional) <input name="canonical" type="url" maxlength="2048" value="<?= escape($editing['canonical'] ?? '') ?>"></label>
 <label>Social sharing image URL (optional) <input name="sharingImage" type="url" maxlength="2048" value="<?= escape($editing['sharingImage'] ?? '') ?>"></label>
@@ -118,6 +126,7 @@ $showTree();
 <option value="exclude" <?= ($editing['indexing'] ?? 'allow') === 'exclude' ? 'selected' : '' ?>>Ask search engines to exclude this page</option>
 </select></label>
 <label>Search description <textarea name="seoDescription" maxlength="400" rows="3"><?= escape($editing['seoDescription'] ?? '') ?></textarea></label>
+</details>
 <?php
 $layoutJson = json_encode($editing['layout'] ?? ['rows' => []], JSON_THROW_ON_ERROR);
 $widgetDefinitions = blockRegistry($site)->settings();
@@ -140,38 +149,45 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 }
 ?>
 <section id="layout-editor" aria-labelledby="layout-heading" data-layout="<?= escape($layoutJson) ?>" data-max-embedded-depth="<?= Layout::MAX_EMBEDDED_DEPTH ?>" data-widgets="<?= escape($widgetJson) ?>" data-media="<?= escape(json_encode($mediaChoices, JSON_THROW_ON_ERROR)) ?>" data-presets="<?= escape(json_encode($presetChoices, JSON_THROW_ON_ERROR)) ?>" hidden>
-<h2 id="layout-heading">Page layout</h2>
+<h2 id="layout-heading">Page Builder</h2>
+<div class="canvas-toolbar">
+<button type="button" data-toolbar-widget>Add Widget</button>
+<details><summary>Add Row</summary><button type="button" data-add-row>Add row</button></details>
+<details><summary>History</summary><span class="actions" data-builder-history></span></details>
+<button type="button" data-open-live>Live Editor</button>
+<button type="button" data-responsive-preview>Responsive Preview</button>
 <div class="actions">
-<span class="actions" data-builder-history></span>
 <?php if ($record !== null && $problem === ''): ?>
 <label><input type="checkbox" data-autosave> Autosave layout to draft</label>
 <?php endif; ?>
 <span data-layout-status role="status"></span>
 </div>
-<div class="actions">
+<details><summary>Layout files</summary><div class="actions">
 <button type="button" data-export-layout>Export layout JSON</button>
 <label>Layout JSON file <input type="file" accept=".json,application/json" data-layout-file></label>
 <button type="button" data-import-layout disabled>Replace layout from file</button>
 <span data-transfer-status role="status"></span>
 </div>
+</details>
+<details><summary>Prebuilt Layouts</summary>
 <?php ReusableLayouts::validate($site['reusableLayouts'] ?? [], $site['layoutLibraryVersion'] ?? 0); ?>
 <?php if ($actor['role'] !== 'author' && ($site['reusableLayouts'] ?? []) !== []): ?><div class="actions"><label>Reusable layout <select data-reusable-layout><?php foreach ($site['reusableLayouts'] as $layoutId => $item): ?><option value="<?= escape($layoutId) ?>"><?= escape($item['title']) ?></option><?php endforeach; ?></select></label><button type="button" data-apply-reusable>Replace with reusable layout</button><button type="button" data-insert-row-preset>Insert saved row</button><span data-reusable-status role="status"></span></div><?php endif; ?>
+<?php if (empty($site['reusableLayouts'])): ?><p>No saved layouts yet.</p><?php endif; ?></details>
+</div>
 <details data-live-preview>
 <summary>Live preview</summary>
 <label>Preview width <select data-preview-width><option value="desktop">Desktop</option><option value="tablet">Tablet</option><option value="mobile">Phone</option></select></label>
 <div class="preview-scroll"><iframe class="preview-frame preview-desktop" name="structura-live-preview" title="Live layout preview" sandbox="allow-scripts"></iframe></div>
 </details>
 <div data-rows></div>
-<button type="button" data-add-row>Add row</button>
+<button type="button" class="canvas-end-row">+ Add row</button>
 </section>
 <script type="module" src="./assets/layout-editor.js"></script>
-<div class="actions">
-<button name="action" value="save">Save draft</button>
-<?php if ($actor['role'] !== 'author'): ?><button name="action" value="publish">Publish</button><?php endif; ?>
-</div>
+
 </form>
 <?php endif; ?>
 <?php if ($record !== null && $actor['role'] !== 'author'): ?>
+<details class="page-options"><summary>Publishing and Revisions</summary>
 <form method="post"><input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>"><?= token() ?>
 <label>Page author <select name="authorId"><option value="">Unassigned</option>
 <?php foreach ($site['users'] ?? [] as $username => $account): if ($account['role'] !== 'author') continue; ?>
@@ -239,6 +255,7 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 </div>
 </form>
 <?php endif; ?>
+</details>
 <?php endif; ?>
 </section>
 </main>

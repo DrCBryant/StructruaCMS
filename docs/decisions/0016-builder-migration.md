@@ -47,3 +47,5 @@ Optional phoneOrder and tabletOrder values from 1 to 12 set visual priority. Tie
 Live preview responses add edit buttons for top-level widgets. The preview remains sandboxed. The parent verifies the frame source, opaque origin, message shape and widget membership before focusing a canvas control. Public and saved-preview output omit the buttons.
 
 Nested live preview targets use the original host and widget IDs plus a slide index where applicable. The parent resolves the path against the current layout and discards messages from older rendered revisions. Shared global blocks remain edited through their own library.
+
+The page editor renders the same persisted layout through a proportional canvas at every nesting level. Native modal dialogs mount the existing field editors on demand. Closing an inspector retains edits in the draft and returns focus to its trigger.

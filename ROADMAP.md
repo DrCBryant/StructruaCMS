@@ -1,5 +1,7 @@
 # Roadmap
 
+Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.
+
 The public_html layout passed local Apache installation and private-path checks. Verify Linux shared hosting next.
 
 Named administrator accounts are available. Offline one-time owner recovery is available. Contact submission retention and cross-session spam throttling are available. SMTP contact notifications are available. Continue with delivery retries, scheduled maintenance and additional editorial permissions.

@@ -2558,7 +2558,7 @@ try {
   const staleMove = await request(orderA.location, moveUp);
   assert.equal(staleMove.status, 422);
   assert.match(staleMove.body, /role="alert">A page changed/);
-  const editorVersion = /name="version" value="(\d+)">\s*<label>Title/;
+  const editorVersion = /<form id="page-draft"[^>]*>[\s\S]*?name="version" value="(\d+)">/;
   assert.equal(staleMove.body.match(editorVersion)[1], (await request(orderA.location)).body.match(editorVersion)[1]);
   const invalidOrder = await request(admin, { action: 'reorder-pages', parent: '', order: '[]', versions: '{}' });
   assert.equal(invalidOrder.status, 422);
@@ -3827,7 +3827,7 @@ try {
       await browser.close();
     }
   }
-  const autosaveVersion = (await request(builtPage.location)).body.match(/name="version" value="(\d+)">\s*<label>Title/)?.[1];
+  const autosaveVersion = (await request(builtPage.location)).body.match(/<form id="page-draft"[^>]*>[\s\S]*?name="version" value="(\d+)">/)?.[1];
   const autoLayout = JSON.parse(builtForm.layout);
   autoLayout.rows[0].columns[1].blocks[0].attributes.text = 'Autosaved layout text';
   const autoForm = { action: 'save-layout', version: autosaveVersion, layout: JSON.stringify(autoLayout) };

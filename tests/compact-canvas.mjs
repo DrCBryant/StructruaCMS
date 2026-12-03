@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { setTimeout as pause } from 'node:timers/promises';
+
+const { chromium } = await import(process.env.STRUCTURA_PLAYWRIGHT);
+const reservation = createServer();
+await new Promise(resolve => reservation.listen(0, '127.0.0.1', resolve));
+const port = reservation.address().port;
+await new Promise(resolve => reservation.close(resolve));
+const base = 'http://127.0.0.1:' + port;
+const storage = await mkdtemp(join(tmpdir(), 'structura-canvas-'));
+const server = spawn(process.env.PHP_EXECUTABLE, ['-S', '127.0.0.1:' + port, '-t', 'public'], {
+  env: { ...process.env, STRUCTURA_STORAGE: storage }, stdio: 'ignore',
+});
+let browser;
+try {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    try { await fetch(base); break; } catch { await pause(100); }
+  }
+  browser = await chromium.launch({ executablePath: process.env.STRUCTURA_CHROMIUM });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1080 } });
+  const password = randomUUID();
+  await page.goto(base);
+  await page.getByLabel('Site name').fill('Structura CMS');
+  await page.getByLabel('Administrator password').fill(password);
+  await page.getByRole('button', { name: 'Install Structura CMS' }).click();
+  await page.goto(base + '/index.php?route=admin');
+  await page.locator('[name=username]').fill('admin');
+  await page.locator('[name=password]').fill(password);
+  await page.locator('button[value=login]').click();
+  const layout = { rows: [['Welcome to our website'], ['About our organization', 'Featured photograph'], ['Our services', 'Learn more', 'Contact us']].map((titles, row) => ({
+    id: 'row-' + row, columns: titles.map((text, index) => ({
+      id: 'column-' + row + index, width: Math.floor(100 / titles.length) + Number(index < 100 % titles.length),
+      blocks: [{ id: 'block-' + row + index, type: row ? 'core/text' : 'core/heading', version: 1, attributes: { text } }],
+    })),
+  })) };
+  const csrf = await page.locator('input[name=csrf]').first().inputValue();
+  const response = await page.request.post(base + '/index.php?route=admin', { maxRedirects: 0,
+    form: { csrf, action: 'save', version: '0', title: 'Community', slug: 'community', body: '', layout: JSON.stringify(layout) } });
+  assert.equal(response.status(), 303);
+  await page.goto(new URL(response.headers().location, base).href);
+  await page.locator('.canvas-columns').first().waitFor();
+  assert.equal(await page.locator('.canvas-columns').count(), 3);
+  const columns = page.locator('.canvas-columns').nth(1).locator(':scope > fieldset');
+  const left = await columns.first().boundingBox(), right = await columns.last().boundingBox();
+  assert.equal(left.y, right.y);
+  assert.ok(right.x > left.x && Math.abs(left.width - right.width) < 2);
+  await page.locator('[data-inspect="block-00"]').click();
+  const dialog = page.getByRole('dialog');
+  const text = dialog.locator('input[value="Welcome to our website"],textarea').first();
+  await text.fill('Welcome to our community');
+  await dialog.getByRole('button', {name:'Done'}).click();
+  await page.getByText('Welcome to our community', {exact:true}).waitFor();
+  assert.equal(await page.locator('dialog[open]').count(), 0);
+  await page.getByRole('button', {name:'Page Settings',exact:true}).click();
+  await page.getByLabel('URL slug').waitFor();
+  await page.getByRole('button', {name:'Page Builder',exact:true}).click();
+  await page.getByRole('button', {name:'Save draft',exact:true}).click();
+  await page.getByText('Welcome to our community', {exact:true}).waitFor();
+  if (process.env.STRUCTURA_SCREENSHOTS) {
+    await mkdir(process.env.STRUCTURA_SCREENSHOTS, {recursive:true});
+    for (const [name,width,height] of [['desktop',1440,1080],['mobile',390,844]]) {
+      await page.setViewportSize({width,height});
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.screenshot({path:join(process.env.STRUCTURA_SCREENSHOTS,name+'.png'),fullPage:true});
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const range = page.locator('input[type=range]').first();
+  await range.focus();
+  await range.press('ArrowRight');
+  assert.equal(JSON.parse(await page.locator('[name=layout]').inputValue()).rows[1].columns[0].width, 51);
+  await page.getByText('History', { exact:true }).click();
+  await page.locator('[data-undo]').click();
+  assert.equal(JSON.parse(await page.locator('[name=layout]').inputValue()).rows[1].columns[0].width, 50);
+  await page.locator('[data-inspect="insert-column-00"]').click();
+  await dialog.locator('select:has(option[value="core/layout-builder"])').selectOption('core/layout-builder');
+  await dialog.getByRole('button', {name:'Add widget',exact:true}).click();
+  const nested = page.locator('[data-column-id="column-00"] [aria-label="Edit widget"]').last();
+  await nested.click();
+  await dialog.getByRole('button', {name:'Edit embedded layout'}).click();
+  await page.getByRole('button', {name:'Back to page layout'}).waitFor();
+  await page.getByRole('button', {name:'Back to page layout'}).click();
+  await nested.click();
+  await dialog.getByRole('button', {name:'Remove widget'}).click();
+  assert.equal(await page.locator('[data-column-id="column-00"] fieldset').count(), 1);
+  console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
+} finally {
+  await browser?.close();
+  server.kill();
+}
+

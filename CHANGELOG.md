@@ -1,5 +1,7 @@
 # Changelog
 
+Reworked the page editing workspace with proportional columns, compact widget cards and contextual settings.
+
 Added an Apache public_html entry point and default-deny .htaccess rules.
 
 Added TLS SMTP contact notifications with a deployment-configured transport and owner-managed recipient.
