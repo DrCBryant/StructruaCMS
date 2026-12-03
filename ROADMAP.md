@@ -1,5 +1,7 @@
 # Roadmap
 
+Reusable row insertion and complete layout replacement passed browser acceptance, including copy independence and undo. Rich-text inspector coverage remains open.
+
 Live Editor selection, phone preview and draft isolation passed on the compact canvas. Reusable layouts and rich-text inspectors remain in the browser acceptance pass.
 
 Pointer-driven row ordering and cross-column widget moves passed on the compact canvas. Continue broader browser coverage for live preview, reusable layouts and rich editors.

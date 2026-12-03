@@ -1,5 +1,7 @@
 # Status
 
+Chrome verified saving a draft row, inserting and editing a copy with fresh identifiers, reloading the draft, applying the original library snapshot and undoing replacement.
+
 Chrome verified that selecting a heading in Live Editor opens its inspector and updates the rendered preview. A signed-out browser retained the published heading before and after draft save. Phone preview measured 375 pixels.
 
 Chrome verified dragging widgets between occupied and empty columns, reordering rows with the drag handle, and persisting the resulting structure after saving a draft.

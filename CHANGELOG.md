@@ -1,5 +1,7 @@
 # Changelog
 
+Added browser regression coverage for saving, inserting, editing and reapplying reusable rows through the compact builder.
+
 Added browser coverage for editing from live preview, switching to phone width and isolating draft edits from the published page.
 
 Added a compact builder browser regression for pointer-driven row and widget moves and persisted draft order.
