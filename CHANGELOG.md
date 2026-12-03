@@ -1,5 +1,7 @@
 # Changelog
 
+Added a committed-revision release ZIP builder, SHA-256 checksums and a clean installation smoke test.
+
 Added hierarchical collection categories and descendant-aware archives, widgets and counts.
 
 Added confirmed removal of unused collection fields with checks for values and template bindings.

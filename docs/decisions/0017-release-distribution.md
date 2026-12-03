@@ -1,0 +1,5 @@
+# 0017. Release distribution
+
+Build installable ZIPs from committed Git revisions with an allowlist of runtime and deployment paths. Include the compiled administration assets tracked in that revision, a VERSION file and a separate SHA-256 checksum. Keep distribution files out of Git. Release tooling runs on the development machine.
+
+Verify the actual archive in fresh private storage. The development-server smoke test covers browser setup requests, authentication, draft isolation, publication, compiled assets, denied private paths and backup download. Host-specific routing and extension checks are separate beta gates.
