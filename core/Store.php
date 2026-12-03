@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+final class StorageConfigurationException extends RuntimeException {}
+
 final class Store
 {
     private string $root;
@@ -10,7 +12,7 @@ final class Store
     {
         $web = realpath($documentRoot);
         if ($web === false || !preg_match('~^(?:/|[a-zA-Z]:[/\\\\])~', $path)) {
-            throw new RuntimeException('An absolute private storage path and document root are required.');
+            throw new StorageConfigurationException('An absolute private storage path and document root are required.');
         }
         $web = $this->normalized($web);
         $candidate = $path;
@@ -19,17 +21,32 @@ final class Store
         }
         $ancestor = realpath($candidate);
         if ($ancestor === false || str_starts_with($this->normalized($ancestor), $web)) {
-            throw new RuntimeException('Storage must be outside the document root.');
+            throw new StorageConfigurationException('Storage must be outside the document root.');
         }
         if (!is_dir($path) && !@mkdir($path, 0700, true) && !is_dir($path)) {
-            throw new RuntimeException('Unable to create private storage.');
+            throw new StorageConfigurationException('Give PHP write access to a private storage directory.');
         }
         $resolved = realpath($path);
         if ($resolved === false || str_starts_with($this->normalized($resolved), $web)) {
-            throw new RuntimeException('Storage must be outside the document root.');
+            throw new StorageConfigurationException('Storage must be outside the document root.');
         }
         $this->root = $resolved;
         $this->locked(function (): void { $this->recoverRestore(); }, true);
+    }
+
+    public function verifySetupStorage(): void
+    {
+        $path = $this->root . '/.setup-check-' . bin2hex(random_bytes(16));
+        try {
+            $this->writeJson($path, ['writable' => true]);
+            if (!is_file($path)) throw new RuntimeException('Storage check failed.');
+        } catch (RuntimeException $error) {
+            throw new StorageConfigurationException('Give PHP permission to write and replace files in private storage.', 0, $error);
+        } finally {
+            if (is_file($path) && !@unlink($path)) {
+                throw new StorageConfigurationException('Give PHP permission to remove temporary files in private storage.');
+            }
+        }
     }
 
     public function themePackageRoot(): string
@@ -55,9 +72,9 @@ final class Store
 
     public function locked(callable $operation, bool $write = false): mixed
     {
-        $lock = fopen($this->root . '/.lock', 'c+b');
+        $lock = @fopen($this->root . '/.lock', 'c+b');
         if ($lock === false) {
-            throw new RuntimeException('Unable to open storage lock.');
+            throw new StorageConfigurationException('Give PHP write access to the private storage directory and its lock file.');
         }
         try {
             if (!flock($lock, $write ? LOCK_EX : LOCK_SH)) {

@@ -11,3 +11,5 @@ Open the selected immutable media blob under the storage lock, then serve from t
 ## Managed WebM
 
 WebM uploads use the existing 5 MB media limit, private blob storage, byte-range delivery, reference protection and backup validation. The server validates the EBML header, WebM document type and top-level segment bounds; it does not parse all elements or verify codecs. Files are served with a fixed video/webm type and nosniff. Additional video formats and full container validation remain future work.
+
+Browser setup checks core PHP functions before loading the application. The empty-site workflow writes and removes a temporary JSON file under the store lock to verify permissions. Optional hosting capabilities are reported separately. Storage configuration errors report actionable messages without exposing absolute paths.

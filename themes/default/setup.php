@@ -1,7 +1,13 @@
 <?php $heading = 'Set up Structura CMS'; require __DIR__ . '/header.php'; ?>
 <main id="main" class="panel">
 <h1><?= escape($heading) ?></h1>
-<p>Build visually. Publish simply.</p>
+<p>PHP requirements and private storage checks passed.</p>
+<h2>Hosting capabilities</h2>
+<ul>
+<?php foreach ($capabilities as $label => $available): ?>
+<li><?= escape($label) ?> <?= $available ? 'available' : 'unavailable on this host' ?></li>
+<?php endforeach; ?>
+</ul>
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <form method="post" action="<?= escape(url()) ?>">
 <?= token() ?>

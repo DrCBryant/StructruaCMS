@@ -62,6 +62,9 @@ try {
   }
   assert.equal(response?.status, 200);
   assert.match(response.body, /Set up Structura CMS/);
+  assert.match(response.body, /PHP requirements and private storage checks passed/);
+  assert.match(response.body, /Backup and recovery available/);
+  assert.ok(!(await readdir(storage)).some(name => name.startsWith('.setup-check-')));
   const admin = 'index.php?route=admin';
   const password = 'test-password-with-entropy';
   assert.equal((await request('index.php', { title: 'Test Site', password, csrf: 'bad' })).status, 403);

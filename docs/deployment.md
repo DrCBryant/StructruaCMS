@@ -6,7 +6,7 @@ Use PHP 8.2+ with session support. Place the application in a private parent dir
 
 For Apache, configure DocumentRoot to the public directory and enable the host's PHP handler. For Nginx, set root to the public directory and pass index.php to PHP-FPM with SCRIPT_FILENAME set to the resolved public index path. Only index.php and assets need web access. The application uses query-string URLs and can also be mounted below a path if the shared application and storage directories stay outside the site's document root.
 
-Restrict setup to the operator with hosting-level authentication or IP rules. Open index.php to create the site and administrator, then remove the temporary access restriction. The site document locks setup. Configure HTTPS and keep PHP error display disabled.
+Restrict setup to the operator with hosting-level authentication or IP rules. Open index.php to create the site and administrator, then remove the temporary access restriction. Setup checks required PHP functions and verifies an atomic write in private storage. It reports availability of ZIP packages, GD image variants, Phar with zlib for backups, and browser file uploads. The site document locks setup. Configure HTTPS and keep PHP error display disabled.
 
 Enable the optional PHP GD extension to generate responsive variants for new JPEG and PNG uploads. Existing originals still work and can be replaced through the Media dashboard to generate variants.
 

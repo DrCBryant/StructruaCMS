@@ -2,6 +2,13 @@
 declare(strict_types=1);
 
 $problem = '';
+$store->locked(fn () => $store->verifySetupStorage(), true);
+$capabilities = [
+    'ZIP theme and plugin installation' => class_exists(ZipArchive::class),
+    'Responsive image generation' => extension_loaded('gd'),
+    'Backup and recovery' => class_exists(PharData::class) && extension_loaded('zlib'),
+    'Browser file uploads' => filter_var(ini_get('file_uploads'), FILTER_VALIDATE_BOOLEAN),
+];
 if ($post) {
     $title = trim(field($_POST, 'title'));
     $password = field($_POST, 'password');
@@ -23,4 +30,4 @@ if ($post) {
         go(['route' => 'admin']);
     }
 }
-render('setup', compact('problem'));
+render('setup', compact('problem', 'capabilities'));

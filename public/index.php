@@ -1,6 +1,29 @@
 <?php
 declare(strict_types=1);
 
+ini_set('display_errors', '0');
+header('Content-Type: text/html; charset=UTF-8');
+header('X-Content-Type-Options: nosniff');
+header('Referrer-Policy: same-origin');
+
+if (PHP_VERSION_ID < 80200) {
+    http_response_code(503);
+    header('Cache-Control: no-store');
+    exit('<h1>PHP 8.2 or later is required</h1><p>Change the PHP version in your hosting control panel.</p>');
+}
+
+$required = ['session_start' => 'PHP sessions', 'json_decode' => 'JSON', 'filter_var' => 'Filter',
+    'password_hash' => 'password hashing', 'hash_equals' => 'Hash', 'random_bytes' => 'secure random bytes', 'flock' => 'file locking'];
+$missingRequirements = [];
+foreach ($required as $function => $label) {
+    if (!function_exists($function)) $missingRequirements[] = $label;
+}
+if ($missingRequirements !== []) {
+    http_response_code(503);
+    header('Cache-Control: no-store');
+    exit('<h1>Structura setup requirements</h1><p>Enable ' . implode(', ', $missingRequirements) . ' before continuing.</p>');
+}
+
 require dirname(__DIR__) . '/core/Hooks.php';
 require dirname(__DIR__) . '/core/BlockRegistry.php';
 require dirname(__DIR__) . '/core/Layout.php';
@@ -24,7 +47,6 @@ require dirname(__DIR__) . '/core/Redirects.php';
 require dirname(__DIR__) . '/core/Backup.php';
 require dirname(__DIR__) . '/core/Web.php';
 
-ini_set('display_errors', '0');
 $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 $directoryPath = substr($scriptPath, 0, strrpos($scriptPath, '/') + 1);
@@ -33,10 +55,7 @@ if ($requestPath !== $scriptPath && $requestPath !== $directoryPath) {
     exit('Route unavailable.');
 }
 
-header('Content-Type: text/html; charset=UTF-8');
-header('X-Content-Type-Options: nosniff');
 securityPolicy();
-header('Referrer-Policy: same-origin');
 
 try {
     $store = new Store(getenv('STRUCTURA_STORAGE') ?: dirname(__DIR__) . '/storage',
@@ -220,6 +239,10 @@ try {
         header('X-Robots-Tag: noindex');
     }
     render('page', compact('site', 'records', 'paths', 'page', 'store', 'missing', 'collections') + ['preview' => false, 'pageId' => $missing ? null : $id]);
+} catch (StorageConfigurationException $failure) {
+    http_response_code(503);
+    header('Cache-Control: no-store');
+    echo '<h1>Private storage is unavailable</h1><p>' . escape($failure->getMessage()) . '</p>';
 } catch (AccessDeniedException $failure) {
     http_response_code(403);
     echo 'Access denied.';
