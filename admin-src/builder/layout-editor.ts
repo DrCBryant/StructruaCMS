@@ -362,6 +362,13 @@ function failureMessage(error: unknown, fallback: string): string {
   }
 
   function summary(block: Widget, definition: Definition | null) {
+    if (block.type === 'core/editor' && Array.isArray(block.attributes.blocks)) {
+      for (const paragraph of block.attributes.blocks) {
+        if (!Array.isArray(paragraph?.segments)) continue;
+        const excerpt = paragraph.segments.map((segment: { text?: string }) => segment?.text ?? '').join('').trim();
+        if (excerpt) return excerpt.slice(0, 100);
+      }
+    }
     for (const key of ['title', 'heading', 'text', 'body', 'label', 'caption', ...Object.keys(block.attributes)]) {
       const value = block.attributes[key];
       if (typeof value === 'string' && value.trim() && !/^[a-f0-9]{32}$/.test(value)) return value.trim().slice(0, 100);

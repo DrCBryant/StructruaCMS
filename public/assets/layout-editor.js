@@ -3558,6 +3558,11 @@ function Ya(e, t) {
 		});
 	}
 	function _e(e, t) {
+		if (e.type === "core/editor" && Array.isArray(e.attributes.blocks)) for (let t of e.attributes.blocks) {
+			if (!Array.isArray(t?.segments)) continue;
+			let e = t.segments.map((e) => e?.text ?? "").join("").trim();
+			if (e) return e.slice(0, 100);
+		}
 		for (let t of [
 			"title",
 			"heading",

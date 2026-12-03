@@ -1,5 +1,7 @@
 # Roadmap
 
+Basic rich-text inspector editing and publication passed browser verification. The broader browser regression suite still needs conversion for advanced media and table editing.
+
 Reusable row insertion and complete layout replacement passed browser acceptance, including copy independence and undo. Rich-text inspector coverage remains open.
 
 Live Editor selection, phone preview and draft isolation passed on the compact canvas. Reusable layouts and rich-text inspectors remain in the browser acceptance pass.

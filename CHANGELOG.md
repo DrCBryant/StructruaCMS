@@ -1,5 +1,7 @@
 # Changelog
 
+The compact Editor widget now previews its rich text on the card. Added browser coverage for formatted draft editing and publication.
+
 Added browser regression coverage for saving, inserting, editing and reapplying reusable rows through the compact builder.
 
 Added browser coverage for editing from live preview, switching to phone width and isolating draft edits from the published page.

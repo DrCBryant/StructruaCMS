@@ -1,5 +1,7 @@
 # Status
 
+Editor widget cards display an excerpt from the first nonempty text paragraph. Chrome verified creating bold text in the inspector, displaying its excerpt, reopening the saved draft and rendering the published formatting for a signed-out visitor.
+
 Chrome verified saving a draft row, inserting and editing a copy with fresh identifiers, reloading the draft, applying the original library snapshot and undoing replacement.
 
 Chrome verified that selecting a heading in Live Editor opens its inspector and updates the rendered preview. A signed-out browser retained the published heading before and after draft save. Phone preview measured 375 pixels.
