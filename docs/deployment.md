@@ -23,4 +23,10 @@ python scripts/build-release.py 0.1.0-beta.1 --revision HEAD
 python scripts/check-release.py dist/structura-cms-0.1.0-beta.1.zip
 ```
 
-The builder packages the named committed revision and creates its checksum in `dist/`. The check extracts into a fresh directory and exercises setup, sign-in, compiled assets, draft isolation, publication, private paths and backup download using the PHP development server. Set `PHP_EXECUTABLE` or pass `--php` for an alternate PHP binary.
+The builder packages the named committed revision and creates its checksum in `dist/`. The check extracts into a fresh directory and exercises setup, sign-in, compiled assets, draft isolation, publication, private paths and backup recovery using the PHP development server. It verifies that an invalid archive leaves the changed page intact, then restores the downloaded archive and checks that the earlier published page returns. Set `PHP_EXECUTABLE` or pass `--php` for an alternate PHP binary.
+
+## Recover a site
+
+From Backups, download the current site archive before deployment changes. Keep a separate copy of the deployed application and any separately installed themes or plugins. Store archives securely.
+
+To recover content, install compatible application and extension code, sign in as an administrator, and restore the site archive from Backups. Restoration replaces the current stored site. Confirm the expected public pages and private administrative access after restoring. To recover both code and content, restore the earlier code separately and use a backup from its compatible release.

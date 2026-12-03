@@ -2,7 +2,7 @@
 
 Browser setup reports PHP prerequisites, verifies private storage with an atomic write and cleanup, and shows optional backup, ZIP, image and upload capabilities.
 
-The release ZIP builder packages a committed revision with compiled assets and a SHA-256 checksum. A clean extraction passed browser-setup HTTP requests, sign-in, draft isolation, publication, storage protection and backup download under the PHP development server. Apache, Nginx, subdirectory deployment and prerelease publication remain unverified.
+The release ZIP builder packages a committed revision with compiled assets and a SHA-256 checksum. A clean extraction passed browser-setup HTTP requests, sign-in, draft isolation, publication, storage protection, invalid-backup rejection and restoration of published content from a downloaded backup under the PHP development server. Apache, Nginx, subdirectory deployment and prerelease publication remain unverified.
 
 Collection categories can be moved under a parent while retaining their slugs and entry assignments. Parent archives, collection widgets and taxonomy counts include published entries in descendant categories.
 

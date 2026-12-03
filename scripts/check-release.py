@@ -42,15 +42,28 @@ def smoke(archive: Path, php: str) -> None:
             cookie = ""
             csrf = ""
 
-            def request(path="/index.php", form=None):
+            def request(path="/index.php", form=None, backup_upload=None):
                 nonlocal cookie, csrf
                 connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 try:
                     headers = {"Cookie": cookie} if cookie else {}
+                    body = None
                     if form is not None:
-                        headers["Content-Type"] = "application/x-www-form-urlencoded"
-                    connection.request("GET" if form is None else "POST", path,
-                                       None if form is None else urlencode({"csrf": csrf, **form}), headers)
+                        fields = {"csrf": csrf, **form}
+                        if backup_upload is None:
+                            headers["Content-Type"] = "application/x-www-form-urlencoded"
+                            body = urlencode(fields)
+                        else:
+                            boundary = "structura-" + secrets.token_hex(16)
+                            headers["Content-Type"] = "multipart/form-data; boundary=" + boundary
+                            prefix = b"".join(
+                                f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode()
+                                for key, value in fields.items()
+                            )
+                            header = (f'--{boundary}\r\nContent-Disposition: form-data; name="backup"; filename="site.tar.gz"\r\n'
+                                      "Content-Type: application/gzip\r\n\r\n").encode()
+                            body = prefix + header + backup_upload + f"\r\n--{boundary}--\r\n".encode()
+                    connection.request("GET" if form is None else "POST", path, body, headers)
                     response = connection.getresponse()
                     payload = response.read()
                     if response.getheader("Set-Cookie"):
@@ -93,6 +106,19 @@ def smoke(archive: Path, php: str) -> None:
                 assert request("/storage/site.json")[0] == request("/core/Store.php")[0] == 404
                 status, _, backup = request("/index.php?route=backup-download")
                 assert status == 200 and backup.startswith(b"\x1f\x8b")
+                page_editor = "/" + location.removeprefix("./")
+                assert request(page_editor, {"action": "publish", "version": "2", **page, "body": "Changed after backup"})[0] == 303
+                assert b"Changed after backup" in request(published)[2]
+                backups = "/index.php?route=backups"
+                restore_form = {"action": "restore", "confirm": "yes"}
+                assert request(backups, restore_form, b"Invalid backup")[0] == 422
+                assert b"Changed after backup" in request(published)[2]
+                status, restored_location, _ = request(backups, restore_form, backup)
+                assert status == 303 and restored_location and "restored=yes" in restored_location
+                restored_page = request(published)[2]
+                assert b"Verified publication" in restored_page and b"Changed after backup" not in restored_page
+                assert b"New page" in request(admin)[2]
+
                 assert request(form={"title": "Repeated setup", "password": password})[0] == 405
                 assert b"Packaged site" in request()[2]
             finally:
@@ -106,4 +132,4 @@ if __name__ == "__main__":
     parser.add_argument("--php", default=os.environ.get("PHP_EXECUTABLE", "php"))
     args = parser.parse_args()
     smoke(args.archive, args.php)
-    print("Release ZIP installation and publishing checks passed.")
+    print("Release ZIP installation, publishing and recovery checks passed.")

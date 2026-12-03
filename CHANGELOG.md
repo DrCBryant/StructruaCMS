@@ -1,5 +1,7 @@
 # Changelog
 
+Extended release verification to exercise backup rejection and recovery from an actual install ZIP.
+
 Added browser setup diagnostics for PHP requirements, private storage and hosting capabilities.
 
 Added a committed-revision release ZIP builder, SHA-256 checksums and a clean installation smoke test.

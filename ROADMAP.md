@@ -1,6 +1,6 @@
 # Roadmap
 
-A reproducible release candidate ZIP and clean-extraction smoke checks are available. Verify Apache and Nginx, subdirectory deployment and upgrade recovery before publishing the beta prerelease.
+A reproducible release candidate ZIP and clean-extraction installation and backup recovery checks are available. Verify Apache and Nginx, subdirectory deployment and upgrade recovery before publishing the beta prerelease.
 
 Trusted plugin ZIP installation, activation, deactivation and removal are available. Plugin dependency validation and ordered registration are available. Plugin text settings are available. Versioned plugin settings migrations are available. Read-only plugin admin screens are available with role checks. Plugins can register collection choice fields. Confirmed removal of unused fields is available. Hierarchical categories are available. Continue with field type evolution, additional taxonomies and collection editorial permissions.
 
