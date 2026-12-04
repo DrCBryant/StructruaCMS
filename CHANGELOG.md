@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated the media, nested-layout, reusable-layout and plugin-widget publishing browser checks to the compact builder.
+
 Restored keyboard focus to repeatable items after an inspector refresh.
 
 Added browser regression coverage for inline WAV and WebM uploads, draft isolation, publication, playback and byte-range delivery.

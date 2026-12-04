@@ -1,5 +1,7 @@
 # Status
 
+The first portion of the publishing browser suite passed on the compact builder. It covers media playback, nested live editing and autosave, reusable layouts, and plugin widget draft editing. Later cases still require adaptation.
+
 Chrome verified keyboard focus moves to a newly added repeatable item inside the compact inspector.
 
 Chrome verified uploading WAV audio and WebM video, inserting both through the rich-text inspector, reopening the draft and playing both on the published page. The signed-out page showed no players before publication. Both media URLs returned the requested byte range.
