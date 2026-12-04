@@ -1,14 +1,6 @@
 # Roadmap
 
-Compact inspector verification now covers creating tables, merging cells and publishing them. Managed media insertion remains open.
-
-Basic rich-text inspector editing and publication passed browser verification. The broader browser regression suite still needs conversion for advanced media and table editing.
-
-Reusable row insertion and complete layout replacement passed browser acceptance, including copy independence and undo. Rich-text inspector coverage remains open.
-
-Live Editor selection, phone preview and draft isolation passed on the compact canvas. Reusable layouts and rich-text inspectors remain in the browser acceptance pass.
-
-Pointer-driven row ordering and cross-column widget moves passed on the compact canvas. Continue broader browser coverage for live preview, reusable layouts and rich editors.
+Focused Chrome coverage verifies row and widget moves, reusable layouts, live editing and phone preview, draft isolation, formatted text, merged table cells and managed inline images. Adapt the broader browser suite to the contextual inspectors and verify inline audio and video workflows.
 
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.
 

@@ -1,5 +1,7 @@
 # Status
 
+The Media screen uses separate forms for image uploads and upload limits. Chrome verified saving a limit, uploading a GIF, selecting it in the rich-text inspector, editing its alternative text and serving the original bytes to a signed-out visitor after publication.
+
 Chrome verified table insertion and cell merging in the compact rich-text inspector. Reopening the draft preserved both paragraphs in the merged cell. A signed-out visitor saw the table and headers after publication.
 
 Editor widget cards display an excerpt from the first nonempty text paragraph. Chrome verified creating bold text in the inspector, displaying its excerpt, reopening the saved draft and rendering the published formatting for a signed-out visitor.

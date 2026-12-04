@@ -7,6 +7,10 @@
 <?= token() ?>
 <label>Image file <input type="file" name="image" required accept="image/jpeg,image/png,image/gif,image/webp"></label>
 <p>Uploaded images are reachable by anyone with the image URL. Hosting limits may further restrict uploads.</p>
+<label>Title <input name="title" maxlength="200" required value="<?= escape(field($_POST, 'title')) ?>"></label>
+<label>Alternative text <input name="alt" maxlength="500" value="<?= escape(field($_POST, 'alt')) ?>"></label>
+<button name="action" value="upload">Upload image</button>
+</form>
 <?php if ($actor['role'] === 'administrator'): ?>
 <details><summary>Upload limits</summary><form method="post"><?= token() ?>
 <input type="hidden" name="version" value="<?= escape((string) ($site['mediaUploadLimitVersion'] ?? 0)) ?>">
@@ -15,10 +19,6 @@
 <?php endforeach; ?>
 <button name="action" value="save-upload-limits">Save upload limits</button></form></details>
 <?php else: ?><p><?php foreach (Media::LIMIT_LABELS as $kind => $label): ?><?= escape($label) ?> <?= $limits[$kind] ?> MiB. <?php endforeach; ?></p><?php endif; ?>
-<label>Title <input name="title" maxlength="200" required value="<?= escape(field($_POST, 'title')) ?>"></label>
-<label>Alternative text <input name="alt" maxlength="500" value="<?= escape(field($_POST, 'alt')) ?>"></label>
-<button name="action" value="upload">Upload image</button>
-</form>
 <h2>Upload PDF</h2>
 <form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
 <?= token() ?>

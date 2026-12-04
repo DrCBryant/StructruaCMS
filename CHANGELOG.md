@@ -1,5 +1,7 @@
 # Changelog
 
+Fixed administrator image uploads by separating the upload and upload-limit forms. Added browser coverage through rich-text insertion and public image delivery.
+
 Added a browser regression for rich-text table insertion, cell merging, draft isolation and published table structure.
 
 The compact Editor widget now previews its rich text on the card. Added browser coverage for formatted draft editing and publication.
