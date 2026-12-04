@@ -114,6 +114,49 @@ final class Media
         return $segment !== null && $size > $offset && ($segment[1] || $segment[0] === $size - $offset);
     }
 
+    private const FILE_MIMES = [
+        'document' => ['application/pdf'],
+        'audio' => ['audio/wav', 'audio/mpeg'],
+        'video' => ['video/webm'],
+    ];
+
+    public static function supportsFileMime(string $kind, mixed $mime): bool
+    {
+        return in_array($mime, self::FILE_MIMES[$kind] ?? [], true);
+    }
+
+    public static function detectFileMime(string $kind, string $bytes): ?string
+    {
+        if (strlen($bytes) > self::MAX_BYTES) return null;
+        return match ($kind) {
+            'document' => self::validPdf($bytes) ? 'application/pdf' : null,
+            'audio' => self::validWav($bytes) ? 'audio/wav' : (self::validMp3($bytes) ? 'audio/mpeg' : null),
+            'video' => self::validWebm($bytes) ? 'video/webm' : null,
+            default => null,
+        };
+    }
+
+    private static function validMp3(string $bytes): bool
+    {
+        if (!class_exists(finfo::class)) return false;
+        $offset = 0;
+        if (str_starts_with($bytes, 'ID3')) {
+            if (strlen($bytes) < 10 || !in_array(ord($bytes[3]), [2, 3, 4], true)) return false;
+            for ($index = 6; $index < 10; $index++) {
+                $byte = ord($bytes[$index]);
+                if ($byte > 127) return false;
+                $offset = ($offset << 7) | $byte;
+            }
+            $offset += 10;
+            if (ord($bytes[3]) === 4 && (ord($bytes[5]) & 0x10)) $offset += 10;
+        }
+
+        // Fileinfo also recognizes ID3 tags and MPEG audio layers other than MP3.
+        if ($offset + 4 > strlen($bytes) || ord($bytes[$offset]) !== 0xff
+            || (ord($bytes[$offset + 1]) & 0xe6) !== 0xe2) return false;
+        return (new finfo(FILEINFO_MIME_TYPE))->buffer(substr($bytes, $offset)) === 'audio/mpeg';
+    }
+
     public static function uploadFile(Store $store, array $file, string $title, string $kind): void
     {
         if (!in_array($kind, ['document', 'audio', 'video'], true)) throw new LogicException('Unsupported media kind.');
@@ -122,19 +165,19 @@ final class Media
             throw new DomainException('Choose a supported file within the upload limit.');
         }
         $bytes = file_get_contents($temp, false, null, 0, self::MAX_BYTES + 1);
-        $valid = $bytes !== false && match ($kind) {
-            'document' => self::validPdf($bytes), 'audio' => self::validWav($bytes), 'video' => self::validWebm($bytes),
-        };
-        if (!$valid) throw new DomainException(match ($kind) {
+        $mime = $bytes === false ? null : self::detectFileMime($kind, $bytes);
+        if ($mime === null) throw new DomainException(match ($kind) {
             'document' => 'Upload a PDF with a recognized header and trailer, 5 MB or less.',
-            'audio' => 'Upload a supported PCM WAV file of 5 MB or less.',
+            'audio' => class_exists(finfo::class)
+                ? 'Upload a supported MP3 or PCM WAV file of 5 MB or less.'
+                : 'Upload a supported PCM WAV file of 5 MB or less. MP3 uploads require PHP Fileinfo.',
             'video' => 'Upload a WebM file with a valid container header, 5 MB or less.',
         });
         self::enforceUploadLimit($store->locked(fn () => $store->read('site')), $kind, strlen($bytes));
         [$title, $alt] = self::labels($title, '');
         $id = bin2hex(random_bytes(16));
         $record = ['schemaVersion' => 1, 'id' => $id, 'title' => $title, 'alt' => $alt,
-            'kind' => $kind, 'mime' => match ($kind) { 'document' => 'application/pdf', 'audio' => 'audio/wav', 'video' => 'video/webm' },
+            'kind' => $kind, 'mime' => $mime,
             'width' => 0, 'height' => 0, 'bytes' => strlen($bytes)];
         $store->locked(function () use ($store, $id, $record, $bytes, $kind): void {
             self::enforceUploadLimit($store->read('site'), $kind, strlen($bytes));
@@ -396,7 +439,8 @@ final class Media
             $mime = $record['mime'] ?? null;
             if ($kind === 'document' && $mime === 'application/pdf') {
                 header('Content-Disposition: attachment; filename="document.pdf"');
-            } elseif (!(($kind === 'audio' && $mime === 'audio/wav') || ($kind === 'video' && $mime === 'video/webm') || ($kind === 'image' && in_array($mime, self::TYPES, true)))) {
+            } elseif (!(in_array($kind, ['audio', 'video'], true) && self::supportsFileMime($kind, $mime)
+                || ($kind === 'image' && in_array($mime, self::TYPES, true)))) {
                 throw new RuntimeException('Unsupported stored media type.');
             }
             header('Content-Type: ' . $mime);

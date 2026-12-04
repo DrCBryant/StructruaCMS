@@ -16,6 +16,7 @@ await new Promise((resolve, reject) => reservation.close(error => error ? reject
 const storage = await mkdtemp(join(tmpdir(), 'structura-http-'));
 const php = process.env.PHP_EXECUTABLE || 'php';
 const phpArgs = JSON.parse(process.env.STRUCTURA_PHP_ARGS || '[]');
+const hasFileinfo = execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("fileinfo");']).toString() === '1';
 const hasGd = execFileSync(php, [...phpArgs, '-r', 'echo (int) extension_loaded("gd");']).toString() === '1';
 const server = spawn(php, [...phpArgs, '-S', '127.0.0.1:' + port, '-t', 'public'], {
   env: { ...process.env, STRUCTURA_STORAGE: storage, STRUCTURA_SMTP_HOST: '' },
@@ -1200,6 +1201,35 @@ try {
   assert.equal((await request(admin, { ...audioPage, slug: 'managed-audio', layout: managedAudioLayout })).status, 303);
   assert.match((await request('index.php?page=managed-audio')).body, new RegExp('src="\\?media=' + audioId + '"'));
   assert.equal((await request(mediaRoute, { action: 'delete', id: audioId, confirm: 'yes' })).status, 422);
+  // Generated with FFmpeg from a 440 Hz sine wave and encoded with libmp3lame.
+  const managedMp3 = await readFile(new URL('./fixtures/playback.mp3', import.meta.url));
+  const uploadMp3 = (bytes, name = 'orientation.mp3', type = 'audio/mpeg') => {
+    const form = new FormData();
+    form.set('csrf', csrf);
+    form.set('action', 'upload-audio');
+    form.set('title', 'MP3 orientation recording');
+    form.set('audio', new Blob([bytes], { type }), name);
+    return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  };
+  let mp3Url;
+  assert.equal((await uploadMp3(Buffer.from('49443303000000000000', 'hex'))).status, 422);
+  if (hasFileinfo) {
+    assert.equal((await uploadMp3(managedMp3, 'mislabelled.wav', 'audio/wav')).status, 303);
+    const audioLibrary = (await request(mediaRoute)).body;
+    const mp3Id = audioLibrary.match(/<h3>MP3 orientation recording<\/h3>[\s\S]*?value="\?media=([a-f0-9]{32})"/)?.[1];
+    assert.ok(mp3Id);
+    mp3Url = new URL('index.php?media=' + mp3Id, base);
+    const mp3Range = await fetch(mp3Url, { headers: { Range: 'bytes=0-63' } });
+    assert.equal(mp3Range.status, 206);
+    assert.equal(mp3Range.headers.get('content-type'), 'audio/mpeg');
+    assert.equal(mp3Range.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(Buffer.from(await mp3Range.arrayBuffer()), managedMp3.subarray(0, 64));
+    const mp3Layout = audioLayout.replace('/files/recording.wav', '?media=' + mp3Id);
+    assert.equal((await request(admin, { ...audioPage, slug: 'managed-mp3', layout: mp3Layout })).status, 303);
+    assert.equal((await request(mediaRoute, { action: 'delete', id: mp3Id, confirm: 'yes' })).status, 422);
+  } else {
+    assert.equal((await uploadMp3(managedMp3)).status, 422);
+  }
   const managedWebm = await readFile(new URL('./fixtures/playback.webm', import.meta.url));
   const uploadVideo = (bytes, token = csrf) => {
     const form = new FormData();
@@ -2660,6 +2690,12 @@ try {
         await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
         await editorPage.locator('audio').evaluate(audio => { audio.pause(); audio.currentTime = 0.7; });
         await editorPage.waitForFunction(() => Math.abs(document.querySelector('audio').currentTime - 0.7) < 0.05, null, { timeout: 5000 });
+
+        if (mp3Url) {
+          await editorPage.goto(new URL('index.php?page=managed-mp3', base).href);
+          await editorPage.locator('audio').evaluate(audio => { audio.muted = true; return audio.play(); });
+          await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
+        }
 
         const wav = Buffer.alloc(44 + 16000);
         wav.write('RIFF', 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
@@ -4122,6 +4158,11 @@ try {
   const restoredAudio = await fetch(new URL('index.php?media=' + audioId, base));
   assert.equal(restoredAudio.headers.get('content-type'), 'audio/wav');
   assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);
+  if (mp3Url) {
+    const restoredMp3 = await fetch(mp3Url);
+    assert.equal(restoredMp3.headers.get('content-type'), 'audio/mpeg');
+    assert.deepEqual(Buffer.from(await restoredMp3.arrayBuffer()), managedMp3);
+  }
   assert.match((await request(projectUrl)).body, /<time datetime="2028-02-29">2028-02-29<\/time>/);
   assert.match((await request(projectPreview)).body, process.env.STRUCTURA_PLAYWRIGHT ? /1450\.75/ : /1250\.50/);
   assert.match((await request(bookingUrl)).body, /Public Person/);

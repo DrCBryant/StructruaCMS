@@ -399,12 +399,15 @@ final class Backup
         $base = $mediaDirectory . '/' . $id . '.json.blob' . ($version === '' ? '' : '-' . $version);
         if (in_array($record['kind'] ?? 'image', ['document', 'audio', 'video'], true)) {
             $kind = $record['kind'];
-            if (($record['mime'] ?? null) !== (match ($kind) { 'document' => 'application/pdf', 'audio' => 'audio/wav', 'video' => 'video/webm' }) || $record['width'] !== 0 || $record['height'] !== 0
+            if (!Media::supportsFileMime($kind, $record['mime'] ?? null) || $record['width'] !== 0 || $record['height'] !== 0
                 || $record['variants'] !== [] || $record['bytes'] < 1 || $record['bytes'] > Media::MAX_BYTES) {
                 throw new DomainException('The backup contains invalid media metadata.');
             }
+            if ($record['mime'] === 'audio/mpeg' && !class_exists(finfo::class)) {
+                throw new DomainException('Enable PHP Fileinfo to restore this backup with MP3 audio.');
+            }
             $bytes = @file_get_contents($base, false, null, 0, Media::MAX_BYTES + 1);
-            if ($bytes === false || strlen($bytes) !== $record['bytes'] || !(match ($kind) { 'document' => Media::validPdf($bytes), 'audio' => Media::validWav($bytes), 'video' => Media::validWebm($bytes) })) {
+            if ($bytes === false || strlen($bytes) !== $record['bytes'] || Media::detectFileMime($kind, $bytes) !== $record['mime']) {
                 throw new DomainException('The backup contains invalid media data.');
             }
             return [basename($base)];

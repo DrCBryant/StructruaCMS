@@ -29,7 +29,8 @@
 <h2>Upload audio</h2>
 <form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
 <?= token() ?>
-<label>PCM WAV file <input type="file" name="audio" required accept="audio/wav,.wav"></label>
+<label>Audio file <input type="file" name="audio" required accept="audio/wav,.wav<?= class_exists(finfo::class) ? ',audio/mpeg,.mp3' : '' ?>"></label>
+<p><?= class_exists(finfo::class) ? 'Upload MP3 or PCM WAV audio.' : 'Upload PCM WAV audio. MP3 uploads require PHP Fileinfo.' ?></p>
 <label>Title <input name="title" maxlength="200" required></label>
 <button name="action" value="upload-audio">Upload audio</button>
 </form>

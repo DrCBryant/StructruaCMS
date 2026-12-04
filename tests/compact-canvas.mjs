@@ -258,7 +258,7 @@ try {
   audioBytes.writeUInt32LE(16000, 40);
   const videoBytes = await readFile(new URL('./fixtures/playback.webm', import.meta.url));
   const playbackMedia = [
-    { kind: 'audio', upload: 'Upload audio', label: 'PCM WAV file', name: 'orientation.wav', mimeType: 'audio/wav', title: 'Orientation recording', buffer: audioBytes },
+    { kind: 'audio', upload: 'Upload audio', label: 'Audio file', name: 'orientation.wav', mimeType: 'audio/wav', title: 'Orientation recording', buffer: audioBytes },
     { kind: 'video', upload: 'Upload video', label: 'WebM file', name: 'orientation.webm', mimeType: 'video/webm', title: 'Orientation tour', buffer: videoBytes },
   ];
   for (const { upload, label, name, mimeType, title, buffer } of playbackMedia) {

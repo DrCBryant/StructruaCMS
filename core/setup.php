@@ -5,6 +5,7 @@ $problem = '';
 $store->locked(fn () => $store->verifySetupStorage(), true);
 $capabilities = [
     'ZIP theme and plugin installation' => class_exists(ZipArchive::class),
+    'MP3 audio uploads' => class_exists(finfo::class),
     'Responsive image generation' => extension_loaded('gd'),
     'Backup and recovery' => class_exists(PharData::class) && extension_loaded('zlib'),
     'Browser file uploads' => filter_var(ini_get('file_uploads'), FILTER_VALIDATE_BOOLEAN),

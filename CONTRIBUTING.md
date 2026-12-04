@@ -4,4 +4,4 @@ Implement and verify coherent publishing workflows. Use PHP 8.2 syntax and keep 
 
 The Vue/TypeScript builder source is in `admin-src/`. Use Node.js compatible with the locked Vite release, run `npm ci`, `npm run typecheck`, `npm test`, and `npm run build`, and commit the changed assets generated in `public/assets/` alongside source changes. Production hosts use these checked-in assets.
 
-Set `PHP_EXECUTABLE` to the PHP binary under test. The publishing and SMTP test scripts accept `STRUCTURA_PHP_ARGS` as a JSON array of PHP command-line arguments for runtime extensions such as ZIP, GD and OpenSSL.
+Set `PHP_EXECUTABLE` to the PHP binary under test. The publishing and SMTP test scripts accept `STRUCTURA_PHP_ARGS` as a JSON array of PHP command-line arguments for runtime extensions such as ZIP, GD, Fileinfo and OpenSSL.
