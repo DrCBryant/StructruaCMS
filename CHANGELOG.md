@@ -1,5 +1,7 @@
 # Changelog
 
+Added active theme and plugin compatibility reporting to signed update verification and optional CMS version ranges to extension manifests.
+
 Added Ed25519 signing for release ZIPs and owner-only verification of signed updates in Backups.
 
 Added in-place replacement for managed documents, audio and video. Existing URLs and references continue to use the updated file.

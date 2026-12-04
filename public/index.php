@@ -45,6 +45,7 @@ require dirname(__DIR__) . '/core/SavedWidgets.php';
 require dirname(__DIR__) . '/core/GlobalBlocks.php';
 require dirname(__DIR__) . '/core/PageOrder.php';
 require dirname(__DIR__) . '/core/Redirects.php';
+require dirname(__DIR__) . '/core/ReleaseUpdate.php';
 require dirname(__DIR__) . '/core/Backup.php';
 require dirname(__DIR__) . '/core/Web.php';
 

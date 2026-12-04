@@ -24,6 +24,16 @@
 <?php if ($verifiedUpdate !== null): ?>
 <p role="status">Verified release <?= escape($verifiedUpdate['version']) ?> for manual installation.</p>
 <p>ZIP SHA-256 <code><?= escape($verifiedUpdate['sha256']) ?></code></p>
+<h3>Active extension compatibility</h3>
+<p>This report compares manifest declarations with the verified release. Test active extensions on a staging copy before updating.</p>
+<table>
+<thead><tr><th scope="col">Extension</th><th scope="col">Manifest</th><th scope="col">Compatibility</th></tr></thead>
+<tbody>
+<?php foreach ($verifiedUpdate['extensions'] as $extension): ?>
+<tr><th scope="row"><?= escape($extension['type'] . ' ' . $extension['id']) ?></th><td><?= escape($extension['source']) ?></td><td><?= escape($extension['status']) ?></td></tr>
+<?php endforeach; ?>
+</tbody>
+</table>
 <p>Download a site backup before replacing the application files.</p>
 <?php endif; ?>
 <?php if ($updateAvailable): ?>

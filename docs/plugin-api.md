@@ -2,6 +2,8 @@
 
 Plugins are trusted PHP application code. Operator-deployed plugins live under `plugins/<id>`, and dashboard-installed plugins live under `plugin-packages/<id>` in private site storage. The ID uses lowercase letters, digits and internal hyphens. Each installed plugin has a `plugin.json` with matching `id`, a `name`, a numeric `version` and a minimum `minPhp` version, and a `plugin.php` that returns a closure accepting `BlockRegistry`, optionally `Hooks`, and optionally an array of configured settings. The closure registers widgets using the normal block API. Use a plugin-specific widget namespace to avoid collisions. The bundled Notice plugin is an example.
 
+Manifests may declare an inclusive CMS version range with `minStructura` and `maxStructura`. Either bound can be omitted. Values use a release version such as `0.1.0-beta.5` or `0.1.0`. Backups compares these declarations with a verified update candidate. The declarations are advisory and do not change runtime activation.
+
 The authenticated Plugins dashboard activates and deactivates discovered compatible plugins. Activation checks registration before saving; deactivation stops registering its widgets without deleting their saved layout data. Unknown widgets remain in stored layouts and are identified in draft preview. Search and public rendering use active registrations. A backup stores active plugin IDs but does not include plugin code; missing or incompatible plugins are skipped until installed or deactivated.
 
 Plugin PHP executes with the web application’s privileges. Install packages from trusted sources. Package updates remain pending.

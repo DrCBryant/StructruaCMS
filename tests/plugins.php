@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+require dirname(__DIR__) . '/core/ReleaseUpdate.php';
 require dirname(__DIR__) . '/core/Plugins.php';
 
 function expectResolution(array $installed, array $active, array $order, array $issues): void

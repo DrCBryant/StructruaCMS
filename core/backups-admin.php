@@ -1,8 +1,6 @@
 <?php
 declare(strict_types=1);
 
-require __DIR__ . '/ReleaseUpdate.php';
-
 $problem = '';
 $version = ReleaseUpdate::installedVersion();
 $updateAvailable = ReleaseUpdate::available($version);
@@ -31,8 +29,13 @@ if ($route === 'backup-download' && !$post) {
 if ($post) {
     try {
         if ($route === 'backups' && $action === 'verify-update') {
-            $schema = $store->locked(fn () => $store->read('site')['schemaVersion']);
-            $verifiedUpdate = ReleaseUpdate::check($_FILES['releaseZip'] ?? [], $_FILES['releaseManifest'] ?? [], $version, $schema);
+            $current = $store->locked(fn () => $store->read('site'));
+            $themeLock = Themes::packageLock();
+            try {
+                $verifiedUpdate = ReleaseUpdate::check($_FILES['releaseZip'] ?? [], $_FILES['releaseManifest'] ?? [], $version, $current);
+            } finally {
+                fclose($themeLock);
+            }
         } else {
             if ($route !== 'backups' || $action !== 'restore' || field($_POST, 'confirm') !== 'yes') {
                 throw new DomainException('Confirm that the current site will be replaced before restoring.');

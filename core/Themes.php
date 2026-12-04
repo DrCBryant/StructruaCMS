@@ -83,7 +83,9 @@ final class Themes
             $path = $directory . '/templates/' . $id . '.php';
             if (!is_file($path) || is_link($path)) return null;
         }
-        return ['id' => $metadata['id'], 'name' => $metadata['name'], 'version' => $metadata['version'], 'templates' => $templates];
+        try { $range = ReleaseUpdate::extensionRange($metadata); }
+        catch (DomainException) { return null; }
+        return ['id' => $metadata['id'], 'name' => $metadata['name'], 'version' => $metadata['version'], 'templates' => $templates] + $range;
     }
 
     public static function install(array $file): void

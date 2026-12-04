@@ -6,6 +6,24 @@ final class ReleaseUpdate
     public const MAX_PACKAGE_BYTES = 32 * 1024 * 1024;
     private const VERSION_PATTERN = '/\A[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}(?:-beta\.[0-9]{1,6})?\z/';
 
+    public static function extensionRange(array $manifest): array
+    {
+        $range = [];
+        foreach (['minStructura', 'maxStructura'] as $key) {
+            if (!array_key_exists($key, $manifest)) continue;
+            $version = $manifest[$key];
+            if (!is_string($version) || !preg_match(self::VERSION_PATTERN, $version)) {
+                throw new DomainException('Invalid Structura compatibility version.');
+            }
+            $range[$key] = $version;
+        }
+        if (isset($range['minStructura'], $range['maxStructura'])
+            && version_compare($range['minStructura'], $range['maxStructura'], '>')) {
+            throw new DomainException('Choose a maximum Structura version at or above the minimum.');
+        }
+        return $range;
+    }
+
     public static function installedVersion(): string
     {
         $path = dirname(__DIR__) . '/VERSION';
@@ -42,7 +60,7 @@ final class ReleaseUpdate
         }
     }
 
-    public static function check(array $package, array $signedManifest, string $current, int $schema): array
+    public static function check(array $package, array $signedManifest, string $current, array $site): array
     {
         $key = self::publicKey();
         if ($key === null || !class_exists(ZipArchive::class) || $current === '') {
@@ -69,7 +87,7 @@ final class ReleaseUpdate
         }
         if (version_compare($version, $current, '<=')) throw new DomainException('Choose a newer release than the installed version.');
         if (version_compare(PHP_VERSION, $minimumPhp, '<')) throw new DomainException('The release requires a newer PHP version.');
-        if (($release['storageSchema'] ?? null) !== $schema) {
+        if (($release['storageSchema'] ?? null) !== $site['schemaVersion']) {
             throw new DomainException('The release expects a different storage schema.');
         }
         $actual = hash_file('sha256', $packagePath);
@@ -79,7 +97,69 @@ final class ReleaseUpdate
         if (self::packageVersion($packagePath) !== $version) {
             throw new DomainException('The ZIP version does not match the signed release manifest.');
         }
-        return ['version' => $version, 'sha256' => $digest];
+        return [
+            'version' => $version, 'sha256' => $digest,
+            'extensions' => self::extensionReport($packagePath, $site, $version),
+        ];
+    }
+
+    private static function extensionReport(string $path, array $site, string $version): array
+    {
+        $archive = new ZipArchive();
+        if ($archive->open($path, ZipArchive::RDONLY) !== true) throw new DomainException('The verified ZIP could not be read.');
+        try {
+            $theme = $site['theme'] ?? 'default';
+            if (!Themes::validId($theme)) $theme = 'default';
+            $active = $site['activePlugins'] ?? [];
+            Plugins::validate($active, $site['pluginVersion'] ?? 0);
+            $installedThemes = Themes::discover();
+            $items = [['Theme', $theme, 'themes/' . $theme . '/theme.json', $installedThemes[$theme] ?? null]];
+            $installedPlugins = Plugins::discover();
+            foreach ($active as $id) {
+                $items[] = ['Plugin', $id, 'plugins/' . $id . '/plugin.json', $installedPlugins[$id] ?? null];
+            }
+            $rows = [];
+            foreach ($items as [$type, $id, $entry, $installed]) {
+                $candidate = $archive->statName($entry);
+                $manifest = $installed;
+                if ($candidate !== false) {
+                    $bytes = $candidate['size'] <= 16384 ? $archive->getFromName($entry) : false;
+                    $manifest = is_string($bytes) ? json_decode($bytes, true, 16) : null;
+                }
+                $rows[] = [
+                    'type' => $type, 'id' => $id,
+                    'source' => $candidate !== false ? 'Release ZIP' : 'Installed',
+                    'status' => self::extensionStatus($manifest, $id, $type, $version),
+                ];
+            }
+            return $rows;
+        } finally {
+            $archive->close();
+        }
+    }
+
+    private static function extensionStatus(mixed $manifest, string $id, string $type, string $version): string
+    {
+        if (!is_array($manifest) || ($manifest['id'] ?? null) !== $id) return 'Manifest unavailable.';
+        try {
+            $range = self::extensionRange($manifest);
+        } catch (DomainException) {
+            return 'Invalid compatibility declaration.';
+        }
+        if ($type === 'Plugin') {
+            $php = $manifest['minPhp'] ?? null;
+            if (!is_string($php) || !preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+\z/', $php)) {
+                return 'Invalid minimum PHP version.';
+            }
+            if (version_compare(PHP_VERSION, $php, '<')) return 'Requires PHP ' . $php . ' or later.';
+        }
+        if (isset($range['minStructura']) && version_compare($version, $range['minStructura'], '<')) {
+            return 'Requires Structura ' . $range['minStructura'] . ' or later.';
+        }
+        if (isset($range['maxStructura']) && version_compare($version, $range['maxStructura'], '>')) {
+            return 'Declares support through Structura ' . $range['maxStructura'] . '.';
+        }
+        return $range === [] ? 'No Structura version range declared.' : 'Within the declared version range.';
     }
 
     private static function uploadPath(array $file, int $limit): string

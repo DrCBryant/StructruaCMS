@@ -20,6 +20,18 @@ try {
   for (const directory of ['public', 'core', 'blocks', 'themes', 'plugins']) {
     await cp(resolve(directory), join(app, directory), { recursive: true });
   }
+  const themeFolder = join(app, 'themes', 'local-paper');
+  await cp(join(app, 'themes', 'paper'), themeFolder, { recursive: true });
+  await writeFile(join(themeFolder, 'theme.json'), JSON.stringify({
+    id: 'local-paper', name: 'Local Paper', version: '1.0.0', minStructura: '0.1.0-beta.4', maxStructura: '0.1.0',
+  }));
+  const pluginFolder = join(app, 'plugins', 'local-notice');
+  await mkdir(pluginFolder);
+  const notice = await readFile(join(app, 'plugins', 'notice', 'plugin.php'), 'utf8');
+  await writeFile(join(pluginFolder, 'plugin.php'), notice.replace('notice/notice', 'local-notice/notice'));
+  await writeFile(join(pluginFolder, 'plugin.json'), JSON.stringify({
+    id: 'local-notice', name: 'Local Notice', version: '1.0.0', minPhp: '8.2.0', maxStructura: '0.1.0-beta.4',
+  }));
   const installedVersion = join(app, 'VERSION');
   await writeFile(installedVersion, '0.1.0-beta.4\n');
   const { publicKey, privateKey } = generateKeyPairSync('ed25519');
@@ -77,6 +89,10 @@ try {
   assert.equal((await request(admin, { action: 'login', username: 'operator', password })).status, 303);
   assert.equal((await request(backup, { action: 'verify-update' })).status, 403);
   ({ cookie, csrf } = ownerSession);
+  assert.equal((await request('?route=themes', { action: 'activate', current: 'default', theme: 'local-paper' })).status, 303);
+  const plugins = '?route=plugins';
+  assert.equal((await request(plugins, { action: 'activate', plugin: 'notice', version: '0' })).status, 303);
+  assert.equal((await request(plugins, { action: 'activate', plugin: 'local-notice', version: '1' })).status, 303);
   const sitePath = join(temporary, 'storage', 'site.json');
   const siteBefore = await readFile(sitePath);
 
@@ -112,6 +128,9 @@ try {
   assert.equal(result.status, 200);
   assert.match(result.text, /Verified release 0\.1\.0-beta\.5 for manual installation/);
   assert.ok(result.text.includes(payload.sha256));
+  assert.match(result.text, /Theme local-paper<\/th><td>Installed<\/td><td>Within the declared version range/);
+  assert.match(result.text, /Plugin local-notice<\/th><td>Installed<\/td><td>Declares support through Structura 0\.1\.0-beta\.4/);
+  assert.match(result.text, /Plugin notice<\/th><td>Release ZIP<\/td><td>No Structura version range declared/);
   assert.equal(await readFile(installedVersion, 'utf8'), '0.1.0-beta.4\n');
   assert.deepEqual(await readFile(sitePath), siteBefore);
   assert.match((await request('')).text, /Update verifier test/);

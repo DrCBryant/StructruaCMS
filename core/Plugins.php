@@ -104,8 +104,10 @@ final class Plugins
                 || strlen($admin['label']) > 100 || !in_array($admin['role'] ?? null, ['administrator', 'editor'], true)
                 || !is_file($screen) || is_link($screen)) return null;
         }
+        try { $range = ReleaseUpdate::extensionRange($data); }
+        catch (DomainException) { return null; }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin, 'collectionFields' => $collectionFields];
+            'minPhp' => $data['minPhp'], 'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin, 'collectionFields' => $collectionFields] + $range;
     }
 
     private static function validSetting(mixed $value): bool

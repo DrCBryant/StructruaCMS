@@ -1,5 +1,7 @@
 # Status
 
+Verified updates report declared CMS version compatibility for the active theme and plugins, plus the plugins’ minimum PHP versions. The report favors matching manifests from the signed ZIP and identifies extensions with no declared range.
+
 The site owner can verify a signed update ZIP from Backups before installing it manually. The verifier checks the trusted signature, SHA-256, the running PHP version and storage schema, and rejects older releases. The verification leaves site files and storage intact.
 
 Editors and administrators can replace PDFs, audio and video in the Media Library while preserving the media ID, file format, and descriptive metadata. Replacement checks the current upload limit and rejects stale changes.
