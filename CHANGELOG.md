@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+Corrected the Apache deployment example to explicitly allow .htaccess to disable MultiViews.
+
 Added a CLI job for scheduled contact retention and a last-run display in Submissions.
 
 Added active theme and plugin compatibility reporting to signed update verification and optional CMS version ranges to extension manifests.
@@ -41,6 +45,8 @@ Added browser regression coverage for saving, inserting, editing and reapplying 
 Added browser coverage for editing from live preview, switching to phone width and isolating draft edits from the published page.
 
 Added a compact builder browser regression for pointer-driven row and widget moves and persisted draft order.
+
+## 0.1.0-beta.3 and earlier
 
 Reworked the page editing workspace with proportional columns, compact widget cards and contextual settings.
 

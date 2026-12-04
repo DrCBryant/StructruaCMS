@@ -1,5 +1,7 @@
 # Status
 
+The 0.1.0-beta.5 release packages the current development line for Apache public_html deployment. Windows Apache 2.4.71 and PHP 8.2.36 verified clean installation, publication, backup recovery, private-path denial, and contact maintenance. The release checker verified upgrade and rollback against beta.3.
+
 Hosting cron can run contact inbox retention through the PHP CLI worker. The worker uses the stored retention period and the existing recovery journal. Submissions shows the last scheduled run.
 
 Verified updates report declared CMS version compatibility for the active theme and plugins, plus the plugins’ minimum PHP versions. The report favors matching manifests from the signed ZIP and identifies extensions with no declared range.

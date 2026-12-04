@@ -1,6 +1,6 @@
 # Deployment
 
-Verify the ZIP checksum. Extract its contents directly into public_html, including the hidden .htaccess file. Use Apache 2.4 with PHP 8.2+, mod_rewrite, mod_env, mod_dir and permission for FileInfo, Indexes and Options overrides. Configure HTTPS. The root index requires the marker set by these rules. Only the entry point and bundled JS and CSS are served.
+Verify the ZIP checksum. Extract its contents directly into public_html, including the hidden .htaccess file. Use Apache 2.4 with PHP 8.2+, mod_rewrite, mod_env and mod_dir. If you manage Apache, set `AllowOverride FileInfo Indexes Options=Indexes,MultiViews` in the directory configuration for public_html. On shared hosting, the host must allow equivalent overrides so .htaccess can disable directory listings and MultiViews. Configure HTTPS. The root index requires the marker set by these rules. Only the entry point and bundled JS and CSS are served. [Apache AllowOverride reference](https://httpd.apache.org/docs/2.4/mod/core.html#allowoverride)
 
 Create public_html/storage owned by the PHP account with mode 0700. Keep the release code read-only to PHP wherever hosting ownership permits. Runtime files use a restrictive umask. Confirm requests to /VERSION, /core/Store.php and /storage/site.json receive 403 before installing. Never leave a ZIP, database export or backup in a publicly served assets path.
 
