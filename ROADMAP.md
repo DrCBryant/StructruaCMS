@@ -1,5 +1,7 @@
 # Roadmap
 
+The beta.4 candidate passed an Apache public_html upgrade and rollback on Windows. Linux shared-host verification remains open.
+
 The compact canvas passed narrow-viewport keyboard and focus checks. Continue assistive technology and shared-host deployment verification.
 
 The full Chrome publishing suite passed with the compact controls. Continue the accessibility, visual and deployment acceptance checks.

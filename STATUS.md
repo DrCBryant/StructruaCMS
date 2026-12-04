@@ -1,5 +1,7 @@
 # Status
 
+The beta.4 candidate passed clean installation, publishing and backup recovery under Apache on Windows. An in-place beta.3 upgrade and rollback preserved public_html/storage and kept it inaccessible over HTTP. The verifier accepted the correct running version and rejected a mismatched version.
+
 Chrome verified visible keyboard focus, Escape and focus return, and navigation to the twelfth column at 320 pixels without horizontal scrolling of the page. Desktop and mobile screenshots were refreshed.
 
 The full publishing integration suite passed with Chrome enabled on PHP for Windows. The migrated cases cover collection widgets, contact submissions, consent prompts with intercepted external requests, carousels, widget insertion, autosave, and page ordering.

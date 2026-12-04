@@ -23,6 +23,12 @@ python scripts/check-release.py dist/structura-cms-0.1.0-beta.1.zip
 
 The builder packages the named committed revision and creates its checksum in `dist/`. The check extracts into a fresh directory and exercises setup, sign-in, compiled assets, draft isolation, publication, private paths and backup recovery using the PHP development server. It verifies that an invalid archive leaves the changed page intact, then restores the downloaded archive and checks that the earlier published page returns. Set `PHP_EXECUTABLE` or pass `--php` for an alternate PHP binary.
 
+To verify an extracted release through a disposable local Apache installation, pass its URL and the release version. The verifier creates a site and exercises publishing and restore. Use a fresh installation for each run.
+
+```text
+python scripts/check-release.py --url http://127.0.0.1:8080 --expected-version 0.1.0-beta.4
+```
+
 ## Recover a site
 
 From Backups, download the current site archive before deployment changes. Keep a separate copy of the deployed application and any separately installed themes or plugins. Store archives securely.

@@ -135,7 +135,10 @@ def check_site(request, expected_version: str | None = None) -> None:
     install(request, password)
     sign_in(request, password)
     if expected_version is not None:
-        assert f"Structura CMS version {expected_version}".encode() in request(BACKUPS)[2]
+        status, _, backups = request(BACKUPS)
+        assert status == 200 and f"Structura CMS version {expected_version}".encode() in backups, (
+            f"The Backups page did not report release {expected_version}."
+        )
     for asset in ("layout-editor.js", "tiptap-editor.js", "style.css"):
         status, _, body = request("/assets/" + asset)
         assert status == 200 and body
@@ -206,13 +209,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path, nargs="?")
     parser.add_argument("--url", help="verify an extracted installation at a disposable local HTTP endpoint")
+    parser.add_argument("--expected-version", help="require the running release to report this version when checking --url")
     parser.add_argument("--previous", type=Path, help="also verify deployment and rollback with a prior release ZIP")
     parser.add_argument("--php", default=os.environ.get("PHP_EXECUTABLE", "php"))
     args = parser.parse_args()
+    if args.expected_version and not args.url:
+        parser.error("--expected-version requires --url")
     if args.url:
         if args.archive or args.previous:
             parser.error("--url verifies an existing disposable deployment")
-        check_site(http_client(args.url))
+        check_site(http_client(args.url), args.expected_version)
         print("Deployment installation, publishing and recovery checks passed.")
     elif args.archive:
         smoke(args.archive, args.php)

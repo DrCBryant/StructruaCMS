@@ -1,5 +1,7 @@
 # Changelog
 
+Added an optional running-version check for release verification against a disposable Apache installation.
+
 Kept narrow builder columns usable with per-row scrolling, visible keyboard focus and a viewport-bounded inspector.
 
 Completed the compact builder migration of the publishing browser suite. The full suite passed in Chrome.
