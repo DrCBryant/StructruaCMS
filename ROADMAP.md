@@ -1,5 +1,7 @@
 # Roadmap
 
+Windows verification covers the minimum PHP series with PHP 8.2.36. Continue Linux shared-host verification for the Apache public_html package.
+
 The beta.4 candidate passed an Apache public_html upgrade and rollback on Windows. Linux shared-host verification remains open.
 
 The compact canvas passed narrow-viewport keyboard and focus checks. Continue assistive technology and shared-host deployment verification.

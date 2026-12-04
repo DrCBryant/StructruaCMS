@@ -1,5 +1,7 @@
 # Changelog
 
+Verified beta.4 on PHP 8.2.36 and updated contributor instructions for running the browser suites against a selected PHP runtime.
+
 Added an optional running-version check for release verification against a disposable Apache installation.
 
 Kept narrow builder columns usable with per-row scrolling, visible keyboard focus and a viewport-bounded inspector.

@@ -1,5 +1,7 @@
 # Status
 
+The checksum-verified beta.4 candidate passed clean Apache installation, publishing and restore on Windows PHP 8.2.36. The same PHP runtime passed the full Chrome publishing suite with ZIP, GD and OpenSSL enabled, the compact canvas suite, layout and plugin checks, installation preflight, and local TLS SMTP delivery. The PHP development server also passed beta.3 upgrade and rollback checks.
+
 The beta.4 candidate passed clean installation, publishing and backup recovery under Apache on Windows. An in-place beta.3 upgrade and rollback preserved public_html/storage and kept it inaccessible over HTTP. The verifier accepted the correct running version and rejected a mismatched version.
 
 Chrome verified visible keyboard focus, Escape and focus return, and navigation to the twelfth column at 320 pixels without horizontal scrolling of the page. Desktop and mobile screenshots were refreshed.
