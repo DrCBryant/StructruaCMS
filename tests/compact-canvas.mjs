@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -229,6 +229,31 @@ try {
   await imageForm.getByLabel('Title', { exact: true }).fill('Volunteer team');
   await imageForm.getByLabel('Alternative text').fill('Community volunteers');
   await imageForm.getByRole('button', { name: 'Upload image' }).click();
+  const audioBytes = Buffer.alloc(44 + 16000);
+  audioBytes.write('RIFF', 0);
+  audioBytes.writeUInt32LE(audioBytes.length - 8, 4);
+  audioBytes.write('WAVEfmt ', 8);
+  audioBytes.writeUInt32LE(16, 16);
+  audioBytes.writeUInt16LE(1, 20);
+  audioBytes.writeUInt16LE(1, 22);
+  audioBytes.writeUInt32LE(8000, 24);
+  audioBytes.writeUInt32LE(16000, 28);
+  audioBytes.writeUInt16LE(2, 32);
+  audioBytes.writeUInt16LE(16, 34);
+  audioBytes.write('data', 36);
+  audioBytes.writeUInt32LE(16000, 40);
+  const videoBytes = await readFile(new URL('./fixtures/playback.webm', import.meta.url));
+  const playbackMedia = [
+    { kind: 'audio', upload: 'Upload audio', label: 'PCM WAV file', name: 'orientation.wav', mimeType: 'audio/wav', title: 'Orientation recording', buffer: audioBytes },
+    { kind: 'video', upload: 'Upload video', label: 'WebM file', name: 'orientation.webm', mimeType: 'video/webm', title: 'Orientation tour', buffer: videoBytes },
+  ];
+  for (const { upload, label, name, mimeType, title, buffer } of playbackMedia) {
+    const button = page.getByRole('button', { name: upload, exact: true });
+    const form = page.locator('form').filter({ has: button });
+    await form.getByLabel(label).setInputFiles({ name, mimeType, buffer });
+    await form.getByLabel('Title', { exact: true }).fill(title);
+    await button.click();
+  }
   await page.goto(editorUrl);
   await editorCard.getByRole('button', { name: 'Edit widget' }).click();
   await dialog.getByRole('button', { name: 'Edit visually' }).click();
@@ -240,6 +265,19 @@ try {
   await alt.fill('Volunteers at orientation');
   await dialog.getByRole('button', { name: 'Insert image', exact: true }).click();
   await visualText.getByAltText('Volunteers at orientation').waitFor();
+  for (const { kind, title } of playbackMedia) {
+    await dialog.getByLabel('Choose inline ' + kind + ' from Media').selectOption({ label: title });
+    await dialog.getByRole('button', { name: 'Insert ' + kind, exact: true }).click();
+  }
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await page.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await visitor.reload();
+  assert.equal(await visitor.locator('audio, video').count(), 0);
+  await editorCard.getByRole('button', { name: 'Edit widget' }).click();
+  await dialog.getByRole('button', { name: 'Edit visually' }).click();
+  for (const { kind } of playbackMedia) {
+    assert.match(await visualText.locator(kind).getAttribute('src'), /^\?media=[a-f0-9]{32}$/);
+  }
   await dialog.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await visitor.reload();
@@ -249,6 +287,20 @@ try {
   const mediaResponse = await visitor.request.get(await image.evaluate(node => node.currentSrc));
   assert.equal(mediaResponse.headers()['content-type'], 'image/gif');
   assert.deepEqual(await mediaResponse.body(), imageBytes);
+  for (const { kind, mimeType, buffer } of playbackMedia) {
+    const player = visitor.locator(kind);
+    await player.evaluate(node => {
+      node.muted = true;
+      return node.play();
+    });
+    await visitor.waitForFunction(tag => document.querySelector(tag).currentTime > 0.1, kind);
+    const response = await visitor.request.get(await player.evaluate(node => node.currentSrc), {
+      headers: { Range: 'bytes=0-15' },
+    });
+    assert.equal(response.status(), 206);
+    assert.equal(response.headers()['content-type'], mimeType);
+    assert.deepEqual(await response.body(), buffer.subarray(0, 16));
+  }
   await visitor.close();
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {

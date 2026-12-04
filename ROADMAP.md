@@ -1,6 +1,6 @@
 # Roadmap
 
-Focused Chrome coverage verifies row and widget moves, reusable layouts, live editing and phone preview, draft isolation, formatted text, merged table cells and managed inline images. Adapt the broader browser suite to the contextual inspectors and verify inline audio and video workflows.
+Focused Chrome coverage verifies row and widget moves, reusable layouts, live editing and phone preview, draft isolation, formatted text, merged table cells and managed inline images, audio and video. Adapt the broader browser suite to the contextual inspectors and collapsed menus.
 
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.
 
