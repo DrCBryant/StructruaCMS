@@ -1,5 +1,7 @@
 # Changelog
 
+Restored keyboard focus to repeatable items after an inspector refresh.
+
 Added browser regression coverage for inline WAV and WebM uploads, draft isolation, publication, playback and byte-range delivery.
 
 Fixed administrator image uploads by separating the upload and upload-limit forms. Added browser coverage through rich-text insertion and public image delivery.

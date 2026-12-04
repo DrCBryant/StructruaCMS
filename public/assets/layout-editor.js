@@ -3610,7 +3610,9 @@ function Ya(e, t) {
 			widgetList(e, t, n) {
 				j(e, "insert-" + n.id, "+ Add widget", "Add widget", (e) => e.append(ce(n))), A.widgets(t, n, r);
 			}
-		}), A.rows(f, n.rows), d.disabled = n.rows.length >= 50, t && (e === t || e?.startsWith(t + "-repeater-")) ? f.querySelector(`[data-inspect="${CSS.escape(t)}"]`)?.click() : e && document.getElementById("layout-" + e)?.focus();
+		}), A.rows(f, n.rows), d.disabled = n.rows.length >= 50;
+		let o = t && e?.startsWith(t + "-repeater-");
+		t && (e === t || o) && f.querySelector(`[data-inspect="${CSS.escape(t)}"]`)?.click(), e && (o || e !== t) && document.getElementById("layout-" + e)?.focus();
 	}
 	let N = D(h.map((e, t) => [t, e.join("% / ") + "%"]));
 	d.before(re("New row columns", N)), d.addEventListener("click", () => {

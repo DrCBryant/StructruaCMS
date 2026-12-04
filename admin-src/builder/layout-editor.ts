@@ -434,8 +434,13 @@ function failureMessage(error: unknown, fallback: string): string {
     });
     drag.rows(rows, selectedLayout.rows);
     addRow.disabled = selectedLayout.rows.length >= 50;
-    if (editing && (focusId === editing || focusId?.startsWith(editing + '-repeater-'))) rows.querySelector<HTMLButtonElement>(`[data-inspect="${CSS.escape(editing)}"]`)?.click();
-    else if (focusId) document.getElementById('layout-' + focusId)?.focus();
+    const repeating = editing && focusId?.startsWith(editing + '-repeater-');
+    if (editing && (focusId === editing || repeating)) {
+      rows.querySelector<HTMLButtonElement>(`[data-inspect="${CSS.escape(editing)}"]`)?.click();
+    }
+    if (focusId && (repeating || focusId !== editing)) {
+      document.getElementById('layout-' + focusId)?.focus();
+    }
   }
 
   const preset = select(presets.map((widths, index) => [index, widths.join('% / ') + '%']));

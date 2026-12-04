@@ -301,6 +301,15 @@ try {
     assert.equal(response.headers()['content-type'], mimeType);
     assert.deepEqual(await response.body(), buffer.subarray(0, 16));
   }
+  await page.locator('[data-inspect="insert-column-00"]').click();
+  await dialog.locator('select:has(option[value="core/accordion"])').selectOption('core/accordion');
+  await dialog.getByRole('button', { name: 'Add widget', exact: true }).click();
+  await page.locator('[data-column-id="column-00"] > fieldset').last()
+    .getByRole('button', { name: 'Edit widget', exact: true }).click();
+  const accordion = page.getByRole('dialog', { name: 'Accordion', exact: true });
+  await accordion.getByRole('button', { name: 'Add item', exact: true }).click();
+  const firstItem = accordion.getByRole('group', { name: 'Item 1', exact: true });
+  assert.equal(await firstItem.evaluate(node => node === document.activeElement), true);
   await visitor.close();
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {
