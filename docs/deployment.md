@@ -57,6 +57,8 @@ php scripts/sign-release.php dist/structura-cms-0.1.0-beta.5.zip /secure/release
 
 Configure `STRUCTURA_RELEASE_PUBLIC_KEY` in the hosting environment with the independently trusted base64 Ed25519 public key. Enable PHP Sodium and ZIP for verification. The site owner can upload the ZIP and signed manifest in **Backups → Verify an update package**. The check confirms the signature, SHA-256 digest, release version, minimum PHP version and storage schema. Use the ZIP whose checksum matches the result when updating. Verification leaves the installation intact. The compatibility report covers the active theme and plugins. It uses the candidate ZIP manifest when the package includes a matching extension and the installed manifest otherwise. Extensions that omit the CMS version range appear as undeclared. Plugin minimum PHP versions are checked against the current host.
 
+Use **Verify and download pre-update backup** with the release ZIP and signed manifest to save a restore-ready site snapshot. The backup’s `manifest.json` records the running version, target version and verified ZIP digest. Keep the download offline with the corresponding release files. Restore it from Backups after reinstating the earlier application files if a rollback is needed.
+
 ### Replace the application files
 
 During maintenance, download a backup and keep a copy of the installed code offline. Replace release files inside public_html, preserving storage and its permissions. Verify the deny rules, sign-in, installed version and publication before reopening traffic. To roll back, reinstate the earlier code and restore its matching backup if data changed.

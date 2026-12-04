@@ -34,7 +34,7 @@
 <?php endforeach; ?>
 </tbody>
 </table>
-<p>Download a site backup before replacing the application files.</p>
+<p>Keep a pre-update backup before replacing the application files.</p>
 <?php endif; ?>
 <?php if ($updateAvailable): ?>
 <form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'backups'])) ?>">
@@ -42,6 +42,7 @@
 <label>Release ZIP <input type="file" name="releaseZip" accept=".zip,application/zip" required></label>
 <label>Signed release manifest <input type="file" name="releaseManifest" accept=".json,application/json" required></label>
 <button name="action" value="verify-update">Verify update</button>
+<button name="action" value="pre-update-backup">Verify and download pre-update backup</button>
 </form>
 <?php else: ?>
 <p>Verification requires a packaged installation, a configured release public key, and PHP Sodium and ZIP.</p>

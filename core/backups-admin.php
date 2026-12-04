@@ -5,34 +5,26 @@ $problem = '';
 $version = ReleaseUpdate::installedVersion();
 $updateAvailable = ReleaseUpdate::available($version);
 $verifiedUpdate = null;
-if ($route === 'backup-download' && !$post) {
-    try {
-        if (!class_exists(PharData::class)) {
-            throw new DomainException('Enable PHP Phar support to create and restore backups.');
-        }
+$archive = null;
+$filenamePrefix = 'structura-backup-';
+try {
+    if ($route === 'backup-download' && !$post) {
         $archive = Backup::export($store);
-        header('Content-Type: application/gzip');
-        header('Content-Disposition: attachment; filename="structura-backup-' . gmdate('Ymd-His') . '.tar.gz"');
-        header('Content-Length: ' . filesize($archive));
-        header('Cache-Control: no-store');
-        try {
-            ignore_user_abort(true);
-            readfile($archive);
-        } finally {
-            @unlink($archive);
-        }
-        return;
-    } catch (DomainException $error) {
-        $problem = $error->getMessage();
-    }
-}
-if ($post) {
-    try {
-        if ($route === 'backups' && $action === 'verify-update') {
-            $current = $store->locked(fn () => $store->read('site'));
+    } elseif ($post) {
+        if ($route === 'backups' && in_array($action, ['verify-update', 'pre-update-backup'], true)) {
+            $verify = static fn (array $current): array => ReleaseUpdate::check(
+                $_FILES['releaseZip'] ?? [], $_FILES['releaseManifest'] ?? [], $version, $current);
             $themeLock = Themes::packageLock();
             try {
-                $verifiedUpdate = ReleaseUpdate::check($_FILES['releaseZip'] ?? [], $_FILES['releaseManifest'] ?? [], $version, $current);
+                if ($action === 'pre-update-backup') {
+                    $archive = Backup::export($store, static function (array $current) use ($verify, $version): array {
+                        $release = $verify($current);
+                        return ['installedVersion' => $version, 'targetVersion' => $release['version'], 'releaseSha256' => $release['sha256']];
+                    });
+                    $filenamePrefix = 'structura-pre-update-' . $version . '-';
+                } else {
+                    $verifiedUpdate = $store->locked(fn () => $verify($store->read('site')));
+                }
             } finally {
                 fclose($themeLock);
             }
@@ -49,10 +41,23 @@ if ($post) {
             if (($_SESSION['identity']['kind'] ?? null) === 'owner') $_SESSION['identity']['epoch'] = $epoch;
             go(['route' => 'backups', 'restored' => 'yes']);
         }
-    } catch (DomainException $error) {
-        http_response_code(422);
-        $problem = $error->getMessage();
     }
+} catch (DomainException $error) {
+    if ($post) http_response_code(422);
+    $problem = $error->getMessage();
+}
+if ($archive !== null) {
+    header('Content-Type: application/gzip');
+    header('Content-Disposition: attachment; filename="' . $filenamePrefix . gmdate('Ymd-His') . '.tar.gz"');
+    header('Content-Length: ' . filesize($archive));
+    header('Cache-Control: no-store');
+    try {
+        ignore_user_abort(true);
+        readfile($archive);
+    } finally {
+        @unlink($archive);
+    }
+    return;
 }
 $restored = field($_GET, 'restored') === 'yes';
 render('backups', compact('site', 'problem', 'restored', 'version', 'updateAvailable', 'verifiedUpdate'));

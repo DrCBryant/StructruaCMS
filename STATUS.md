@@ -1,5 +1,7 @@
 # Status
 
+The site owner can download a pre-update backup after verifying a signed release ZIP. The backup records the installed version, target version and verified ZIP digest and uses the existing restore workflow.
+
 Editors and administrators can schedule a saved draft for publication in UTC. Hosting cron runs the normal publication checks and keeps blocked pages pending. Draft changes clear the schedule, and backup and restore preserve pending schedules.
 
 The 0.1.0-beta.5 release packages the current development line for Apache public_html deployment. Windows Apache 2.4.71 and PHP 8.2.36 verified clean installation, publication, backup recovery, private-path denial, and contact maintenance. The release checker verified upgrade and rollback against beta.3.

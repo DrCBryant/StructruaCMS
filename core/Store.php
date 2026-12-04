@@ -205,12 +205,14 @@ final class Store
         }
     }
 
-    public function createBackupArchive(): string
+    /** @param null|Closure(array): array $verifyUpdate Verifies the release against the locked site snapshot. */
+    public function createBackupArchive(?Closure $verifyUpdate = null): string
     {
-        return $this->locked(function (): string {
-            if (!class_exists(PharData::class)) {
-                throw new RuntimeException('The PHP Phar extension is required to create backups.');
-            }
+        if (!class_exists(PharData::class) || !extension_loaded('zlib')) {
+            throw new DomainException('Enable PHP Phar and zlib support to create site backups.');
+        }
+        return $this->locked(function () use ($verifyUpdate): string {
+            $update = $verifyUpdate === null ? null : $verifyUpdate($this->read('site'));
             Backup::validateDirectory($this->root);
             $token = bin2hex(random_bytes(16));
             $tar = $this->root . '/.backup-' . $token . '.tar';
@@ -218,6 +220,7 @@ final class Store
             try {
                 $archive = new PharData($tar);
                 $manifest = ['format' => 'structura-cms-backup', 'schemaVersion' => 1, 'files' => []];
+                if ($update !== null) $manifest['preUpdate'] = $update;
                 $total = 0;
                 $add = function (string $source, string $relative) use ($archive, &$manifest, &$total): void {
                     if (is_link($source) || !is_file($source)) {

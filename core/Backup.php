@@ -9,9 +9,9 @@ final class Backup
     public const MAX_FILE_COUNT = 100000;
     private const FORMAT = 'structura-cms-backup';
 
-    public static function export(Store $store): string
+    public static function export(Store $store, ?Closure $verifyUpdate = null): string
     {
-        return $store->createBackupArchive();
+        return $store->createBackupArchive($verifyUpdate);
     }
 
     public static function restore(Store $store, string $archivePath): string

@@ -4,7 +4,7 @@ Beta.5 packages the compact Page Builder fixes, library transfer, media changes,
 
 Hosting-scheduled contact retention and page publication are available. Continue secure update application, migration recovery and extension scheduling.
 
-Signed manual update verification reports theme and plugin manifest compatibility. Continue storage migrations with recovery and staged application of verified updates.
+Signed manual update verification reports theme and plugin manifest compatibility and can produce a pre-update backup tied to the verified ZIP. Continue storage migrations with recovery and staged application of verified updates.
 
 Managed images, PDFs, audio and video support reference-preserving replacement. Continue the remaining operational work, including secure application updates and scheduled maintenance.
 

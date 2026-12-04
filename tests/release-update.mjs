@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { generateKeyPairSync, sign } from 'node:crypto';
 import { once } from 'node:events';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -65,9 +65,12 @@ try {
       method: fields ? 'POST' : 'GET', headers: cookie ? { cookie } : {}, redirect: 'manual', body,
     });
     cookie = response.headers.get('set-cookie')?.split(';')[0] ?? cookie;
+    if (response.headers.get('content-type') === 'application/gzip') {
+      return { status: response.status, headers: response.headers, bytes: Buffer.from(await response.arrayBuffer()) };
+    }
     const text = await response.text();
     csrf = text.match(/name="csrf" value="([^"]+)"/)?.[1] ?? csrf;
-    return { status: response.status, text };
+    return { status: response.status, headers: response.headers, text };
   }
   for (let attempt = 0; attempt < 50; attempt++) {
     try { await request(''); break; } catch { await delay(100); }
@@ -87,7 +90,9 @@ try {
   csrf = '';
   await request(admin);
   assert.equal((await request(admin, { action: 'login', username: 'operator', password })).status, 303);
+  await request(admin);
   assert.equal((await request(backup, { action: 'verify-update' })).status, 403);
+  assert.equal((await request(backup, { action: 'pre-update-backup' })).status, 403);
   ({ cookie, csrf } = ownerSession);
   assert.equal((await request('?route=themes', { action: 'activate', current: 'default', theme: 'local-paper' })).status, 303);
   const plugins = '?route=plugins';
@@ -96,9 +101,9 @@ try {
   const sitePath = join(temporary, 'storage', 'site.json');
   const siteBefore = await readFile(sitePath);
 
-  const verify = (manifestText, bytes = packageBytes, token = csrf) => {
+  const verify = (manifestText, bytes = packageBytes, token = csrf, action = 'verify-update') => {
     const form = new FormData();
-    form.set('action', 'verify-update');
+    form.set('action', action);
     form.set('csrf', token);
     form.set('releaseZip', new Blob([bytes]), 'release.zip');
     form.set('releaseManifest', new Blob([manifestText]), 'release.json');
@@ -134,7 +139,42 @@ try {
   assert.equal(await readFile(installedVersion, 'utf8'), '0.1.0-beta.4\n');
   assert.deepEqual(await readFile(sitePath), siteBefore);
   assert.match((await request('')).text, /Update verifier test/);
-  console.log('Signed release verification, compatibility rejection, and unchanged installation passed.');
+
+  const page = { title: 'Update checkpoint', slug: 'update-checkpoint', body: 'Content before update' };
+  const published = await request(admin, { ...page, version: '0', action: 'publish' });
+  assert.equal(published.status, 303);
+  const edit = new URL(published.headers.get('location'), base).search;
+  assert.match(result.text, /Verify and download pre-update backup/);
+  assert.equal((await verify(manifest, packageBytes, 'invalid', 'pre-update-backup')).status, 403);
+  const rejected = await verify(manifest, changedZip, csrf, 'pre-update-backup');
+  assert.equal(rejected.status, 422);
+  assert.match(rejected.text, /ZIP does not match/);
+  const checkpoint = await verify(manifest, packageBytes, csrf, 'pre-update-backup');
+  assert.equal(checkpoint.status, 200);
+  assert.match(checkpoint.headers.get('content-disposition'), /attachment; filename="structura-pre-update-0\.1\.0-beta\.4-/);
+  assert.equal(checkpoint.headers.get('cache-control'), 'no-store');
+  assert.equal(Number(checkpoint.headers.get('content-length')), checkpoint.bytes.length);
+  assert.deepEqual(await readFile(sitePath), siteBefore);
+  assert.equal(await readFile(installedVersion, 'utf8'), '0.1.0-beta.4\n');
+  assert.ok(!(await readdir(join(temporary, 'storage'))).some(name => name.startsWith('.backup-')));
+
+  const checkpointFile = join(temporary, 'checkpoint.tar.gz');
+  await writeFile(checkpointFile, checkpoint.bytes);
+  const metadata = JSON.parse(execFileSync(php, [...phpArgs, '-r',
+    '$archive = new PharData($argv[1]); echo $archive["manifest.json"]->getContent();', checkpointFile], { encoding: 'utf8' }));
+  assert.deepEqual(metadata.preUpdate, {
+    installedVersion: '0.1.0-beta.4', targetVersion: payload.version, releaseSha256: payload.sha256,
+  });
+  assert.equal((await request(edit, { ...page, body: 'Content after update', version: '1', action: 'publish' })).status, 303);
+  assert.match((await request('?page=update-checkpoint')).text, /Content after update/);
+  const restore = new FormData();
+  restore.set('action', 'restore');
+  restore.set('confirm', 'yes');
+  restore.set('csrf', csrf);
+  restore.set('backup', new Blob([checkpoint.bytes]), 'checkpoint.tar.gz');
+  assert.equal((await request(backup, restore)).status, 303);
+  assert.match((await request('?page=update-checkpoint')).text, /Content before update/);
+  console.log('Signed release verification, compatible snapshot, and pre-update backup recovery passed.');
 } finally {
   if (server) {
     server.kill();
