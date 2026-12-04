@@ -1,5 +1,7 @@
 # Changelog
 
+Added JSON download and import to the Reusable layouts and Block presets screens. Imports validate widget compatibility and managed references against the receiving site.
+
 Verified beta.4 on PHP 8.2.36 and updated contributor instructions for running the browser suites against a selected PHP runtime.
 
 Added an optional running-version check for release verification against a disposable Apache installation.

@@ -43,6 +43,13 @@ async function request(path = 'index.php', form, anonymous = false) {
   }
   return { status: response.status, location: response.headers.get('location'), robots: response.headers.get('x-robots-tag'), body };
 }
+async function importLibraryFile(path, bytes, fields) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ csrf, ...fields })) form.set(key, value);
+  form.set('libraryFile', new Blob([bytes], { type: 'application/json' }), 'library.json');
+  return fetch(new URL(path, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+}
+
 async function restoreUpload(path, bytes, fields = {}) {
   const form = new FormData();
   form.set('csrf', csrf);
@@ -1974,6 +1981,42 @@ try {
   assert.equal(JSON.parse((await request(presetsRoute + '&load=' + presetId)).body).block.attributes.text, 'Preset revised');
   assert.match((await request('index.php?page=independent-preset')).body, /Shared updated/);
   assert.doesNotMatch((await request('index.php?page=independent-preset')).body, /Preset revised/);
+  for (const [kind, route, id, versionField, readVersion, contentKey] of [
+    ['layout', layoutsRoute, libraryId, 'libraryVersion', libraryVersion, 'layout'],
+    ['preset', presetsRoute, presetId, 'version', presetVersion, 'block'],
+  ]) {
+    const exportUrl = route + '&export=' + id;
+    assert.equal((await authorClient(exportUrl)).status, 403);
+    assert.equal((await viewerClient(exportUrl)).status, 403);
+    assert.equal((await authorClient(route, { action: 'import' })).status, 403);
+    assert.equal((await request(route + '&export=' + '0'.repeat(32))).status, 404);
+    const exported = await fetch(new URL(exportUrl, base), { headers: { cookie } });
+    assert.equal(exported.status, 200);
+    assert.equal(exported.headers.get('content-disposition'), 'attachment; filename="structura-' + kind + '.json"');
+    assert.equal(exported.headers.get('cache-control'), 'no-store');
+    const document = await exported.json();
+    assert.equal(document.schemaVersion, 1);
+    assert.equal(document.kind, kind);
+    assert.deepEqual(document.item[contentKey], JSON.parse((await request(route + '&load=' + id)).body)[contentKey]);
+    const version = await readVersion();
+    const fields = { action: 'import', [versionField]: version };
+    const broken = structuredClone(document);
+    const widget = kind === 'layout' ? broken.item.layout.rows[0].columns[0].blocks[0] : broken.item.block;
+    widget.version = 999;
+    assert.equal((await importLibraryFile(route, JSON.stringify(broken), fields)).status, 422);
+    assert.equal((await importLibraryFile(route, ' '.repeat(502001), fields)).status, 422);
+    assert.equal((await importLibraryFile(route, '{', fields)).status, 422);
+    assert.equal((await importLibraryFile(route, JSON.stringify({ ...document, schemaVersion: 2 }), fields)).status, 422);
+    assert.equal((await importLibraryFile(route, JSON.stringify(document), { ...fields, csrf: 'bad' })).status, 403);
+    assert.equal(await readVersion(), version);
+    document.item.title = 'Imported ' + kind;
+    assert.equal((await importLibraryFile(route, JSON.stringify(document), fields)).status, 303);
+    const screen = await request(route);
+    const importedId = screen.body.match(new RegExp('>Imported ' + kind + '</h2>[\\s\\S]*?name="id" value="([a-f0-9]{32})"'))?.[1];
+    assert.ok(importedId && importedId !== id);
+    assert.deepEqual(JSON.parse((await request(route + '&load=' + importedId)).body)[contentKey], document.item[contentKey]);
+    assert.equal((await importLibraryFile(route, JSON.stringify(document), fields)).status, 422);
+  }
   const beforePresetImages = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
   assert.equal((await upload(png)).status, 303);
   const presetImageId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforePresetImages.has(id));
@@ -3310,6 +3353,17 @@ try {
       await presetCreateForm.getByLabel('Source widget').selectOption(currentPresetSource);
       await presetCreateForm.getByRole('button', { name: 'Create preset' }).click();
       await editorPage.getByRole('heading', { name: 'Browser preset', exact: true }).waitFor();
+      const downloadReady = editorPage.waitForEvent('download');
+      await editorPage.locator('section').filter({ has: editorPage.getByRole('heading', { name: 'Browser preset', exact: true }) })
+        .getByRole('link', { name: 'Download preset JSON' }).click();
+      const presetDownload = await downloadReady;
+      const importPanel = editorPage.locator('details').filter({ has: editorPage.getByRole('button', { name: 'Import preset', exact: true, includeHidden: true }) });
+      await importPanel.locator('summary').press('Enter');
+      await importPanel.getByLabel('JSON file').setInputFiles(await presetDownload.path());
+      await importPanel.getByRole('button', { name: 'Import preset', exact: true }).click();
+      const libraryCopies = editorPage.getByRole('heading', { name: 'Browser preset', exact: true });
+      await libraryCopies.nth(1).waitFor();
+      assert.equal(await libraryCopies.count(), 2);
       await editorPage.goto(new URL('index.php?page=shared-tabs-page', base).href);
       await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').click();
       assert.equal(await editorPage.locator('#widget-tabs-global-tabs-one-1-tab').getAttribute('aria-selected'), 'true');

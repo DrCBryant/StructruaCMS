@@ -142,6 +142,20 @@ try {
   await page.getByLabel('Saved draft rows').selectOption('row-0');
   await page.getByRole('button', { name: 'Save draft layout to library' }).click();
   await page.waitForURL(/route=layouts/);
+  const downloadedLayout = page.waitForEvent('download');
+  await page.locator('section').filter({ has: page.getByRole('heading', { name: 'Community announcement', exact: true }) })
+    .getByRole('link', { name: 'Download layout JSON' }).click();
+  const layoutFile = await downloadedLayout;
+  assert.equal(layoutFile.suggestedFilename(), 'structura-layout.json');
+  const importLayout = page.locator('details').filter({ has: page.getByRole('button', {
+    name: 'Import layout', exact: true, includeHidden: true,
+  }) });
+  await importLayout.locator('summary').press('Enter');
+  await importLayout.getByLabel('JSON file').setInputFiles(await layoutFile.path());
+  await importLayout.getByRole('button', { name: 'Import layout', exact: true }).click();
+  const libraryCopies = page.getByRole('heading', { name: 'Community announcement', exact: true });
+  await libraryCopies.nth(1).waitFor();
+  assert.equal(await libraryCopies.count(), 2);
   await page.goto(editorUrl);
   await page.getByText('Prebuilt Layouts', { exact: true }).click();
   await page.locator('[data-reusable-layout]').selectOption({ label: 'Community announcement' });

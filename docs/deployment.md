@@ -35,6 +35,10 @@ From Backups, download the current site archive before deployment changes. Keep 
 
 To recover content, install compatible application and extension code, sign in as an administrator, and restore the site archive from Backups. Restoration replaces the current stored site. Confirm the expected public pages and private administrative access after restoring. To recover both code and content, restore the earlier code separately and use a backup from its compatible release.
 
+## Move layouts and block presets
+
+Download a JSON file from the Reusable layouts or Block presets screen, then upload it from the matching screen on the receiving site. Each import creates a separate library item. Layouts and presets that refer to managed media, global blocks or extension widgets require those dependencies to be available on the receiving site. Use a site backup to restore the library with its managed media and global blocks together.
+
 ## Upgrade and roll back manually
 
 During maintenance, download a backup and keep a copy of the installed code offline. Replace release files inside public_html, preserving storage and its permissions. Verify the deny rules, sign-in, installed version and publication before reopening traffic. To roll back, reinstate the earlier code and restore its matching backup if data changed.

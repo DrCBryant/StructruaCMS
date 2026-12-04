@@ -78,6 +78,8 @@ if ($route === 'media') {
     return;
 }
 
+if (in_array($route, ['block-presets', 'layouts'], true)) require __DIR__ . '/LibraryTransfer.php';
+
 if ($route === 'block-presets') {
     require __DIR__ . '/block-presets-admin.php';
     return;

@@ -13,6 +13,13 @@ if ($post) {
                 $id = field($_POST, 'id');
                 if (field($_POST, 'confirm') !== 'yes' || !isset($items[$id])) throw new DomainException('Confirm deletion of an existing preset.');
                 unset($items[$id]);
+            } elseif ($action === 'import') {
+                $item = LibraryTransfer::read($_FILES['libraryFile'] ?? [], 'preset');
+                $item['block']['id'] = 'widget';
+                LibraryTransfer::validateLayout($store, $site, ['rows' => [
+                    ['id' => 'row', 'columns' => [['id' => 'column', 'width' => 100, 'blocks' => [$item['block']]]]],
+                ]]);
+                $items[bin2hex(random_bytes(16))] = $item;
             } elseif (in_array($action, ['create', 'update'], true)) {
                 $id = $action === 'create' ? bin2hex(random_bytes(16)) : field($_POST, 'id');
                 if ($action === 'update' && !isset($items[$id])) throw new DomainException('Preset is unavailable.');
@@ -30,9 +37,13 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-[$site, $pages] = $store->locked(fn (): array => [$store->read('site'), array_key_exists('load', $_GET) ? [] : $store->pages()]);
+[$site, $pages] = $store->locked(fn (): array => [$store->read('site'), (array_key_exists('load', $_GET) || array_key_exists('export', $_GET)) ? [] : $store->pages()]);
 $items = $site['blockPresets'] ?? [];
 SavedWidgets::validate($items, $site['blockPresetsVersion'] ?? 0);
+if (!$post && array_key_exists('export', $_GET)) {
+    LibraryTransfer::download('preset', $items[field($_GET, 'export')] ?? null);
+    return;
+}
 if (array_key_exists('load', $_GET)) {
     header('Content-Type: application/json; charset=UTF-8');
     $id = field($_GET, 'load');

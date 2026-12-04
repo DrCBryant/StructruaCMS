@@ -1,5 +1,7 @@
 # Roadmap
 
+Individual layout and preset JSON transfer is available. Use site backups for library transfer with media and global block dependencies.
+
 Windows verification covers the minimum PHP series with PHP 8.2.36. Continue Linux shared-host verification for the Apache public_html package.
 
 The beta.4 candidate passed an Apache public_html upgrade and rollback on Windows. Linux shared-host verification remains open.

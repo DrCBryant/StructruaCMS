@@ -49,6 +49,10 @@ if ($post) {
                 if ($action === 'save') $id = bin2hex(random_bytes(16));
                 $layouts[$id] = ['title' => $title, 'layout' => $snapshot];
                 ReusableLayouts::validate($layouts, $version);
+            } elseif ($action === 'import') {
+                $item = LibraryTransfer::read($_FILES['libraryFile'] ?? [], 'layout');
+                LibraryTransfer::validateLayout($store, $site, $item['layout']);
+                $layouts[bin2hex(random_bytes(16))] = $item;
             } elseif ($action === 'delete') {
                 $id = field($_POST, 'id');
                 if (field($_POST, 'confirm') !== 'yes' || !isset($layouts[$id])) throw new DomainException('Confirm deletion of an existing layout.');
@@ -71,9 +75,13 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-[$site, $pages] = $store->locked(fn (): array => [$store->read('site'), $store->pages()]);
+[$site, $pages] = $store->locked(fn (): array => [$store->read('site'), array_key_exists('export', $_GET) ? [] : $store->pages()]);
 $layouts = $site['reusableLayouts'] ?? [];
 ReusableLayouts::validate($layouts, $site['layoutLibraryVersion'] ?? 0);
+if (!$post && array_key_exists('export', $_GET)) {
+    LibraryTransfer::download('layout', $layouts[field($_GET, 'export')] ?? null);
+    return;
+}
 if (array_key_exists('load', $_GET)) {
     $id = field($_GET, 'load');
     header('Content-Type: application/json; charset=UTF-8');
