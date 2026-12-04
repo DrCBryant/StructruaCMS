@@ -3160,7 +3160,7 @@ function Ba(e, t, n) {
 		za(),
 		Q("div", {
 			class: "canvas-columns",
-			style: { gridTemplateColumns: e.columns.map((e) => `minmax(0, ${e.width || 1}fr)`).join(" ") }
+			style: { gridTemplateColumns: e.columns.map((e) => `minmax(6.25rem, ${e.width || 1}fr)`).join(" ") }
 		}, e.columns.map((e, t) => Q("fieldset", La(e), [
 			Q("legend", "Column " + (t + 1) + " · " + e.width + "%"),
 			za(),

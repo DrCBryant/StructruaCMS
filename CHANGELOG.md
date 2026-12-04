@@ -1,5 +1,7 @@
 # Changelog
 
+Kept narrow builder columns usable with per-row scrolling, visible keyboard focus and a viewport-bounded inspector.
+
 Completed the compact builder migration of the publishing browser suite. The full suite passed in Chrome.
 
 Migrated rich-text and responsive publishing browser checks to the compact inspectors and workspace sections.

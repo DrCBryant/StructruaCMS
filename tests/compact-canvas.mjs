@@ -310,6 +310,39 @@ try {
   await accordion.getByRole('button', { name: 'Add item', exact: true }).click();
   const firstItem = accordion.getByRole('group', { name: 'Item 1', exact: true });
   assert.equal(await firstItem.evaluate(node => node === document.activeElement), true);
+  await accordion.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.setViewportSize({ width: 320, height: 740 });
+  const narrowTrigger = page.locator('[data-inspect="block-00"]');
+  await narrowTrigger.focus();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await narrowTrigger.evaluate(node => getComputedStyle(node).outlineStyle), 'solid');
+  await narrowTrigger.press('Enter');
+  await inspector.waitFor();
+  await page.keyboard.press('Escape');
+  await inspector.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement?.matches('[data-inspect="block-00"]'));
+  await page.goto(base + '/index.php?route=admin');
+  await page.locator('.canvas-toolbar summary').filter({ hasText: /^Add Row$/ }).press('Enter');
+  await page.getByRole('button', { name: 'Add row', exact: true }).click();
+  const rowSettings = () => page.getByRole('button', { name: 'Row settings', exact: true }).first();
+  for (let count = 1; count < 12; count++) {
+    await rowSettings().press('Enter');
+    await page.getByRole('dialog', { name: 'Row 1', exact: true }).getByRole('button', { name: 'Add column', exact: true }).click();
+  }
+  const expandedRow = page.locator('.canvas-columns');
+  const horizontal = await expandedRow.evaluate(node => ({ width: node.clientWidth, content: node.scrollWidth }));
+  assert.ok(horizontal.content > horizontal.width);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const lastColumn = expandedRow.getByRole('button', { name: 'Column settings', exact: true }).last();
+  await lastColumn.focus();
+  const [rowBounds, controlBounds] = await Promise.all([expandedRow.boundingBox(), lastColumn.boundingBox()]);
+  assert.ok(controlBounds.x + controlBounds.width <= rowBounds.x + rowBounds.width);
+  await lastColumn.press('Enter');
+  await page.getByRole('dialog', { name: 'Column 12', exact: true }).waitFor();
+  assert.ok(await page.getByRole('dialog').evaluate(node => node.getBoundingClientRect().width < innerWidth));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Column settings');
   await visitor.close();
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {

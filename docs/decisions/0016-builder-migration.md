@@ -49,3 +49,5 @@ Live preview responses add edit buttons for top-level widgets. The preview remai
 Nested live preview targets use the original host and widget IDs plus a slide index where applicable. The parent resolves the path against the current layout and discards messages from older rendered revisions. Shared global blocks remain edited through their own library.
 
 The page editor renders the same persisted layout through a proportional canvas at every nesting level. Native modal dialogs mount the existing field editors on demand. Closing an inspector retains edits in the draft and returns focus to its trigger.
+
+Canvas columns use proportional tracks with a minimum width for editing. A row scrolls horizontally when its columns exceed the available space. The stored widths and public layout remain independent of the editing viewport.

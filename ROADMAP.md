@@ -1,5 +1,7 @@
 # Roadmap
 
+The compact canvas passed narrow-viewport keyboard and focus checks. Continue assistive technology and shared-host deployment verification.
+
 The full Chrome publishing suite passed with the compact controls. Continue the accessibility, visual and deployment acceptance checks.
 
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.

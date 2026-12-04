@@ -19,7 +19,7 @@ export function renderLayoutCanvas<R extends Row>(host: HTMLElement, rows: R[], 
   render(h(Fragment, rows.map((row, rowIndex) => h('fieldset', node(row), [
     h('legend', ['Row ' + (rowIndex + 1), grip('row-grip')]),
     slot(),
-    h('div', { class: 'canvas-columns', style: { gridTemplateColumns: row.columns.map(c => `minmax(0, ${c.width || 1}fr)`).join(' ') } }, row.columns.map((column, columnIndex) => h('fieldset', node(column), [
+    h('div', { class: 'canvas-columns', style: { gridTemplateColumns: row.columns.map(c => `minmax(6.25rem, ${c.width || 1}fr)`).join(' ') } }, row.columns.map((column, columnIndex) => h('fieldset', node(column), [
       h('legend', 'Column ' + (columnIndex + 1) + ' · ' + column.width + '%'),
       slot(),
       h('div', { 'data-column-id': column.id }, column.blocks.map(block => h('fieldset', node(block), [
