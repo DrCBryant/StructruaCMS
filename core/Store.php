@@ -89,6 +89,18 @@ final class Store
         }
     }
 
+    /** @return resource|null */
+    public function lockPluginScheduler()
+    {
+        $path = $this->root . '/.plugin-scheduler.lock';
+        $lock = is_link($path) ? false : @fopen($path, 'c+b');
+        if ($lock === false) throw new RuntimeException('The plugin scheduler lock is unavailable.');
+        if (flock($lock, LOCK_EX | LOCK_NB, $busy)) return $lock;
+        fclose($lock);
+        if (!$busy) throw new RuntimeException('The plugin scheduler lock could not be acquired.');
+        return null;
+    }
+
     public function read(string $key): ?array
     {
         $path = $this->path($key);
@@ -656,7 +668,7 @@ final class Store
 
     private function path(string $key): string
     {
-        if (!preg_match('~\A(?:site|login|contact-throttle|contact-maintenance|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
+        if (!preg_match('~\A(?:site|login|contact-throttle|contact-maintenance|plugin-schedule|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
             throw new InvalidArgumentException('Invalid storage key.');
         }
         return $this->root . '/' . $key . '.json';

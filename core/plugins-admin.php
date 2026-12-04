@@ -80,9 +80,9 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-$site = $store->locked(fn () => $store->read('site'));
+[$site, $scheduledStates] = $store->locked(fn () => [$store->read('site'), PluginSchedule::read($store)]);
 $plugins = Plugins::discover();
 $active = $site['activePlugins'] ?? [];
 Plugins::validate($active, $site['pluginVersion'] ?? 0);
 [, $issues] = Plugins::resolve($plugins, $active, $site['pluginMigrationVersions'] ?? []);
-render('plugins', compact('actor', 'site', 'plugins', 'active', 'issues', 'problem'));
+render('plugins', compact('actor', 'site', 'plugins', 'active', 'issues', 'problem', 'scheduledStates'));

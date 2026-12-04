@@ -1,5 +1,7 @@
 # Status
 
+Active plugins can declare recurring operations for hosting cron. Plugins shows the last attempt. The worker isolates job failures, prevents overlapping runs, and reuses invocation IDs for retries.
+
 The site owner can download a pre-update backup after verifying a signed release ZIP. The backup records the installed version, target version and verified ZIP digest and uses the existing restore workflow.
 
 Editors and administrators can schedule a saved draft for publication in UTC. Hosting cron runs the normal publication checks and keeps blocked pages pending. Draft changes clear the schedule, and backup and restore preserve pending schedules.

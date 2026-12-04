@@ -20,6 +20,24 @@
 <?php foreach ($plugin['requires'] as $dependency => $minimum): ?><li><?= escape($dependency) ?> <?= escape($minimum) ?> or newer</li><?php endforeach; ?>
 </ul><?php endif; ?>
 <?php if (!$plugin['compatible']): ?><p>Incompatible with this PHP version.</p><?php endif; ?>
+<?php if ($plugin['scheduledJobs'] !== []): ?>
+<h3>Scheduled operations</h3>
+<ul>
+<?php foreach ($plugin['scheduledJobs'] as $jobId => $job):
+    $state = $scheduledStates[$id . '/' . $jobId] ?? null;
+    $status = match ($state['status'] ?? '') {
+        'running' => 'Last attempt started', 'failed' => 'Last attempt failed', 'succeeded' => 'Last completed',
+        default => 'Awaiting first run',
+    };
+?>
+<li><?= escape($job['label']) ?> · <?= $enabled && !isset($issues[$id]) ? escape($status) : 'Paused' ?>
+<?php if ($enabled && !isset($issues[$id]) && $state !== null): ?>
+<time datetime="<?= gmdate('Y-m-d\TH:i:s\Z', $state['at']) ?>"><?= gmdate('Y-m-d H:i', $state['at']) ?> UTC</time>
+<?php endif; ?>
+</li>
+<?php endforeach; ?>
+</ul>
+<?php endif; ?>
 <?php if ($enabled || $plugin['compatible']): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="<?= $enabled ? 'deactivate' : 'activate' ?>"><?= $enabled ? 'Deactivate ' : 'Activate ' ?><?= escape($plugin['name']) ?></button></form><?php endif; ?>
 <?php if (!$enabled && Users::permitted($actor, 'plugins', true, 'remove') && Plugins::isManaged($plugin)): ?><form method="post"><?= token() ?><input type="hidden" name="version" value="<?= escape((string) ($site['pluginVersion'] ?? 0)) ?>"><input type="hidden" name="plugin" value="<?= escape($id) ?>"><button name="action" value="remove">Remove <?= escape($plugin['name']) ?></button></form><?php endif; ?>
 <?php $savedMigration = $site['pluginMigrationVersions'][$id] ?? 0; ?>

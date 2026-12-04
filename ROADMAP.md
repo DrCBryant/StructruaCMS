@@ -2,7 +2,7 @@
 
 Beta.5 packages the compact Page Builder fixes, library transfer, media changes, update verification, and contact retention for Apache public_html deployment. Linux shared-host verification remains a production release task.
 
-Hosting-scheduled contact retention and page publication are available. Continue secure update application, migration recovery and extension scheduling.
+Hosting-scheduled contact retention, page publication and plugin operations are available. Continue secure update application and migration recovery.
 
 Signed manual update verification reports theme and plugin manifest compatibility and can produce a pre-update backup tied to the verified ZIP. Continue storage migrations with recovery and staged application of verified updates.
 

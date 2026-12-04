@@ -2,6 +2,8 @@
 
 ## Upcoming beta
 
+Added recurring plugin jobs with a hosting CLI runner, retry checkpoints, and status in Plugins.
+
 Added restore-ready pre-update backup downloads linked to the installed version and the verified release ZIP.
 
 Added scheduled publication for saved page drafts, with UTC scheduling and cancellation in the page editor and a hosting CLI job.

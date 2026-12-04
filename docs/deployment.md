@@ -95,6 +95,16 @@ Configure the hosting scheduler to run this command at the desired frequency und
 
 Editors and administrators can schedule, reschedule, or cancel publication from **Publishing and Revisions** on a saved page. A draft change or layout autosave clears the schedule. Manual publishing, unpublishing, and archiving also clear it. The job reports rejected pages by ID and exits with a failure status if any page was rejected. Those pages stay pending and can be retried on the next run. When restoring a backup, review its schedules before enabling the job because a restored timestamp may already be due.
 
+## Run scheduled plugin operations
+
+Configure the hosting scheduler to run this command under the site account. The polling frequency determines how closely jobs follow the intervals declared by their plugins.
+
+```text
+/usr/bin/php /path/to/public_html/core/maintenance.php plugin-jobs
+```
+
+The Plugins screen shows the last attempt for each active job. Cron output identifies failures by plugin and job ID. The runner continues with other due jobs and exits with a failure status if any callback failed. A second invocation exits successfully when another runner already holds the scheduler lock.
+
 ## Contact email delivery
 
 Enable PHP OpenSSL and configure the following variables for the PHP process. The SMTP server must present a certificate trusted by PHP.

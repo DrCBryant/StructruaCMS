@@ -2481,6 +2481,88 @@ try {
     await rm(join(hookPluginDir, 'plugin.json'), { force: true });
     await rmdir(hookPluginDir);
   }
+  const scheduledPlugin = 'scheduler-' + randomUUID().replaceAll('-', '');
+  const scheduledPluginRoot = join('plugins', scheduledPlugin);
+  const jobLog = join(storage, 'test-plugin-job.log');
+  const gate = join(storage, 'test-plugin-job.gate');
+  const stateFile = join(storage, 'plugin-schedule.json');
+  const pluginJobArgs = [...phpArgs, 'core/maintenance.php', 'plugin-jobs'];
+  const pluginJobEnv = { ...process.env, STRUCTURA_STORAGE: storage, TEST_JOB_LOG: jobLog, TEST_JOB_GATE: gate };
+  const runPluginJobs = localEnv => execFileSync(php, pluginJobArgs, {
+    env: { ...pluginJobEnv, ...localEnv }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 15000,
+  });
+  await mkdir(scheduledPluginRoot);
+  try {
+    const manifest = {
+      id: scheduledPlugin, name: 'Scheduled test plugin', version: '1.0.0', minPhp: '8.2.0',
+      settings: { label: { default: 'default', label: 'Label' } },
+      scheduledJobs: { refresh: { label: 'Refresh scheduled report', interval: 60 }, audit: { label: 'Audit scheduled report', interval: 60 } },
+    };
+    await writeFile(join(scheduledPluginRoot, 'plugin.json'), JSON.stringify(manifest));
+    await writeFile(join(scheduledPluginRoot, 'plugin.php'), '<?php return static function (BlockRegistry $registry): void {};');
+    assert.doesNotMatch((await request(pluginsRoute)).body, /Scheduled test plugin/);
+    await writeFile(join(scheduledPluginRoot, 'schedule.php'), `<?php
+      return [
+        'refresh' => static function (array $settings, string $invocation): void {
+          file_put_contents(getenv('TEST_JOB_LOG'), 'refresh:' . $settings['label'] . ':' . $invocation . "\\n", FILE_APPEND);
+          if (getenv('TEST_JOB_HOLD')) {
+            $deadline = microtime(true) + 12;
+            while (!file_exists(getenv('TEST_JOB_GATE'))) {
+              if (microtime(true) >= $deadline) throw new RuntimeException('Test gate was not released.');
+              usleep(25000);
+            }
+          }
+          if (getenv('TEST_JOB_FAIL')) throw new RuntimeException('Test job failure');
+        },
+        'audit' => static function (array $settings, string $invocation): void {
+          file_put_contents(getenv('TEST_JOB_LOG'), 'audit:' . $settings['label'] . ':' . $invocation . "\\n", FILE_APPEND);
+        },
+      ];`);
+    assert.match((await request(pluginsRoute)).body, /Refresh scheduled report · Paused/);
+    assert.match(runPluginJobs(), /Completed 0 scheduled/);
+    assert.equal((await request(pluginsRoute, { action: 'activate', version: await pluginVersion(), plugin: scheduledPlugin })).status, 303);
+    assert.equal((await request(pluginsRoute, { action: 'save-settings', version: await pluginVersion(), plugin: scheduledPlugin,
+      'settings[label]': 'configured' })).status, 303);
+    assert.match((await request(pluginsRoute)).body, /Refresh scheduled report · Awaiting first run/);
+    assert.equal((await editorClient(pluginsRoute)).status, 403);
+    assert.throws(() => runPluginJobs({ TEST_JOB_FAIL: '1' }), error => error.status === 1
+      && error.stderr.includes(scheduledPlugin + '/refresh') && error.stdout.includes('Completed 1 scheduled'));
+    assert.match((await request(pluginsRoute)).body, /Refresh scheduled report · Last attempt failed/);
+    assert.match((await request(pluginsRoute)).body, /Audit scheduled report · Last completed/);
+    assert.match(runPluginJobs(), /Completed 0 scheduled/);
+    const firstResult = JSON.parse(await readFile(stateFile, 'utf8'));
+    const refresh = firstResult.jobs[scheduledPlugin + '/refresh'];
+    // Make the failed operation eligible without waiting out its production interval.
+    refresh.at -= 61;
+    await writeFile(stateFile, JSON.stringify(firstResult));
+    const child = spawn(php, pluginJobArgs, { env: { ...pluginJobEnv, TEST_JOB_HOLD: '1' }, stdio: 'ignore' });
+    const childExit = once(child, 'exit');
+    try {
+      const deadline = Date.now() + 10000;
+      while ((await readFile(jobLog, 'utf8')).trim().split('\n').length < 3) {
+        assert.ok(Date.now() < deadline, 'The retry callback did not start');
+        await delay(30);
+      }
+      assert.match(runPluginJobs(), /already running/);
+      assert.match((await request(pluginsRoute)).body, /Refresh scheduled report · Last attempt started/);
+      assert.equal((await request(pluginsRoute, { action: 'deactivate', version: await pluginVersion(), plugin: scheduledPlugin })).status, 303);
+    } finally {
+      await writeFile(gate, 'continue');
+      assert.deepEqual(await childExit, [0, null]);
+    }
+    const operations = (await readFile(jobLog, 'utf8')).trim().split('\n');
+    assert.deepEqual(operations, [
+      'refresh:configured:' + refresh.invocation,
+      'audit:configured:' + firstResult.jobs[scheduledPlugin + '/audit'].invocation,
+      'refresh:configured:' + refresh.invocation,
+    ]);
+    assert.match((await request(pluginsRoute)).body, /Refresh scheduled report · Paused/);
+    assert.match(runPluginJobs(), /Completed 0 scheduled/);
+    assert.deepEqual(JSON.parse(await readFile(stateFile, 'utf8')).jobs, []);
+    assert.equal((await request('core/maintenance.php', undefined, true)).status, 404);
+  } finally {
+    await rm(scheduledPluginRoot, { recursive: true, force: true });
+  }
   const richLayout = { rows: [{ id: 'rich-row', columns: [{ id: 'rich-column', width: 100, blocks: [
     { id: 'rich', type: 'core/editor', version: 1, attributes: { blocks: [
       { type: 'heading2', segments: [{ text: 'Our <mission>', format: 'bold' }] },

@@ -16,6 +16,7 @@ require __DIR__ . '/Themes.php';
 require __DIR__ . '/ExtensionArchive.php';
 require __DIR__ . '/Design.php';
 require __DIR__ . '/Plugins.php';
+require __DIR__ . '/PluginSchedule.php';
 require __DIR__ . '/Users.php';
 require __DIR__ . '/ReusableLayouts.php';
 require __DIR__ . '/SavedWidgets.php';

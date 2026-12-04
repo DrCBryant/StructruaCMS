@@ -12,8 +12,8 @@ if (PHP_VERSION_ID < 80200) {
 }
 
 $job = $argv[1] ?? 'contact-retention';
-if (count($argv) > 2 || !in_array($job, ['contact-retention', 'publish-due'], true)) {
-    fwrite(STDERR, "Usage: php core/maintenance.php [contact-retention|publish-due]\n");
+if (count($argv) > 2 || !in_array($job, ['contact-retention', 'publish-due', 'plugin-jobs'], true)) {
+    fwrite(STDERR, "Usage: php core/maintenance.php [contact-retention|publish-due|plugin-jobs]\n");
     exit(1);
 }
 
@@ -32,10 +32,22 @@ if (is_file($root . '/VERSION')) {
 
 try {
     $store = new Store($storage, $documentRoot);
-    if ($job === 'publish-due') {
+    if ($job !== 'contact-retention') {
         Themes::setPackageRoot($store->themePackageRoot());
         Plugins::setPackageRoot($store->pluginPackageRoot());
         $pluginPackageLock = Plugins::packageLock(false);
+    }
+    if ($job === 'plugin-jobs') {
+        $result = PluginSchedule::run($store);
+        if ($result['busy']) {
+            echo "Scheduled plugin operations are already running.\n";
+            exit(0);
+        }
+        echo 'Completed ' . $result['completed'] . " scheduled plugin operation(s).\n";
+        foreach ($result['failures'] as $key) fwrite(STDERR, 'Scheduled plugin operation failed: ' . $key . "\n");
+        exit($result['failures'] === [] ? 0 : 1);
+    }
+    if ($job === 'publish-due') {
         $result = Pages::publishDue($store, time());
         echo 'Scheduled publication completed. Published ' . $result['published'] . " page(s).\n";
         foreach ($result['failures'] as $id => $message) {

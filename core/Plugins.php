@@ -104,10 +104,22 @@ final class Plugins
                 || strlen($admin['label']) > 100 || !in_array($admin['role'] ?? null, ['administrator', 'editor'], true)
                 || !is_file($screen) || is_link($screen)) return null;
         }
+        $scheduledJobs = $data['scheduledJobs'] ?? [];
+        if (!is_array($scheduledJobs) || count($scheduledJobs) > 8) return null;
+        if ($scheduledJobs !== []) {
+            $schedule = $directory . '/schedule.php';
+            if (is_link($schedule) || !is_file($schedule)) return null;
+        }
+        foreach ($scheduledJobs as $id => $job) {
+            if (!self::validId($id) || !is_array($job) || !is_string($job['label'] ?? null)
+                || trim($job['label']) === '' || strlen($job['label']) > 100
+                || !is_int($job['interval'] ?? null) || $job['interval'] < 60 || $job['interval'] > 604800) return null;
+        }
         try { $range = ReleaseUpdate::extensionRange($data); }
         catch (DomainException) { return null; }
         return ['id' => $data['id'], 'name' => $data['name'], 'version' => $data['version'], 'directory' => $directory,
-            'minPhp' => $data['minPhp'], 'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin, 'collectionFields' => $collectionFields] + $range;
+            'minPhp' => $data['minPhp'], 'compatible' => version_compare(PHP_VERSION, $data['minPhp'], '>='), 'requires' => $requires, 'settings' => $settings, 'migrationVersion' => $migrationVersion, 'admin' => $admin, 'collectionFields' => $collectionFields,
+            'scheduledJobs' => $scheduledJobs] + $range;
     }
 
     private static function validSetting(mixed $value): bool

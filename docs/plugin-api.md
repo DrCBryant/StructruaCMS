@@ -65,3 +65,17 @@ The Pages dashboard links to screens for authorized users of active, operational
 Add a `collectionFields` object to the manifest. Each field has a `label` and an `options` object mapping stable option IDs to display labels. The bundled Notice plugin registers `notice/priority` with Routine and Important notice choices. The collection editor offers registered types while the plugin is operational.
 
 Adding a field copies its options into the collection schema. Editors select an option, entries store the option ID, and the public renderer displays the escaped option label. The copied schema works in backups and remains editable after deactivation or removal. Package changes affect fields added afterward.
+
+## Scheduled operations
+
+Declare up to eight jobs in `scheduledJobs`. Each key uses plugin ID syntax. Give each job a label and an integer interval in seconds, from 60 to 604800.
+
+```json
+"scheduledJobs": {
+  "refresh": { "label": "Refresh cached report", "interval": 3600 }
+}
+```
+
+Include `schedule.php` in the plugin root. It returns a map of job IDs to closures. Each closure receives the plugin’s current settings and an invocation ID that stays the same across retries. Return normally to mark success or throw to mark failure. Use the invocation ID to make external side effects idempotent. Keep execution bounded and set timeouts for external operations.
+
+The hosting scheduler claims jobs for active plugins whose dependencies, PHP requirements, and settings migrations are satisfied. Each job is eligible on the first scheduler run and then after its interval has elapsed. Failed jobs wait one interval and retry with the same invocation ID. Interrupted jobs retry on the next scheduler run. Jobs that have already started can finish after deactivation. The Plugins screen shows job status, and deactivation clears the stored checkpoint on the next scheduler run. Schedule checkpoints are local runtime data and are excluded from site backups.
