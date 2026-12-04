@@ -1,8 +1,6 @@
 # Roadmap
 
-Continue adapting the remaining publishing browser cases for widget settings and collapsed menus.
-
-Focused Chrome coverage verifies row and widget moves, reusable layouts, live editing and phone preview, draft isolation, formatted text, merged table cells and managed inline images, audio and video. Adapt the broader browser suite to the contextual inspectors and collapsed menus.
+The full Chrome publishing suite passed with the compact controls. Continue the accessibility, visual and deployment acceptance checks.
 
 Complete Page Builder visual and interaction acceptance before production release, including nested editing, responsive proportions and screenshot review.
 

@@ -1,6 +1,6 @@
 # Status
 
-The publishing browser suite passed through structured and visual rich-text editing, table changes, legacy content fallback, and responsive row, column and widget settings.
+The full publishing integration suite passed with Chrome enabled on PHP for Windows. The migrated cases cover collection widgets, contact submissions, consent prompts with intercepted external requests, carousels, widget insertion, autosave, and page ordering.
 
 The first portion of the publishing browser suite passed on the compact builder. It covers media playback, nested live editing and autosave, reusable layouts, and plugin widget draft editing. Later cases still require adaptation.
 
@@ -20,7 +20,7 @@ Chrome verified that selecting a heading in Live Editor opens its inspector and 
 
 Chrome verified dragging widgets between occupied and empty columns, reordering rows with the drag handle, and persisting the resulting structure after saving a draft.
 
-Page Builder visual acceptance is reopened. Chrome verified proportional columns, contextual widget edits, draft persistence, resizing, undo, and nested insertion and navigation. Desktop and mobile captures are in docs/builder-screenshots. The broader browser regression suite still needs adaptation to the new interaction model.
+Page Builder visual acceptance is reopened. Chrome verified proportional columns, contextual widget edits, draft persistence, resizing, undo, and nested insertion and navigation. Desktop and mobile captures are in docs/builder-screenshots. The broader publishing browser suite has passed with the compact controls.
 
 The revised Apache package uses public_html/index.php and stores site data in public_html/storage. Apache 2.4.71 on Windows passed setup, sign-in, publishing, private-path denial and backup recovery.
 

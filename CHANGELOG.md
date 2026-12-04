@@ -1,5 +1,7 @@
 # Changelog
 
+Completed the compact builder migration of the publishing browser suite. The full suite passed in Chrome.
+
 Migrated rich-text and responsive publishing browser checks to the compact inspectors and workspace sections.
 
 Migrated the media, nested-layout, reusable-layout and plugin-widget publishing browser checks to the compact builder.

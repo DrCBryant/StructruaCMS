@@ -3227,9 +3227,10 @@ try {
       assert.doesNotMatch((await request(bookingPreview)).body, /Public Person/);
       assert.match((await request(bookingUrl)).body, /Public Person/);
       await editorPage.goto(new URL(galleryWidgetsPage.location, base).href);
-      const galleryBlogWidget = editorPage.getByRole('group', { name: 'Blog', exact: true }).first();
+      const galleryBlogWidget = await openWidget('Blog');
       assert.equal(await galleryBlogWidget.getByLabel('Image field key (optional)').inputValue(), 'photo');
       await galleryBlogWidget.getByLabel('Image field key (optional)').fill('missing');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.doesNotMatch((await request(galleryWidgetsPage.location.replace('route=admin', 'route=preview'))).body.match(/<section class="widget-blog">[\s\S]*?<\/section>/)[0], /<img/);
       assert.match((await request('index.php?page=gallery-widgets')).body, new RegExp('\\?media=' + galleryImageId));
@@ -3242,10 +3243,11 @@ try {
       assert.equal(await loopGrid.evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 1);
       await editorPage.setViewportSize(loopViewport);
       await editorPage.goto(new URL(loopPage.location, base).href);
-      const postLoopEditor = editorPage.getByRole('group', { name: 'Post Loop', exact: true }).first();
+      const postLoopEditor = await openWidget('Post Loop');
       assert.equal(await postLoopEditor.getByLabel('Collection slug').inputValue(), 'projects');
       assert.equal(await postLoopEditor.getByLabel('Columns').inputValue(), '2');
       await postLoopEditor.getByLabel('Collection field key').first().fill('website');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const loopPreview = (await request(loopPage.location.replace('route=admin', 'route=preview'))).body;
       assert.match(loopPreview, /<strong>Website<\/strong>/);
@@ -3349,10 +3351,11 @@ try {
       assert.equal(downloaded.suggestedFilename(), 'structura-submissions.json');
       assert.ok(JSON.parse(await readFile(await downloaded.path(), 'utf8')).submissions.some(item => item.name === '=1+2'));
       await editorPage.goto(new URL(customContactPage.location, base).href);
-      const contactWidgetEditor = editorPage.getByRole('group', { name: 'Contact Form', exact: true });
+      const contactWidgetEditor = await openWidget('Contact Form');
       assert.equal(await contactWidgetEditor.getByLabel('Field label').first().inputValue(), 'Affiliation');
       assert.equal(await contactWidgetEditor.getByLabel('Field type').nth(1).inputValue(), 'select');
       await contactWidgetEditor.getByLabel('Field label').first().fill('Draft affiliation');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.match((await request(customContactPage.location.replace('route=admin', 'route=preview'))).body, /Registration/);
       assert.match((await request(customContactRoute)).body, /Affiliation/);
@@ -3416,7 +3419,7 @@ try {
         assert.equal(await page.locator('iframe').count(), 0);
       } finally { await videoFallback.close(); }
       await editorPage.goto(new URL(externalPage.location, base).href);
-      const externalEditor = editorPage.getByRole('group', { name: 'Video Player', exact: true }).first();
+      const externalEditor = await openWidget('Video Player');
       assert.equal(await externalEditor.getByLabel('Video provider').inputValue(), 'youtube');
       assert.equal(await externalEditor.getByLabel('YouTube or Vimeo video ID').inputValue(), 'M7lc1UVf-VE');
       let googleRequests = 0;
@@ -3449,10 +3452,10 @@ try {
         assert.equal(await page.locator('iframe').count(), 0);
       } finally { await googleFallback.close(); }
       await editorPage.goto(new URL(googlePage.location, base).href);
-      const googleEditor = editorPage.getByRole('group', { name: 'Google Maps', exact: true });
+      const googleEditor = await openWidget('Google Maps');
       assert.equal(await googleEditor.getByLabel('Google Maps embed URL (from the iframe src)').inputValue(), googleMapUrl);
       await editorPage.goto(new URL(mapPage.location, base).href);
-      const mapEditor = editorPage.getByRole('group', { name: 'OpenStreetMap', exact: true });
+      const mapEditor = await openWidget('OpenStreetMap');
       assert.equal(await mapEditor.getByLabel('OpenStreetMap embed URL').inputValue(), mapUrl);
       await editorPage.goto(new URL('index.php?page=news-carousel', base).href);
       const postCarousel = editorPage.getByRole('region', { name: 'News carousel' });
@@ -3467,7 +3470,7 @@ try {
         assert.equal(await page.getByRole('link', { name: 'Second revision' }).isVisible(), true);
       } finally { await postFallback.close(); }
       await editorPage.goto(new URL(postCarouselPage.location, base).href);
-      const postEditor = editorPage.getByRole('group', { name: 'Post Carousel', exact: true });
+      const postEditor = await openWidget('Post Carousel');
       assert.equal(await postEditor.getByLabel('Collection slug').inputValue(), 'news');
       assert.equal(await postEditor.getByLabel('Maximum entries').inputValue(), '5');
       await editorPage.goto(new URL('index.php?page=community-carousel', base).href);
@@ -3483,9 +3486,10 @@ try {
         assert.equal(await page.getByText('Second story').isVisible(), true);
       } finally { await anythingFallback.close(); }
       await editorPage.goto(new URL(anythingPage.location, base).href);
-      const anythingEditor = editorPage.getByRole('group', { name: 'Anything Carousel', exact: true });
+      const anythingEditor = await openWidget('Anything Carousel');
       const firstSlide = anythingEditor.getByRole('group', { name: 'Slides', exact: true }).getByRole('group', { name: 'Item 1', exact: true });
       await firstSlide.getByLabel('Segment text').first().fill('Private carousel draft');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.match((await request(anythingPage.location.replace('route=admin', 'route=preview'))).body, /Private carousel draft/);
       assert.doesNotMatch((await request('index.php?page=community-carousel')).body, /Private carousel draft/);
@@ -3503,7 +3507,7 @@ try {
         assert.equal(await page.getByRole('heading', { name: 'Explore the library' }).isVisible(), true);
       } finally { await heroFallback.close(); }
       await editorPage.goto(new URL(heroPage.location, base).href);
-      const heroEditor = editorPage.getByRole('group', { name: 'Hero Image', exact: true });
+      const heroEditor = await openWidget('Hero Image');
       assert.equal(await heroEditor.getByLabel('Headline').first().inputValue(), 'Visit our campus');
       assert.equal(await heroEditor.getByLabel('Button destination').first().inputValue(), '/visit');
       await editorPage.goto(new URL('index.php?page=slider-page', base).href);
@@ -3562,11 +3566,11 @@ try {
         assert.equal(await page.getByRole('button', { name: 'Start automatic rotation' }).isVisible(), true);
       } finally { await reducedContext.close(); }
       await editorPage.goto(new URL(autoSliderPage.location, base).href);
-      const autoEditor = editorPage.getByRole('group', { name: 'Image Slider', exact: true });
+      const autoEditor = await openWidget('Image Slider');
       assert.equal(await autoEditor.getByLabel('Automatic slide rotation').inputValue(), 'yes');
       assert.equal(await autoEditor.getByLabel('Seconds between slides').inputValue(), '3');
       await editorPage.goto(new URL(sliderPage.location, base).href);
-      const sliderEditor = editorPage.getByRole('group', { name: 'Image Slider', exact: true });
+      const sliderEditor = await openWidget('Image Slider');
       assert.equal(await sliderEditor.getByLabel('Slider label').inputValue(), 'Campus photographs');
       assert.equal(await sliderEditor.getByLabel('Caption').nth(1).inputValue(), 'Second photograph');
       await editorPage.goto(new URL('index.php?page=masonry-page', base).href);
@@ -3582,7 +3586,7 @@ try {
       await editorPage.keyboard.press('Escape');
       await editorPage.setViewportSize({ width: 1280, height: 2000 });
       await editorPage.goto(new URL(masonryPage.location, base).href);
-      const masonryEditor = editorPage.getByRole('group', { name: 'Simple Masonry Layout', exact: true });
+      const masonryEditor = await openWidget('Simple Masonry Layout');
       assert.equal(await masonryEditor.getByLabel('Desktop columns').inputValue(), '4');
       assert.equal(await masonryEditor.getByLabel('Caption').first().inputValue(), 'Collection & archive');
       await editorPage.goto(new URL('index.php?page=builder', base).href);
@@ -3609,8 +3613,9 @@ try {
       }
       assert.equal((await request(widgets, { action: 'favorite', widget: 'core/heading' })).status, 303);
       await editorPage.goto(new URL(admin, base).href);
+      await menu('Add Row');
       await editorPage.getByLabel('New row columns').selectOption('1');
-      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await addBuilderRow();
       const drag = async (handle, target, nearTop = false) => {
         await handle.scrollIntoViewIfNeeded();
         const source = await handle.boundingBox();
@@ -3621,7 +3626,18 @@ try {
         await delay(200);
         await editorPage.mouse.up();
       };
-      const widgetSearch = editorPage.getByLabel('Find a widget').first();
+      const openPicker = async () => {
+        await closeInspector();
+        await editorPage.getByRole('button', { name: 'Add Widget', exact: true }).click();
+        return editorPage.getByRole('dialog', { name: 'Add widget', exact: true });
+      };
+      const insertWidget = async type => {
+        const picker = await openPicker();
+        await picker.locator('.widget-inserter select').first().selectOption(type);
+        await picker.getByRole('button', { name: 'Add widget', exact: true }).click();
+      };
+      const widgetPicker = await openPicker();
+      const widgetSearch = widgetPicker.getByLabel('Find a widget');
       await widgetSearch.fill('no widget has this name');
       await editorPage.getByText('No matching widgets.', { exact: true }).waitFor();
       await widgetSearch.fill('heading');
@@ -3634,31 +3650,29 @@ try {
       await favoriteFilter.uncheck();
       assert.equal((await request(widgets, { action: 'unfavorite', widget: 'core/heading' })).status, 303);
       const columns = editorPage.locator('[data-column-id]');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
+      await widgetPicker.getByRole('button', { name: 'Add widget', exact: true }).click();
       const grip = columns.first().locator('.widget-grip');
       await drag(grip, columns.nth(1));
       await columns.nth(1).locator('.widget-grip').waitFor();
-      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await historyStep('Undo');
       await columns.first().locator('.widget-grip').waitFor();
-      await editorPage.getByRole('button', { name: 'Redo layout change' }).click();
+      await historyStep('Redo');
       await columns.nth(1).locator('.widget-grip').waitFor();
       await editorPage.reload();
-      const addRow = editorPage.getByRole('button', { name: 'Add row', exact: true });
-      await addRow.click();
-      await addRow.click();
+      await addBuilderRow();
+      await addBuilderRow();
       const rows = editorPage.locator('[data-rows] > fieldset');
       const secondRowId = await rows.nth(1).getAttribute('id');
       await drag(rows.nth(1).locator('.row-grip'), rows.first(), true);
       const rowOrder = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
       assert.equal('layout-' + rowOrder.rows[0].id, secondRowId);
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/button-grid');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      await editorPage.getByRole('button', { name: 'Add item', exact: true }).click();
-      await editorPage.getByLabel('Button label', { exact: true }).fill('Start here');
-      await editorPage.getByLabel('Destination URL', { exact: true }).fill('/start');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/image-grid');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const gallery = editorPage.getByRole('group', { name: 'Image Grid', exact: true });
+      await insertWidget('core/button-grid');
+      const buttons = await openWidget('Button Grid');
+      await buttons.getByRole('button', { name: 'Add item', exact: true }).click();
+      await buttons.getByLabel('Button label', { exact: true }).fill('Start here');
+      await buttons.getByLabel('Destination URL', { exact: true }).fill('/start');
+      await insertWidget('core/image-grid');
+      const gallery = await openWidget('Image Grid');
       await gallery.getByRole('button', { name: 'Add item', exact: true }).click();
       await gallery.locator('select').filter({ has: editorPage.locator('option[value="?media=' + mediaId + '"]') })
         .selectOption('?media=' + mediaId);
@@ -3676,9 +3690,8 @@ try {
       const firstImage = gallery.getByRole('group', { name: 'Item 1', exact: true });
       assert.equal(await firstImage.evaluate(node => node === document.activeElement), true);
       assert.equal(await firstImage.getByLabel('Image URL (site path or HTTPS)', { exact: true }).inputValue(), '/enlarge.webp');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/price-table');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const pricing = editorPage.getByRole('group', { name: 'Price Table', exact: true });
+      await insertWidget('core/price-table');
+      const pricing = await openWidget('Price Table');
       await pricing.locator('label').filter({ hasText: /^Price table desktop columns/ }).locator('select').selectOption('4');
       await pricing.locator('label').filter({ hasText: /^Plan heading level/ }).locator('select').selectOption('3');
       await pricing.locator('label').filter({ hasText: /^Plan content alignment/ }).locator('select').selectOption('center');
@@ -3696,9 +3709,8 @@ try {
       await pricing.getByRole('group', { name: 'Features', exact: true }).getByRole('button', { name: 'Add item', exact: true }).click();
       await pricing.getByLabel('Feature', { exact: true }).fill('Books & events');
       await pricing.locator('label').filter({ hasText: /^Feature icon/ }).locator('select').selectOption('check');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/features');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const featuresWidget = editorPage.getByRole('group', { name: 'Features', exact: true }).last();
+      await insertWidget('core/features');
+      const featuresWidget = await openWidget('Features');
       await featuresWidget.getByRole('button', { name: 'Add item', exact: true }).click();
       await editorPage.getByLabel('Feature title').fill('Community');
       await editorPage.getByLabel('Feature destination').fill('/community');
@@ -3713,14 +3725,12 @@ try {
       await editorPage.locator('label').filter({ hasText: /^Feature heading level/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Tablet columns/ }).locator('select').selectOption('3');
       await editorPage.locator('label').filter({ hasText: /^Mobile columns/ }).locator('select').selectOption('2');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/progress-bar');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const progressWidget = editorPage.getByRole('group', { name: 'Progress Bar', exact: true });
+      await insertWidget('core/progress-bar');
+      const progressWidget = await openWidget('Progress Bar');
       await progressWidget.getByLabel('Label', { exact: true }).fill('Fundraising');
       await progressWidget.getByLabel('Percentage', { exact: true }).fill('67');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/statistics');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const statisticsWidget = editorPage.getByRole('group', { name: 'Statistics', exact: true });
+      await insertWidget('core/statistics');
+      const statisticsWidget = await openWidget('Statistics');
       await statisticsWidget.getByRole('button', { name: 'Add item', exact: true }).click();
       await statisticsWidget.getByLabel('Statistic label', { exact: true }).fill('Students');
       await statisticsWidget.getByLabel('Statistic value', { exact: true }).fill('125');
@@ -3728,31 +3738,27 @@ try {
       const numberBlocks = numbersInEditor.rows.flatMap(row => row.columns.flatMap(column => column.blocks));
       assert.equal(numberBlocks.find(block => block.type === 'core/progress-bar').attributes.value, 67);
       assert.equal(numberBlocks.find(block => block.type === 'core/statistics').attributes.items[0].value, 125);
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/audio');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const audioWidget = editorPage.getByRole('group', { name: 'Audio Player', exact: true });
+      await insertWidget('core/audio');
+      const audioWidget = await openWidget('Audio Player');
       await audioWidget.getByLabel('Choose from Media').selectOption('?media=' + audioId);
       assert.equal(await audioWidget.getByLabel('Audio file path (starting with / or ./)').inputValue(), '?media=' + audioId);
-      const presetInserter = editorPage.locator('.widget-inserter').first();
+      const presetInserter = await openPicker();
       await presetInserter.getByLabel('Block preset').selectOption(presetId);
       await presetInserter.getByRole('button', { name: 'Insert preset' }).click();
       await editorPage.waitForFunction(() => JSON.parse(document.querySelector('input[name=layout]').value).rows.some(row => row.columns.some(column => column.blocks.some(block => block.attributes?.text === 'Preset revised'))));
       const presetInserted = JSON.parse(await editorPage.locator('input[name=layout]').inputValue());
       const insertedHeading = presetInserted.rows.flatMap(row => row.columns.flatMap(column => column.blocks)).find(block => block.attributes?.text === 'Preset revised');
       assert.ok(insertedHeading && insertedHeading.id !== 'widget');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/global-block');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const globalWidget = editorPage.getByRole('group', { name: 'Global Block', exact: true });
+      await insertWidget('core/global-block');
+      const globalWidget = await openWidget('Global Block');
       await globalWidget.getByLabel('Global block', { exact: true }).selectOption(globalId);
       assert.equal(await globalWidget.getByLabel('Global block', { exact: true }).locator('option:checked').textContent(), 'Shared heading');
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/file-download');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const downloadWidget = editorPage.getByRole('group', { name: 'File Download', exact: true });
+      await insertWidget('core/file-download');
+      const downloadWidget = await openWidget('File Download');
       await downloadWidget.getByLabel('Choose from Media').selectOption('?media=' + pdfId);
       assert.equal(await downloadWidget.getByLabel('File path (starting with / or ./)').inputValue(), '?media=' + pdfId);
-      await editorPage.locator('.widget-inserter select').first().selectOption('core/video');
-      await editorPage.getByRole('button', { name: 'Add widget', exact: true }).first().click();
-      const videoWidget = editorPage.getByRole('group', { name: 'Video Player', exact: true });
+      await insertWidget('core/video');
+      const videoWidget = await openWidget('Video Player');
       await videoWidget.getByLabel('Video file path (starting with / or ./)').fill('/films/tour.mp4');
       await videoWidget.getByLabel('Choose from Media').last().selectOption('?media=' + mediaId);
       assert.equal(await videoWidget.getByLabel('Poster image', { exact: true }).inputValue(), '?media=' + mediaId);
@@ -3766,6 +3772,8 @@ try {
       await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).locator('select').selectOption('es');
       await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('Other language tag (optional)').fill('es-MX');
       await videoWidget.getByRole('group', { name: 'Additional caption tracks' }).getByLabel('Track label (optional)').fill('Español mexicano');
+      await closeInspector();
+      await editorPage.getByRole('button', { name: 'Page Settings', exact: true }).click();
       await editorPage.locator('input[name=title]').fill('Button group');
       await editorPage.locator('input[name=slug]').fill('button-group');
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
@@ -3821,7 +3829,7 @@ try {
       assert.equal(await columnCount(), 1);
       await editorPage.goto(new URL(builtPage.location, base).href);
       await editorPage.locator('[data-autosave]').check();
-      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await addBuilderRow();
       await editorPage.getByText('Layout saved to draft', { exact: true }).waitFor();
       await editorPage.reload();
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 2);
@@ -3843,9 +3851,9 @@ try {
         await route.continue();
       };
       await editorPage.route('**/index.php?*', holdSave);
-      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await addBuilderRow();
       await firstSaveSeen;
-      await editorPage.getByRole('button', { name: 'Add row', exact: true }).click();
+      await addBuilderRow();
       releaseFirstSave();
       await editorPage.getByText('Layout saved to draft', { exact: true }).waitFor();
       await editorPage.unroute('**/index.php?*', holdSave);
@@ -3855,6 +3863,9 @@ try {
       await editorPage.reload();
       assert.equal(await editorPage.locator('[data-rows] > fieldset').count(), 4);
       await editorPage.goto(new URL(admin, base).href);
+      await editorPage.setViewportSize({ width: 1280, height: 2000 });
+      const pagesMenu = editorPage.locator('#page-tree > details > summary');
+      await pagesMenu.press('Enter');
       const orderAHandle = editorPage.locator('li[data-page-id="' + orderAId + '"] .page-drag-handle');
       const orderBHandle = editorPage.locator('li[data-page-id="' + orderBId + '"] .page-drag-handle');
       let draggedOrder = '';
@@ -3872,6 +3883,8 @@ try {
       assert.ok(submittedIds.indexOf(orderAId) < submittedIds.indexOf(orderBId), draggedOrder);
       assert.ok(draggedNavigation.body.indexOf('page=order-a') < draggedNavigation.body.indexOf('page=order-b'),
         draggedNavigation.body.match(/<nav[\s\S]*?<\/nav>/)?.[0] || draggedNavigation.body.slice(0, 1200));
+      await pagesMenu.press('Enter');
+      await editorPage.getByRole('button', { name: 'Page Settings', exact: true }).click();
       const titleField = editorPage.locator('input[name=title]');
       await titleField.fill('Unsaved page title');
       const moveButton = editorPage.locator('li[data-page-id="' + orderBId + '"] form[data-page-move] button').first();
