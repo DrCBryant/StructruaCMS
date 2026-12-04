@@ -1,5 +1,7 @@
 # Status
 
+The publishing browser suite passed through structured and visual rich-text editing, table changes, legacy content fallback, and responsive row, column and widget settings.
+
 The first portion of the publishing browser suite passed on the compact builder. It covers media playback, nested live editing and autosave, reusable layouts, and plugin widget draft editing. Later cases still require adaptation.
 
 Chrome verified keyboard focus moves to a newly added repeatable item inside the compact inspector.

@@ -1,5 +1,7 @@
 # Changelog
 
+Migrated rich-text and responsive publishing browser checks to the compact inspectors and workspace sections.
+
 Migrated the media, nested-layout, reusable-layout and plugin-widget publishing browser checks to the compact builder.
 
 Restored keyboard focus to repeatable items after an inspector refresh.

@@ -1,6 +1,6 @@
 # Roadmap
 
-Publishing browser coverage through plugin widget draft editing passed with the compact controls. Update the remaining structured and rich editor, responsive settings, and widget regression cases.
+Continue adapting the remaining publishing browser cases for widget settings and collapsed menus.
 
 Focused Chrome coverage verifies row and widget moves, reusable layouts, live editing and phone preview, draft isolation, formatted text, merged table cells and managed inline images, audio and video. Adapt the broader browser suite to the contextual inspectors and collapsed menus.
 

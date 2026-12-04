@@ -2572,7 +2572,10 @@ try {
       const editorPage = await context.newPage();
       const closeInspector = async () => {
         const done = editorPage.getByRole('dialog').getByRole('button', { name: 'Done', exact: true });
-        if (await done.isVisible()) await done.click();
+        if (await done.isVisible()) {
+          await done.click();
+          await editorPage.locator('dialog[open]').waitFor({ state: 'hidden' });
+        }
       };
       const openInspector = async (trigger, name) => {
         await closeInspector();
@@ -2586,7 +2589,7 @@ try {
       const menu = async name => {
         await closeInspector();
         const summary = editorPage.locator('#layout-editor summary').filter({ hasText: new RegExp('^' + name + '$') });
-        if (!await summary.evaluate(node => node.closest('details').open)) await summary.click();
+        if (!await summary.evaluate(node => node.closest('details').open)) await summary.press('Enter');
       };
       const historyStep = async direction => {
         await menu('History');
@@ -2977,19 +2980,20 @@ try {
       assert.equal(await editorPage.getByRole('heading', { name: 'Rich page' }).isVisible(), true);
       assert.equal((await request(themesRoute, { action: 'activate', current: 'paper', theme: 'default' })).status, 303);
       await editorPage.goto(new URL(richPage.location, base).href);
-      const richWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      const richWidget = await openWidget('Editor');
       const richParagraph = richWidget.getByRole('group', { name: 'Content blocks', exact: true }).getByRole('group', { name: 'Item 2', exact: true });
       const richSegments = richParagraph.getByRole('group', { name: 'Text segments', exact: true });
       await richSegments.getByRole('button', { name: 'Add item', exact: true }).click();
       const newSegment = richSegments.getByRole('group', { name: 'Item 3', exact: true });
       await newSegment.getByLabel('Segment text').fill(' Private update');
       await newSegment.getByLabel('Emphasis').selectOption('bold');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const richPreview = richPage.location.replace('route=admin', 'route=preview');
       assert.match((await request(richPreview)).body, /<strong> Private update<\/strong>/);
       assert.doesNotMatch((await request('index.php?page=rich-page')).body, /Private update/);
       await editorPage.goto(new URL(visualPage.location, base).href);
-      const visualWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      const visualWidget = await openWidget('Editor');
       await visualWidget.getByRole('button', { name: 'Edit visually' }).click();
       const visualText = visualWidget.getByRole('textbox', { name: 'Visual text editor' });
       await visualText.waitFor();
@@ -3031,10 +3035,11 @@ try {
       const visualSavedLayout = await editorPage.locator('input[name="layout"]').inputValue();
       assert.match(visualSavedLayout, /visual /);
       assert.match(visualSavedLayout, /addition/);
-      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await historyStep('Undo');
       assert.notEqual(await editorPage.locator('input[name="layout"]').inputValue(), visualSavedLayout);
-      await editorPage.getByRole('button', { name: 'Redo layout change' }).click();
+      await historyStep('Redo');
       assert.equal(await editorPage.locator('input[name="layout"]').inputValue(), visualSavedLayout);
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const visualPreview = visualPage.location.replace('route=admin', 'route=preview');
       const visualDraft = (await request(visualPreview)).body;
@@ -3045,13 +3050,14 @@ try {
       assert.match(visualDraft, /<a href="\/story"><em>our story<\/em><\/a>/);
       assert.match(visualDraft, new RegExp('<img src="\\?media=' + inlineImageId + '" alt="Visual &lt;image&gt;"'));
       assert.doesNotMatch((await request('index.php?page=visual-editor-page')).body, /visual addition/);
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.match((await request('index.php?page=visual-editor-page')).body, /class="copy rich-align-center">visual <a href="\/contact"><span class="rich-color-navy"><s><u><strong>addition<\/strong><\/u><\/s><\/span><\/a>/);
       await editorPage.goto(new URL(visualPage.location, base).href);
-      await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
+      await (await openWidget('Editor')).getByRole('button', { name: 'Edit visually' }).click();
       assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('img[src]').getAttribute('alt'), 'Visual <image>');
       await editorPage.goto(new URL(tablePage.location, base).href);
-      const tableWidget = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      const tableWidget = await openWidget('Editor');
       await tableWidget.getByRole('button', { name: 'Edit visually' }).click();
       const visualTable = tableWidget.getByRole('textbox', { name: 'Visual text editor' });
       await visualTable.locator('table').waitFor();
@@ -3079,41 +3085,49 @@ try {
       await tableWidget.getByRole('button', { name: 'Merge cells', exact: true }).click();
 
       await tableWidget.getByRole('button', { name: 'Use structured controls' }).click();
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       const tablePreview = tablePage.location.replace('route=admin', 'route=preview');
       assert.equal(((await request(tablePreview)).body.match(/<tr>/g) || []).length, 3);
       assert.match((await request(tablePreview)).body, /<td colspan="2">/);
       assert.match((await request(tablePreview)).body, /<p>First cell paragraph<\/p><p class="rich-align-start">Second cell paragraph<\/p>/);
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 2);
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       assert.equal(((await request('index.php?page=table-editor-page')).body.match(/<tr>/g) || []).length, 3);
       await editorPage.goto(new URL(responsivePage.location, base).href);
-      await editorPage.getByText('Live preview', { exact: true }).click();
+      await editorPage.getByRole('button', { name: 'Live Editor', exact: true }).click();
+      const openRowSettings = () => openInspector(
+        editorPage.getByRole('button', { name: 'Row settings', exact: true }).first(), 'Row 1');
       const liveFrame = editorPage.frameLocator('iframe[title="Live layout preview"]');
       await liveFrame.getByRole('heading', { name: 'Responsive row' }).waitFor();
+      await editorPage.getByRole('button', { name: 'Page Settings', exact: true }).click();
       await editorPage.getByRole('textbox', { name: 'Title', exact: true }).fill('Unsaved live title');
+      await editorPage.getByRole('button', { name: 'Page Builder', exact: true }).click();
       await liveFrame.getByRole('heading', { name: 'Unsaved live title' }).waitFor();
       await liveFrame.getByRole('button', { name: 'Edit Text', exact: true }).click();
-      await editorPage.waitForFunction(() => document.activeElement?.id === 'layout-responsive-copy');
-      await editorPage.locator('#layout-responsive-copy').getByLabel('Text', { exact: true }).fill('Changed from preview');
+      await editorPage.getByRole('dialog', { name: 'Text', exact: true }).getByLabel('Text', { exact: true }).fill('Changed from preview');
       await liveFrame.getByText('Changed from preview', { exact: true }).waitFor();
-      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await historyStep('Undo');
       await liveFrame.getByText('Responsive sample', { exact: true }).waitFor();
       assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /data-preview-edit|Changed from preview/);
 
       assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /Unsaved live title/);
       await editorPage.getByLabel('Preview width').selectOption('mobile');
       assert.equal(await editorPage.locator('iframe[title="Live layout preview"]').evaluate(node => Math.round(node.getBoundingClientRect().width)), 375);
-      await editorPage.getByLabel('Stack columns at').selectOption('never');
+      await (await openRowSettings()).getByLabel('Stack columns at').selectOption('never');
       await liveFrame.locator('.layout-stack-never').waitFor({ state: 'attached' });
       assert.equal(await liveFrame.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
-      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
+      await historyStep('Undo');
       await liveFrame.locator('.layout-stack-never').waitFor({ state: 'detached' });
+      await editorPage.getByRole('button', { name: 'Page Settings', exact: true }).click();
       await editorPage.getByRole('textbox', { name: 'Title', exact: true }).fill('Responsive row');
-      await editorPage.getByText('Live preview', { exact: true }).click();
-      const rowSettings = editorPage.getByRole('group', { name: 'Row 1' });
+      await editorPage.getByRole('button', { name: 'Page Builder', exact: true }).click();
+      await editorPage.getByRole('button', { name: 'Live Editor', exact: true }).click();
+      const rowSettings = await openRowSettings();
       assert.equal(await rowSettings.getByLabel('Stack columns at').inputValue(), 'phone');
       await rowSettings.getByLabel('Stack columns at').selectOption('tablet');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Save draft', exact: true }).click();
       assert.doesNotMatch((await request('index.php?page=responsive-row')).body, /layout-stack-tablet/);
       await editorPage.goto(new URL(responsivePage.location.replace('route=admin', 'route=preview'), base).href);
@@ -3124,23 +3138,30 @@ try {
       await editorPage.setViewportSize({ width: 1200, height: 800 });
       assert.equal(await responsiveColumns(), 2);
       await editorPage.goto(new URL(responsivePage.location, base).href);
-      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'tablet');
-      await editorPage.getByLabel('Stack columns at').selectOption('never');
-      await editorPage.getByRole('button', { name: 'Undo layout change' }).click();
-      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'tablet');
-      await editorPage.getByRole('button', { name: 'Redo layout change' }).click();
-      assert.equal(await editorPage.getByLabel('Stack columns at').inputValue(), 'never');
+      assert.equal(await (await openRowSettings()).getByLabel('Stack columns at').inputValue(), 'tablet');
+      await (await openRowSettings()).getByLabel('Stack columns at').selectOption('never');
+      await historyStep('Undo');
+      assert.equal(await (await openRowSettings()).getByLabel('Stack columns at').inputValue(), 'tablet');
+      await historyStep('Redo');
+      assert.equal(await (await openRowSettings()).getByLabel('Stack columns at').inputValue(), 'never');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
       await editorPage.setViewportSize({ width: 375, height: 800 });
       assert.equal(await editorPage.locator('.layout-row').first().evaluate(node => getComputedStyle(node).gridTemplateColumns.split(' ').length), 2);
       await editorPage.goto(new URL(responsivePage.location, base).href);
-      await editorPage.locator('#layout-responsive-left').getByLabel('Tablet column weight').fill('75');
-      await editorPage.locator('#layout-responsive-right').getByLabel('Tablet column weight').fill('25');
-      await editorPage.locator('#layout-responsive-left').getByLabel('Tablet visual order').fill('3');
-      await editorPage.locator('#layout-responsive-right').getByLabel('Device visibility').selectOption('phone');
-      await editorPage.locator('#layout-responsive-copy').getByLabel('Device visibility').selectOption('tablet');
-      await editorPage.locator('#layout-responsive-copy').getByLabel('Design surface').selectOption('panel');
+      const openColumnSettings = (id, number) => openInspector(
+        editorPage.locator('#layout-' + id).getByRole('button', { name: 'Column settings', exact: true }), 'Column ' + number);
+      const leftSettings = await openColumnSettings('responsive-left', 1);
+      await leftSettings.getByLabel('Tablet column weight').fill('75');
+      await leftSettings.getByLabel('Tablet visual order').fill('3');
+      const rightSettings = await openColumnSettings('responsive-right', 2);
+      await rightSettings.getByLabel('Tablet column weight').fill('25');
+      await rightSettings.getByLabel('Device visibility').selectOption('phone');
+      const textSettings = await openWidget('Text');
+      await textSettings.getByLabel('Device visibility').selectOption('tablet');
+      await textSettings.getByLabel('Design surface').selectOption('panel');
+      await closeInspector();
       await editorPage.getByRole('button', { name: 'Publish', exact: true }).click();
       await editorPage.goto(new URL('index.php?page=responsive-row', base).href);
       await editorPage.setViewportSize({ width: 375, height: 800 });
@@ -3163,11 +3184,11 @@ try {
 
       await editorPage.setViewportSize({ width: 1280, height: 2000 });
       await editorPage.goto(new URL(tablePage.location, base).href);
-      await editorPage.getByRole('group', { name: 'Editor', exact: true }).getByRole('button', { name: 'Edit visually' }).click();
+      await (await openWidget('Editor')).getByRole('button', { name: 'Edit visually' }).click();
       await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('table').waitFor();
       assert.equal(await editorPage.getByRole('textbox', { name: 'Visual text editor' }).locator('tr').count(), 3);
       await editorPage.goto(new URL(legacyExtraPage.location, base).href);
-      const legacyEditor = editorPage.getByRole('group', { name: 'Editor', exact: true });
+      const legacyEditor = await openWidget('Editor');
       await legacyEditor.getByRole('button', { name: 'Edit visually' }).click();
       assert.equal(await legacyEditor.getByText('This content cannot yet be edited visually. Use the structured controls.').isVisible(), true);
       assert.match(await editorPage.locator('input[name="layout"]').inputValue(), /legacy opaque data/);
