@@ -5,7 +5,7 @@ type Field = {
     | 'language-tag' | 'audio-url' | 'video-url' | 'osm-embed' | 'google-map-embed'; label: string; default: string | number; options?: (string | number)[];
   optionLabels?: Record<string, string>; min?: number; max?: number; maxLength?: number; altField?: string;
 };
-type Media = { kind: string; url: string; title: string; alt: string };
+type Media = { kind: string; url: string; title: string; alt: string; mime: string };
 type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
 const mediaKinds: Record<string, string> = { 'image-url': 'image', 'media-file': 'document', 'audio-url': 'audio', 'video-url': 'video' };
 const urlTypes = new Set([...Object.keys(mediaKinds), 'url', 'site-path', 'osm-embed', 'google-map-embed']);
@@ -59,7 +59,7 @@ export function createWidgetFields(media: Media[], remember: (field?: Element) =
           input.value = asset.url;
           attributes[key] = asset.url;
           const mime = field.type === 'video-url' ? controls.get('mime') : undefined;
-          if (mime) mime.value = attributes.mime = 'video/webm';
+          if (mime) mime.value = attributes.mime = asset.mime;
           const alt = field.altField ? controls.get(field.altField) : undefined;
           if (alt && field.altField && alt.value.trim() === '') alt.value = attributes[field.altField] = asset.alt;
           remember();

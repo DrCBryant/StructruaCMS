@@ -8,7 +8,7 @@ Restrict setup to the operator with hosting-level authentication or IP rules. Op
 
 Enable the optional PHP GD extension to generate responsive variants for new JPEG and PNG uploads. Existing originals still work and can be replaced through the Media dashboard to generate variants.
 
-Enable PHP Fileinfo to upload MP3 audio and restore backups containing MP3 files. The installer reports whether MP3 uploads are available. PCM WAV uses the existing PHP runtime checks.
+Enable PHP Fileinfo to upload MP3 audio or MP4 video and to restore backups containing either format. The installer reports this capability. PCM WAV and WebM remain available with the standard PHP runtime.
 
 The Backups dashboard uses PHP's PharData support for gzip TAR archives. Configure PHP `upload_max_filesize`, `post_max_size`, and temporary upload storage to accommodate the archives operators need to restore (up to 2 GB). Keep exported archives private; they contain the administrator password hash and all stored content. Restore validates the archive before replacing the site.
 

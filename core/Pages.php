@@ -190,10 +190,7 @@ final class Pages
                         if ($asset === null || ($asset['kind'] ?? 'image') !== $kind) throw new DomainException('Choose an uploaded ' . $kind . '.');
                     }
                 }
-                foreach (Media::videoReferences($page['draft']['layout']) as $mediaId) {
-                    $asset = $this->store->read('media/' . $mediaId);
-                    if (($asset['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
-                }
+                Media::validateVideoReferences($page['draft']['layout'], fn (string $mediaId) => $this->store->read('media/' . $mediaId));
                 foreach (Media::references($page['draft']) as $mediaId) {
                     if ($this->store->read('media/' . $mediaId) === null) {
                         throw new DomainException('A referenced media image is unavailable. Choose another image.');

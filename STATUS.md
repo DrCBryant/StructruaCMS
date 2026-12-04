@@ -1,5 +1,7 @@
 # Status
 
+The Media Library accepts MP4 video with PHP Fileinfo. Upload and restore verify the container and a video track. Managed alternate sources use the stored MIME type, and the Video Player picker fills it automatically.
+
 The Media Library accepts MP3 audio when PHP Fileinfo is available. MP3 files use the existing audio picker, upload limit, private blob store, and byte-range playback. Restore validates the recording against its stored MIME type.
 
 Editors and administrators can download and import individual reusable layouts and block presets as versioned JSON. Imports create fresh entries under the existing library version checks.

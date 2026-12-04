@@ -87,9 +87,7 @@ final class Backup
                     }
                 }
             }
-            foreach (Media::videoReferences($layout) as $id) {
-                if (($media[$id]['kind'] ?? null) !== 'video') throw new DomainException('A video widget references an unavailable video.');
-            }
+            Media::validateVideoReferences($layout, static fn (string $id) => $media[$id] ?? null);
         };
         foreach ($site['reusableLayouts'] ?? [] as $item) $validateManagedReferences($item['layout']);
         foreach (['globalBlocks', 'blockPresets'] as $library) {
@@ -403,8 +401,8 @@ final class Backup
                 || $record['variants'] !== [] || $record['bytes'] < 1 || $record['bytes'] > Media::MAX_BYTES) {
                 throw new DomainException('The backup contains invalid media metadata.');
             }
-            if ($record['mime'] === 'audio/mpeg' && !class_exists(finfo::class)) {
-                throw new DomainException('Enable PHP Fileinfo to restore this backup with MP3 audio.');
+            if (in_array($record['mime'], ['audio/mpeg', 'video/mp4'], true) && !class_exists(finfo::class)) {
+                throw new DomainException('Enable PHP Fileinfo to restore this backup with MP3 audio or MP4 video.');
             }
             $bytes = @file_get_contents($base, false, null, 0, Media::MAX_BYTES + 1);
             if ($bytes === false || strlen($bytes) !== $record['bytes'] || Media::detectFileMime($kind, $bytes) !== $record['mime']) {

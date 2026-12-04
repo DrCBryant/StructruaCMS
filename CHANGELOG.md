@@ -1,5 +1,7 @@
 # Changelog
 
+Added managed MP4 upload, playback, backup and restore. The Video Player verifies the format of managed alternate sources.
+
 Added MP3 uploads, Audio Player playback, and backup restore using PHP Fileinfo.
 
 Added JSON download and import to the Reusable layouts and Block presets screens. Imports validate widget compatibility and managed references against the receiving site.

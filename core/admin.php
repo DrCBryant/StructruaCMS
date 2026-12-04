@@ -218,10 +218,7 @@ if ($post && $route === 'admin' && $action === 'preview-layout') {
                     if ($asset === null || ($asset['kind'] ?? 'image') !== $kind) throw new DomainException('Choose an uploaded ' . $kind . '.');
                 }
             }
-            foreach (Media::videoReferences($layout) as $mediaId) {
-                $asset = $store->read('media/' . $mediaId);
-                if (($asset['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
-            }
+            Media::validateVideoReferences($layout, fn (string $mediaId) => $store->read('media/' . $mediaId));
             foreach (Media::references($layout) as $mediaId) {
                 if ($store->read('media/' . $mediaId) === null) throw new DomainException('A referenced media item is unavailable.');
             }
@@ -340,7 +337,7 @@ if ($actor['role'] === 'author') {
 }
 $mediaChoices = ($record['archived'] ?? false) || $actor['role'] === 'author' ? [] : $store->locked(fn () => array_map(
     static fn (array $asset): array => [
-        'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'], 'kind' => $asset['kind'] ?? 'image',
+        'url' => '?media=' . $asset['id'], 'title' => $asset['title'], 'alt' => $asset['alt'], 'kind' => $asset['kind'] ?? 'image', 'mime' => $asset['mime'],
     ],
     $store->media()
 ));

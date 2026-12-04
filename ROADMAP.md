@@ -1,6 +1,6 @@
 # Roadmap
 
-Managed MP3 audio is available. Continue managed MP4 video support and broader media replacement workflows.
+Managed MP3 and MP4 uploads are available. Continue reference-preserving replacement for the remaining media kinds.
 
 Individual layout and preset JSON transfer is available. Use site backups for library transfer with media and global block dependencies.
 

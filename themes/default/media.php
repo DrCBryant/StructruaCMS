@@ -37,7 +37,8 @@
 <h2>Upload video</h2>
 <form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
 <?= token() ?>
-<label>WebM file <input type="file" name="video" required accept="video/webm,.webm"></label>
+<label>Video file <input type="file" name="video" required accept="video/webm,.webm<?= class_exists(finfo::class) ? ',video/mp4,.mp4' : '' ?>"></label>
+<p><?= class_exists(finfo::class) ? 'Upload MP4 or WebM video.' : 'Upload WebM video. MP4 uploads require PHP Fileinfo.' ?></p>
 <label>Title <input name="title" maxlength="200" required></label>
 <button name="action" value="upload-video">Upload video</button>
 </form>

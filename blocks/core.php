@@ -926,11 +926,6 @@ function registerCoreBlocks(BlockRegistry $registry, ?Closure $mediaMetadata = n
     }, static fn (array $settings): array => $settings['provider'] !== 'self' && $settings['videoId'] !== ''
         ? ['./assets/widget-external-video.js'] : [],
     static function (array $settings): void {
-        foreach ($settings['sources'] as $source) {
-            if (str_starts_with($source['path'], '?media=') && $source['mime'] !== 'video/webm') {
-                throw new DomainException('Managed video sources must use the WebM format.');
-            }
-        }
         if ($settings['provider'] === 'self') return;
         $pattern = $settings['provider'] === 'youtube' ? '/\A[A-Za-z0-9_-]{11}\z/' : '/\A[1-9][0-9]{0,19}\z/';
         if ($settings['videoId'] !== '' && !preg_match($pattern, $settings['videoId'])) throw new DomainException('Invalid video ID.');

@@ -1266,6 +1266,43 @@ try {
   assert.equal((await request(admin, { ...film, slug: 'bad-managed-format', layout: JSON.stringify(managedAdditional) })).status, 422);
   managedAdditional.rows[0].columns[0].blocks[0].attributes.sources[0].mime = 'video/webm';
   assert.equal((await request(admin, { ...film, slug: 'managed-additional', layout: JSON.stringify(managedAdditional) })).status, 303);
+  // Generated with FFmpeg using a green color source and libx264. The second fixture has AAC audio only.
+  const managedMp4 = await readFile(new URL('./fixtures/playback.mp4', import.meta.url));
+  const audioOnlyMp4 = await readFile(new URL('./fixtures/audio-only.mp4', import.meta.url));
+  const uploadMp4 = (bytes, token = csrf) => {
+    const form = new FormData();
+    form.set('csrf', token);
+    form.set('action', 'upload-video');
+    form.set('title', 'MP4 campus video');
+    form.set('video', new Blob([bytes], { type: 'video/mp4' }), 'campus.mp4');
+    return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+  };
+  assert.equal((await uploadMp4(managedMp4, 'bad')).status, 403);
+  assert.equal((await uploadMp4(audioOnlyMp4)).status, 422);
+  assert.equal((await uploadMp4(managedMp4.subarray(0, managedMp4.length - 1))).status, 422);
+  let mp4Id;
+  if (hasFileinfo) {
+    assert.equal((await uploadMp4(managedMp4)).status, 303);
+    const media = (await request(mediaRoute)).body;
+    mp4Id = media.match(/<h3>MP4 campus video<\/h3>[\s\S]*?value="\?media=([a-f0-9]{32})"/)?.[1];
+    assert.ok(mp4Id);
+    const mp4Range = await fetch(new URL('index.php?media=' + mp4Id, base), { headers: { Range: 'bytes=0-31' } });
+    assert.equal(mp4Range.status, 206);
+    assert.equal(mp4Range.headers.get('content-type'), 'video/mp4');
+    assert.equal(mp4Range.headers.get('x-content-type-options'), 'nosniff');
+    assert.deepEqual(Buffer.from(await mp4Range.arrayBuffer()), managedMp4.subarray(0, 32));
+    const layout = JSON.parse(film.layout);
+    const attributes = layout.rows[0].columns[0].blocks[0].attributes;
+    attributes.source = '';
+    attributes.sources = [{ path: '?media=' + mp4Id, mime: 'video/webm' }];
+    assert.equal((await request(admin, { ...film, slug: 'managed-mp4', layout: JSON.stringify(layout) })).status, 422);
+    attributes.sources[0].mime = 'video/mp4';
+    assert.equal((await request(admin, { ...film, slug: 'managed-mp4', layout: JSON.stringify(layout) })).status, 303);
+    assert.ok((await request('index.php?page=managed-mp4')).body.includes('<source src="?media=' + mp4Id + '" type="video/mp4">'));
+    assert.equal((await request(mediaRoute, { action: 'delete', id: mp4Id, confirm: 'yes' })).status, 422);
+  } else {
+    assert.equal((await uploadMp4(managedMp4)).status, 422);
+  }
   const beforeAvatar = new Set(Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]));
   assert.equal((await upload(png)).status, 303);
   const authorAvatarId = Array.from((await request(mediaRoute)).body.matchAll(/value="\?media=([a-f0-9]{32})"/g), match => match[1]).find(id => !beforeAvatar.has(id));
@@ -2685,6 +2722,14 @@ try {
         await managedSources.getByRole('button', { name: 'Add item', exact: true }).click();
         await managedSources.getByLabel('Choose from Media').selectOption('?media=' + videoId);
         assert.equal(await managedSources.getByLabel('Video format').inputValue(), 'video/webm');
+        if (mp4Id) {
+          await managedSources.getByLabel('Choose from Media').selectOption('?media=' + mp4Id);
+          assert.equal(await managedSources.getByLabel('Video format').inputValue(), 'video/mp4');
+          await editorPage.goto(new URL('index.php?page=managed-mp4', base).href);
+          const player = editorPage.locator('video');
+          await player.evaluate(video => { video.muted = true; return video.play(); });
+          await editorPage.waitForFunction(() => document.querySelector('video').currentTime > 0.2, null, { timeout: 5000 });
+        }
         await editorPage.goto(new URL('index.php?page=managed-audio', base).href);
         await editorPage.locator('audio').evaluate(audio => audio.play());
         await editorPage.waitForFunction(() => document.querySelector('audio').currentTime > 0.2, null, { timeout: 5000 });
@@ -4155,6 +4200,11 @@ try {
   const restoredVideo = await fetch(new URL('index.php?media=' + videoId, base));
   assert.equal(restoredVideo.headers.get('content-type'), 'video/webm');
   assert.deepEqual(Buffer.from(await restoredVideo.arrayBuffer()), managedWebm);
+  if (mp4Id) {
+    const restoredMp4 = await fetch(new URL('index.php?media=' + mp4Id, base));
+    assert.equal(restoredMp4.headers.get('content-type'), 'video/mp4');
+    assert.deepEqual(Buffer.from(await restoredMp4.arrayBuffer()), managedMp4);
+  }
   const restoredAudio = await fetch(new URL('index.php?media=' + audioId, base));
   assert.equal(restoredAudio.headers.get('content-type'), 'audio/wav');
   assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);

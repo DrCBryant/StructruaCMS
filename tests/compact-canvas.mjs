@@ -259,7 +259,7 @@ try {
   const videoBytes = await readFile(new URL('./fixtures/playback.webm', import.meta.url));
   const playbackMedia = [
     { kind: 'audio', upload: 'Upload audio', label: 'Audio file', name: 'orientation.wav', mimeType: 'audio/wav', title: 'Orientation recording', buffer: audioBytes },
-    { kind: 'video', upload: 'Upload video', label: 'WebM file', name: 'orientation.webm', mimeType: 'video/webm', title: 'Orientation tour', buffer: videoBytes },
+    { kind: 'video', upload: 'Upload video', label: 'Video file', name: 'orientation.webm', mimeType: 'video/webm', title: 'Orientation tour', buffer: videoBytes },
   ];
   for (const { upload, label, name, mimeType, title, buffer } of playbackMedia) {
     const button = page.getByRole('button', { name: upload, exact: true });

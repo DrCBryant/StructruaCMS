@@ -66,10 +66,6 @@ final class LibraryTransfer
                 if (($asset['kind'] ?? 'image') !== $kind) throw new DomainException('Choose an uploaded ' . $kind . '.');
             }
         }
-        foreach (Media::videoReferences($layout) as $id) {
-            if (($store->read('media/' . $id)['kind'] ?? null) !== 'video') {
-                throw new DomainException('Choose an uploaded video.');
-            }
-        }
+        Media::validateVideoReferences($layout, fn (string $id) => $store->read('media/' . $id));
     }
 }

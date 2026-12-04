@@ -117,7 +117,7 @@ final class Media
     private const FILE_MIMES = [
         'document' => ['application/pdf'],
         'audio' => ['audio/wav', 'audio/mpeg'],
-        'video' => ['video/webm'],
+        'video' => ['video/webm', 'video/mp4'],
     ];
 
     public static function supportsFileMime(string $kind, mixed $mime): bool
@@ -131,7 +131,7 @@ final class Media
         return match ($kind) {
             'document' => self::validPdf($bytes) ? 'application/pdf' : null,
             'audio' => self::validWav($bytes) ? 'audio/wav' : (self::validMp3($bytes) ? 'audio/mpeg' : null),
-            'video' => self::validWebm($bytes) ? 'video/webm' : null,
+            'video' => self::validWebm($bytes) ? 'video/webm' : (self::validMp4($bytes) ? 'video/mp4' : null),
             default => null,
         };
     }
@@ -157,6 +157,57 @@ final class Media
         return (new finfo(FILEINFO_MIME_TYPE))->buffer(substr($bytes, $offset)) === 'audio/mpeg';
     }
 
+    private static function validMp4(string $bytes): bool
+    {
+        if (!class_exists(finfo::class) || substr($bytes, 4, 4) !== 'ftyp'
+            || (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes) !== 'video/mp4') return false;
+
+        $hasVideo = false;
+        $hasData = false;
+        try {
+            foreach (self::mp4Boxes($bytes, 0, strlen($bytes)) as [$kind, $start, $end]) {
+                if ($kind === 'mdat' && $start < $end) $hasData = true;
+                if ($kind !== 'moov') continue;
+                foreach (self::mp4Boxes($bytes, $start, $end) as [$child, $trackStart, $trackEnd]) {
+                    if ($child !== 'trak') continue;
+                    foreach (self::mp4Boxes($bytes, $trackStart, $trackEnd) as [$child, $mediaStart, $mediaEnd]) {
+                        if ($child !== 'mdia') continue;
+                        foreach (self::mp4Boxes($bytes, $mediaStart, $mediaEnd) as [$child, $handlerStart, $handlerEnd]) {
+                            if ($child === 'hdlr' && $handlerEnd - $handlerStart >= 24
+                                && substr($bytes, $handlerStart + 8, 4) === 'vide') $hasVideo = true;
+                        }
+                    }
+                }
+            }
+        } catch (UnexpectedValueException) {
+            return false;
+        }
+
+        return $hasVideo && $hasData;
+    }
+
+    private static function mp4Boxes(string $bytes, int $offset, int $end): Generator
+    {
+        while ($offset < $end) {
+            if ($end - $offset < 8) throw new UnexpectedValueException('Incomplete MP4 box.');
+            $size = unpack('N', $bytes, $offset)[1];
+            $kind = substr($bytes, $offset + 4, 4);
+            $header = 8;
+            if ($size === 1) {
+                if ($end - $offset < 16 || substr($bytes, $offset + 8, 4) !== "\0\0\0\0") {
+                    throw new UnexpectedValueException('Invalid MP4 box length.');
+                }
+                $size = unpack('N', $bytes, $offset + 12)[1];
+                $header = 16;
+            } elseif ($size === 0) {
+                $size = $end - $offset;
+            }
+            if ($size < $header || $size > $end - $offset) throw new UnexpectedValueException('Invalid MP4 box length.');
+            yield [$kind, $offset + $header, $offset + $size];
+            $offset += $size;
+        }
+    }
+
     public static function uploadFile(Store $store, array $file, string $title, string $kind): void
     {
         if (!in_array($kind, ['document', 'audio', 'video'], true)) throw new LogicException('Unsupported media kind.');
@@ -171,7 +222,9 @@ final class Media
             'audio' => class_exists(finfo::class)
                 ? 'Upload a supported MP3 or PCM WAV file of 5 MB or less.'
                 : 'Upload a supported PCM WAV file of 5 MB or less. MP3 uploads require PHP Fileinfo.',
-            'video' => 'Upload a WebM file with a valid container header, 5 MB or less.',
+            'video' => class_exists(finfo::class)
+                ? 'Upload a supported MP4 or WebM video of 5 MB or less.'
+                : 'Upload a WebM video of 5 MB or less. MP4 uploads require PHP Fileinfo.',
         });
         self::enforceUploadLimit($store->locked(fn () => $store->read('site')), $kind, strlen($bytes));
         [$title, $alt] = self::labels($title, '');
@@ -295,19 +348,28 @@ final class Media
         return array_map('array_keys', $ids);
     }
 
-    public static function videoReferences(array $layout): array
+    public static function validateVideoReferences(array $layout, callable $findMedia): void
     {
-        $ids = [];
         foreach (Layout::allBlocks($layout) as $block) {
             if ($block['type'] !== 'core/video') continue;
             $attributes = $block['attributes'];
-            $sources = [$attributes['source'] ?? ''];
-            foreach ($attributes['sources'] ?? [] as $source) $sources[] = $source['path'] ?? '';
+            $primary = $attributes['source'] ?? '';
+            if (is_string($primary) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $primary, $match)) {
+                if (($findMedia($match[1])['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
+            }
+
+            $sources = $attributes['sources'] ?? [];
+            if (!is_array($sources)) continue;
             foreach ($sources as $source) {
-                if (is_string($source) && preg_match('/\A\?media=([a-f0-9]{32})\z/', $source, $match)) $ids[$match[1]] = true;
+                $path = $source['path'] ?? '';
+                if (!is_string($path) || !preg_match('/\A\?media=([a-f0-9]{32})\z/', $path, $match)) continue;
+                $asset = $findMedia($match[1]);
+                if (($asset['kind'] ?? null) !== 'video') throw new DomainException('Choose an uploaded video.');
+                if (($source['mime'] ?? 'video/mp4') !== ($asset['mime'] ?? null)) {
+                    throw new DomainException('Choose the format of the uploaded video.');
+                }
             }
         }
-        return array_keys($ids);
     }
 
     public static function references(array $snapshot): array

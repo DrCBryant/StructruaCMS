@@ -3036,7 +3036,7 @@ function Na(e, t, n) {
 					if (!r) return;
 					m.value = r.url, a[o] = r.url;
 					let i = s.type === "video-url" ? c.get("mime") : void 0;
-					i && (i.value = a.mime = "video/webm");
+					i && (i.value = a.mime = r.mime);
 					let l = s.altField ? c.get(s.altField) : void 0;
 					l && s.altField && l.value.trim() === "" && (l.value = a[s.altField] = r.alt), t(), n();
 				}
