@@ -1,5 +1,7 @@
 # Roadmap
 
+Signed package verification is available for manual updates. Continue storage migrations with recovery, extension compatibility reporting and automated application of verified updates.
+
 Managed images, PDFs, audio and video support reference-preserving replacement. Continue the remaining operational work, including secure application updates and scheduled maintenance.
 
 Individual layout and preset JSON transfer is available. Use site backups for library transfer with media and global block dependencies.

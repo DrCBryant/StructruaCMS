@@ -1,5 +1,7 @@
 # Status
 
+The site owner can verify a signed update ZIP from Backups before installing it manually. The verifier checks the trusted signature, SHA-256, the running PHP version and storage schema, and rejects older releases. The verification leaves site files and storage intact.
+
 Editors and administrators can replace PDFs, audio and video in the Media Library while preserving the media ID, file format, and descriptive metadata. Replacement checks the current upload limit and rejects stale changes.
 
 The Media Library accepts MP4 video with PHP Fileinfo. Upload and restore verify the container and a video track. Managed alternate sources use the stored MIME type, and the Video Player picker fills it automatically.

@@ -1,7 +1,12 @@
 <?php
 declare(strict_types=1);
 
+require __DIR__ . '/ReleaseUpdate.php';
+
 $problem = '';
+$version = ReleaseUpdate::installedVersion();
+$updateAvailable = ReleaseUpdate::available($version);
+$verifiedUpdate = null;
 if ($route === 'backup-download' && !$post) {
     try {
         if (!class_exists(PharData::class)) {
@@ -25,24 +30,26 @@ if ($route === 'backup-download' && !$post) {
 }
 if ($post) {
     try {
-        if ($route !== 'backups' || $action !== 'restore' || field($_POST, 'confirm') !== 'yes') {
-            throw new DomainException('Confirm that the current site will be replaced before restoring.');
+        if ($route === 'backups' && $action === 'verify-update') {
+            $schema = $store->locked(fn () => $store->read('site')['schemaVersion']);
+            $verifiedUpdate = ReleaseUpdate::check($_FILES['releaseZip'] ?? [], $_FILES['releaseManifest'] ?? [], $version, $schema);
+        } else {
+            if ($route !== 'backups' || $action !== 'restore' || field($_POST, 'confirm') !== 'yes') {
+                throw new DomainException('Confirm that the current site will be replaced before restoring.');
+            }
+            $file = $_FILES['backup'] ?? [];
+            if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)
+                || !is_uploaded_file($file['tmp_name'])) {
+                throw new DomainException('Choose a backup archive that fits the PHP upload and post limits.');
+            }
+            $epoch = Backup::restore($store, $file['tmp_name']);
+            if (($_SESSION['identity']['kind'] ?? null) === 'owner') $_SESSION['identity']['epoch'] = $epoch;
+            go(['route' => 'backups', 'restored' => 'yes']);
         }
-        $file = $_FILES['backup'] ?? [];
-        if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($file['tmp_name'] ?? null)
-            || !is_uploaded_file($file['tmp_name'])) {
-            throw new DomainException('Choose a backup archive that fits the PHP upload and post limits.');
-        }
-        $epoch = Backup::restore($store, $file['tmp_name']);
-        if (($_SESSION['identity']['kind'] ?? null) === 'owner') $_SESSION['identity']['epoch'] = $epoch;
-        go(['route' => 'backups', 'restored' => 'yes']);
     } catch (DomainException $error) {
         http_response_code(422);
         $problem = $error->getMessage();
     }
 }
 $restored = field($_GET, 'restored') === 'yes';
-$versionFile = dirname(__DIR__) . '/VERSION';
-$version = is_file($versionFile) ? trim((string) @file_get_contents($versionFile, false, null, 0, 128)) : '';
-if (!preg_match('/\A[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[0-9]+)?\z/', $version)) $version = '';
-render('backups', compact('site', 'problem', 'restored', 'version'));
+render('backups', compact('site', 'problem', 'restored', 'version', 'updateAvailable', 'verifiedUpdate'));

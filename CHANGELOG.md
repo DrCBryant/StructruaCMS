@@ -1,5 +1,7 @@
 # Changelog
 
+Added Ed25519 signing for release ZIPs and owner-only verification of signed updates in Backups.
+
 Added in-place replacement for managed documents, audio and video. Existing URLs and references continue to use the updated file.
 
 Added managed MP4 upload, playback, backup and restore. The Video Player verifies the format of managed alternate sources.

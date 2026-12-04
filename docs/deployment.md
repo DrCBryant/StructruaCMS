@@ -47,6 +47,18 @@ Download a JSON file from the Reusable layouts or Block presets screen, then upl
 
 ## Upgrade and roll back manually
 
+### Verify a signed update
+
+On a trusted release machine, build and verify the release ZIP first. Supply a protected file containing the base64-encoded Sodium Ed25519 secret key. Keep the signing key outside the checkout and deployment tree. The following command uses PHP Sodium and ZIP and writes the signed manifest to a separate file.
+
+```text
+php scripts/sign-release.php dist/structura-cms-0.1.0-beta.5.zip /secure/release.key > dist/structura-cms-0.1.0-beta.5.release.json
+```
+
+Configure `STRUCTURA_RELEASE_PUBLIC_KEY` in the hosting environment with the independently trusted base64 Ed25519 public key. Enable PHP Sodium and ZIP for verification. The site owner can upload the ZIP and signed manifest in **Backups → Verify an update package**. The check confirms the signature, SHA-256 digest, release version, minimum PHP version and storage schema. Use the ZIP whose checksum matches the result when updating. Verification leaves the installation intact.
+
+### Replace the application files
+
 During maintenance, download a backup and keep a copy of the installed code offline. Replace release files inside public_html, preserving storage and its permissions. Verify the deny rules, sign-in, installed version and publication before reopening traffic. To roll back, reinstate the earlier code and restore its matching backup if data changed.
 
 To verify this path with the PHP development server, pass both checksum-verified packages to the release checker.
