@@ -31,6 +31,8 @@ if ($post) {
         } elseif ($action === 'replace') {
             Media::upload($store, $_FILES['image'] ?? [], field($_POST, 'title'), field($_POST, 'alt'),
                 field($_POST, 'id'), field($_POST, 'version'));
+        } elseif ($action === 'replace-file') {
+            Media::replaceFile($store, $_FILES['replacement'] ?? [], field($_POST, 'id'), field($_POST, 'version'));
         } elseif ($action === 'update-details') {
             $details = [];
             foreach (['title', 'alt', 'caption', 'description'] as $key) {

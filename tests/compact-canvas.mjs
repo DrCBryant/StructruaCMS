@@ -357,6 +357,23 @@ try {
   assert.ok(await page.getByRole('dialog').evaluate(node => node.getBoundingClientRect().width < innerWidth));
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Column settings');
+  const videoUrl = await visitor.locator('video').evaluate(video => video.currentSrc);
+  await page.goto(base + '/index.php?route=media');
+  const videoCard = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Orientation tour', exact: true }) });
+  await videoCard.locator('summary').press('Enter');
+  const differentVideo = await readFile(new URL('./fixtures/replacement.webm', import.meta.url));
+  await videoCard.getByLabel('Replacement file').setInputFiles({
+    name: 'updated.webm', mimeType: 'video/webm', buffer: differentVideo,
+  });
+  const savedReplacement = page.waitForResponse(response => response.request().method() === 'POST' && response.status() === 303);
+  await videoCard.getByRole('button', { name: 'Replace file', exact: true }).click();
+  await savedReplacement;
+  await videoCard.getByRole('heading', { name: 'Orientation tour', exact: true }).waitFor();
+  assert.deepEqual(await (await visitor.request.get(videoUrl)).body(), differentVideo);
+  await visitor.reload();
+  const publishedVideo = visitor.locator('video');
+  await publishedVideo.evaluate(node => { node.muted = true; return node.play(); });
+  assert.equal(await publishedVideo.evaluate(node => node.currentSrc), videoUrl);
   await visitor.close();
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {

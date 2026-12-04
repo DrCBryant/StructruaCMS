@@ -1,6 +1,6 @@
 # Roadmap
 
-Managed MP3 and MP4 uploads are available. Continue reference-preserving replacement for the remaining media kinds.
+Managed images, PDFs, audio and video support reference-preserving replacement. Continue the remaining operational work, including secure application updates and scheduled maintenance.
 
 Individual layout and preset JSON transfer is available. Use site backups for library transfer with media and global block dependencies.
 

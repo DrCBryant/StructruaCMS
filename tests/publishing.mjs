@@ -4087,6 +4087,48 @@ try {
   const backupVariant = await fetch(new URL(backupVariantUrl, base));
   assert.equal(backupVariant.status, hasGd ? 200 : 404);
   const backupVariantBytes = Buffer.from(await backupVariant.arrayBuffer());
+  const revisedPdf = Buffer.from(pdfText.replace('/MediaBox [0 0 100 100]', '/MediaBox [0 0 200 100]'));
+  const revisedWav = Buffer.from(managedWav);
+  revisedWav.writeInt16LE(500, 44);
+  // Generated from a blue color source and encoded with libvpx.
+  const revisedWebm = await readFile(new URL('./fixtures/replacement.webm', import.meta.url));
+  assert.equal((await viewerClient(mediaRoute, { action: 'replace-file', id: videoId })).status, 403);
+  for (const [id, title, mime, original, revision] of [
+    [pdfId, 'Meeting handout', 'application/pdf', pdf, revisedPdf],
+    [audioId, 'Recorded address', 'audio/wav', managedWav, revisedWav],
+    [videoId, 'Campus recording', 'video/webm', managedWebm, revisedWebm],
+  ]) {
+    assert.notDeepEqual(original, revision);
+    const mediaUrl = new URL('index.php?media=' + id, base);
+    const card = await request(mediaRoute + '&q=' + encodeURIComponent(title));
+    const version = card.body.match(/name="version" value="([a-f0-9]{64})"/)?.[1];
+    assert.ok(version);
+    const submit = (bytes, token = csrf) => {
+      const form = new FormData();
+      for (const [name, value] of Object.entries({ action: 'replace-file', csrf: token, id, version })) form.set(name, value);
+      form.set('replacement', new Blob([bytes], { type: mime }), 'replacement');
+      return fetch(new URL(mediaRoute, base), { method: 'POST', body: form, headers: { cookie }, redirect: 'manual' });
+    };
+    assert.equal((await submit(revision, 'bad')).status, 403);
+    assert.equal((await submit(Buffer.from('invalid file'))).status, 422);
+    if (mime === 'video/webm' && hasFileinfo) {
+      const wrongFormat = await submit(managedMp4);
+      assert.equal(wrongFormat.status, 422);
+      assert.match(await wrongFormat.text(), /Choose a replacement in the original file format/);
+    }
+    assert.deepEqual(Buffer.from(await (await fetch(mediaUrl)).arrayBuffer()), original);
+    assert.equal((await submit(revision)).status, 303);
+    assert.equal((await submit(original)).status, 422);
+    const updated = await fetch(mediaUrl);
+    assert.equal(updated.headers.get('content-type'), mime);
+    assert.deepEqual(Buffer.from(await updated.arrayBuffer()), revision);
+    const updatedCard = await request(mediaRoute + '&q=' + encodeURIComponent(title));
+    assert.ok(updatedCard.body.includes('<h3>' + title + '</h3>'));
+    assert.ok(updatedCard.body.includes('value="?media=' + id + '"'));
+    assert.ok(!updatedCard.body.includes(version));
+  }
+  assert.ok((await request('index.php?page=managed-audio')).body.includes('src="?media=' + audioId + '"'));
+  assert.ok((await request('index.php?page=managed-video')).body.includes('src="?media=' + videoId + '"'));
   const backupsRoute = 'index.php?route=backups';
   const downloadRoute = 'index.php?route=backup-download';
   assert.doesNotMatch((await request(backupsRoute, undefined, true)).body, /Back up and restore/);
@@ -4199,7 +4241,7 @@ try {
   assert.equal((await request(mediaRoute, { action: 'delete', id: inlineImageId, confirm: 'yes' })).status, 422);
   const restoredVideo = await fetch(new URL('index.php?media=' + videoId, base));
   assert.equal(restoredVideo.headers.get('content-type'), 'video/webm');
-  assert.deepEqual(Buffer.from(await restoredVideo.arrayBuffer()), managedWebm);
+  assert.deepEqual(Buffer.from(await restoredVideo.arrayBuffer()), revisedWebm);
   if (mp4Id) {
     const restoredMp4 = await fetch(new URL('index.php?media=' + mp4Id, base));
     assert.equal(restoredMp4.headers.get('content-type'), 'video/mp4');
@@ -4207,7 +4249,7 @@ try {
   }
   const restoredAudio = await fetch(new URL('index.php?media=' + audioId, base));
   assert.equal(restoredAudio.headers.get('content-type'), 'audio/wav');
-  assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), managedWav);
+  assert.deepEqual(Buffer.from(await restoredAudio.arrayBuffer()), revisedWav);
   if (mp3Url) {
     const restoredMp3 = await fetch(mp3Url);
     assert.equal(restoredMp3.headers.get('content-type'), 'audio/mpeg');
@@ -4232,7 +4274,7 @@ try {
   assert.equal((await request(mediaRoute, { action: 'delete', id: authorAvatarId, confirm: 'yes' })).status, 422);
   const restoredPdf = await fetch(new URL('index.php?media=' + pdfId, base));
   assert.match(restoredPdf.headers.get('content-disposition'), /^attachment/);
-  assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), pdf);
+  assert.deepEqual(Buffer.from(await restoredPdf.arrayBuffer()), revisedPdf);
   const restoredImage = await fetch(new URL('index.php?media=' + mediaId, base));
   assert.equal(restoredImage.headers.get('content-type'), 'image/gif');
   assert.deepEqual(Buffer.from(await restoredImage.arrayBuffer()), replacement);

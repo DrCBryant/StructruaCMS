@@ -31,6 +31,10 @@ To verify an extracted release through a disposable local Apache installation, p
 python scripts/check-release.py --url http://127.0.0.1:8080 --expected-version 0.1.0-beta.4
 ```
 
+## Replace a media file
+
+Open the Media Library and choose **Replace file** for a PDF, audio recording or video. Upload a replacement of the same format within the configured limit. Published pages, drafts and saved layouts keep their current media URL and use the replacement. The library keeps the existing title and other metadata.
+
 ## Recover a site
 
 From Backups, download the current site archive before deployment changes. Keep a separate copy of the deployed application and any separately installed themes or plugins. Store archives securely.

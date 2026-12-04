@@ -208,9 +208,8 @@ final class Media
         }
     }
 
-    public static function uploadFile(Store $store, array $file, string $title, string $kind): void
+    private static function readFileUpload(array $file, string $kind): array
     {
-        if (!in_array($kind, ['document', 'audio', 'video'], true)) throw new LogicException('Unsupported media kind.');
         $temp = $file['tmp_name'] ?? '';
         if (($file['error'] ?? null) !== UPLOAD_ERR_OK || !is_string($temp) || !is_uploaded_file($temp)) {
             throw new DomainException('Choose a supported file within the upload limit.');
@@ -226,6 +225,13 @@ final class Media
                 ? 'Upload a supported MP4 or WebM video of 5 MB or less.'
                 : 'Upload a WebM video of 5 MB or less. MP4 uploads require PHP Fileinfo.',
         });
+        return [$bytes, $mime];
+    }
+
+    public static function uploadFile(Store $store, array $file, string $title, string $kind): void
+    {
+        if (!isset(self::FILE_MIMES[$kind])) throw new LogicException('Unsupported media kind.');
+        [$bytes, $mime] = self::readFileUpload($file, $kind);
         self::enforceUploadLimit($store->locked(fn () => $store->read('site')), $kind, strlen($bytes));
         [$title, $alt] = self::labels($title, '');
         $id = bin2hex(random_bytes(16));
@@ -236,6 +242,28 @@ final class Media
             self::enforceUploadLimit($store->read('site'), $kind, strlen($bytes));
             if ($store->read('media/' . $id) !== null) throw new RuntimeException('Media ID collision.');
             $store->writeMedia($id, $record, $bytes);
+        }, true);
+    }
+
+    public static function replaceFile(Store $store, array $file, string $id, string $version): void
+    {
+        if (!preg_match('/\A[a-f0-9]{32}\z/', $id)) throw new DomainException('Choose an uploaded file.');
+        $record = $store->locked(fn () => $store->read('media/' . $id));
+        $kind = $record['kind'] ?? '';
+        if (!isset(self::FILE_MIMES[$kind]) || self::editToken($record) !== $version) {
+            throw new DomainException('This file changed or is unavailable. Reload the media library and try again.');
+        }
+        [$bytes, $mime] = self::readFileUpload($file, $kind);
+        if ($record['mime'] !== $mime) throw new DomainException('Choose a replacement in the original file format.');
+
+        $store->locked(function () use ($store, $id, $version, $bytes, $kind): void {
+            self::enforceUploadLimit($store->read('site'), $kind, strlen($bytes));
+            $current = $store->read('media/' . $id);
+            if ($current === null || self::editToken($current) !== $version) {
+                throw new DomainException('This file changed or is unavailable. Reload the media library and try again.');
+            }
+            $current['bytes'] = strlen($bytes);
+            $store->writeMedia($id, $current, $bytes);
         }, true);
     }
 

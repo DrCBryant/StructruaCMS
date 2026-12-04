@@ -55,6 +55,17 @@
 <?php if ($asset['kind'] === 'video'): ?><video controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></video><?php elseif ($asset['kind'] === 'audio'): ?><audio controls preload="none" aria-label="<?= escape($asset['title']) ?>" src="<?= escape(url(['media' => $asset['id']])) ?>"></audio><?php else: ?>
 <p><a href="<?= escape(url(['media' => $asset['id']])) ?>">Download PDF</a></p><?php endif; ?>
 <label>Widget file URL <input readonly value="<?= escape('?media=' . $asset['id']) ?>"></label>
+<details>
+<summary>Replace file</summary>
+<p>Use the same format. The new file appears wherever this URL is used, including published pages.</p>
+<form method="post" enctype="multipart/form-data" action="<?= escape(url(['route' => 'media'])) ?>">
+<?= token() ?>
+<input type="hidden" name="id" value="<?= escape($asset['id']) ?>">
+<input type="hidden" name="version" value="<?= escape(Media::editToken($asset)) ?>">
+<label>Replacement file <input type="file" name="replacement" required accept="<?= escape($asset['mime']) ?>"></label>
+<button name="action" value="replace-file">Replace file</button>
+</form>
+</details>
 <?php if (isset($usage[$asset['id']]) || isset($layoutUsage[$asset['id']]) || isset($collectionUsage[$asset['id']]) || isset($globalUsage[$asset['id']]) || isset($presetUsage[$asset['id']]) || isset($profileUsage[$asset['id']])): ?><p>Referenced by content or a saved layout.</p><?php else: ?>
 <form method="post" action="<?= escape(url(['route' => 'media'])) ?>"><?= token() ?>
 <input type="hidden" name="id" value="<?= escape($asset['id']) ?>">

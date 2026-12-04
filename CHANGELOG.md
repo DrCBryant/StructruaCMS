@@ -1,5 +1,7 @@
 # Changelog
 
+Added in-place replacement for managed documents, audio and video. Existing URLs and references continue to use the updated file.
+
 Added managed MP4 upload, playback, backup and restore. The Video Player verifies the format of managed alternate sources.
 
 Added MP3 uploads, Audio Player playback, and backup restore using PHP Fileinfo.
