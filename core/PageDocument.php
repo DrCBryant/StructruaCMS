@@ -31,6 +31,8 @@ final class PageDocument
                 || !preg_match('/\A[a-f0-9]{32}\z/', $record['authorId'])))
             || !is_bool($record['archived'] ?? false)
             || (($record['archived'] ?? false) && ($record['published'] ?? null) !== null)
+            || (array_key_exists('publishAt', $record) && (!is_int($record['publishAt'])
+                || $record['publishAt'] < 1 || $record['publishAt'] > 253402300799 || ($record['archived'] ?? false)))
             || !array_key_exists('published', $record)
             || ($record['published'] !== null && !self::isSnapshot($record['published']))
             || !is_array($record['revisions'] ?? null) || count($record['revisions']) > 30) {

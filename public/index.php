@@ -24,30 +24,7 @@ if ($missingRequirements !== []) {
     exit('<h1>Structura setup requirements</h1><p>Enable ' . implode(', ', $missingRequirements) . ' before continuing.</p>');
 }
 
-require dirname(__DIR__) . '/core/Hooks.php';
-require dirname(__DIR__) . '/core/BlockRegistry.php';
-require dirname(__DIR__) . '/core/Layout.php';
-require dirname(__DIR__) . '/blocks/core.php';
-require dirname(__DIR__) . '/core/PageDocument.php';
-require dirname(__DIR__) . '/core/Store.php';
-require dirname(__DIR__) . '/core/Media.php';
-require dirname(__DIR__) . '/core/Pages.php';
-require dirname(__DIR__) . '/core/Collections.php';
-require dirname(__DIR__) . '/core/ContactForms.php';
-require dirname(__DIR__) . '/core/ContactDelivery.php';
-require dirname(__DIR__) . '/core/Themes.php';
-require dirname(__DIR__) . '/core/ExtensionArchive.php';
-require dirname(__DIR__) . '/core/Design.php';
-require dirname(__DIR__) . '/core/Plugins.php';
-require dirname(__DIR__) . '/core/Users.php';
-require dirname(__DIR__) . '/core/ReusableLayouts.php';
-require dirname(__DIR__) . '/core/SavedWidgets.php';
-require dirname(__DIR__) . '/core/GlobalBlocks.php';
-require dirname(__DIR__) . '/core/PageOrder.php';
-require dirname(__DIR__) . '/core/Redirects.php';
-require dirname(__DIR__) . '/core/ReleaseUpdate.php';
-require dirname(__DIR__) . '/core/Backup.php';
-require dirname(__DIR__) . '/core/Web.php';
+require dirname(__DIR__) . '/core/bootstrap.php';
 
 $scriptPath = $_SERVER['SCRIPT_NAME'] ?? '/index.php';
 $requestPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);

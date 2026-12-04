@@ -138,6 +138,7 @@ final class PageOrder
             if ($page['draft'] !== $pages[$id]['draft']) {
                 $page['revisions'][$page['version']] = $pages[$id]['draft'];
                 $page['revisions'] = array_slice($page['revisions'], -30, null, true);
+                unset($page['publishAt']);
             }
             ++$page['version'];
             PageDocument::validate($page, $id);

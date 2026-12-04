@@ -375,6 +375,21 @@ try {
   await publishedVideo.evaluate(node => { node.muted = true; return node.play(); });
   assert.equal(await publishedVideo.evaluate(node => node.currentSrc), videoUrl);
   await visitor.close();
+  await page.goto(editorUrl);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.getByRole('button', { name: 'Publishing and Revisions', exact: true }).click();
+  const dateAndTime = page.getByLabel('Publication date and time (UTC)', { exact: true });
+  await dateAndTime.fill(new Date(Date.now() + 86_400_000).toISOString().slice(0, 16));
+  await page.getByRole('button', { name: 'Schedule saved draft', exact: true }).click();
+  await page.getByText(/Scheduled for/).waitFor();
+  await page.getByLabel('Autosave layout to draft', { exact: true }).check();
+  await page.locator('[data-inspect="block-00"]').click();
+  await inspector.getByLabel('Heading text').fill('This edit clears the schedule');
+  await inspector.getByRole('button', { name: 'Done' }).click();
+  await page.getByText('Layout saved. Publication schedule cleared.', { exact: true }).waitFor();
+  await page.getByText(/Scheduled for/).waitFor({ state: 'hidden' });
+  await page.reload();
+  assert.equal(await page.getByText(/Scheduled for/).count(), 0);
   console.log('Compact canvas, contextual editing, page settings and draft persistence passed.');
 } finally {
   await browser?.close();

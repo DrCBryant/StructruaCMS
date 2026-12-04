@@ -11,9 +11,13 @@ if (PHP_VERSION_ID < 80200) {
     exit(1);
 }
 
-require __DIR__ . '/Store.php';
-require __DIR__ . '/Backup.php';
-require __DIR__ . '/ContactForms.php';
+$job = $argv[1] ?? 'contact-retention';
+if (count($argv) > 2 || !in_array($job, ['contact-retention', 'publish-due'], true)) {
+    fwrite(STDERR, "Usage: php core/maintenance.php [contact-retention|publish-due]\n");
+    exit(1);
+}
+
+require __DIR__ . '/bootstrap.php';
 
 umask(0077);
 $root = dirname(__DIR__);
@@ -28,10 +32,21 @@ if (is_file($root . '/VERSION')) {
 
 try {
     $store = new Store($storage, $documentRoot);
+    if ($job === 'publish-due') {
+        Themes::setPackageRoot($store->themePackageRoot());
+        Plugins::setPackageRoot($store->pluginPackageRoot());
+        $pluginPackageLock = Plugins::packageLock(false);
+        $result = Pages::publishDue($store, time());
+        echo 'Scheduled publication completed. Published ' . $result['published'] . " page(s).\n";
+        foreach ($result['failures'] as $id => $message) {
+            fwrite(STDERR, $id . ': ' . $message . "\n");
+        }
+        exit($result['failures'] === [] ? 0 : 1);
+    }
     $result = ContactForms::runRetentionMaintenance($store);
     echo $result === null ? "Contact retention is disabled.\n"
         : "Contact retention completed. Removed " . $result['removed'] . " expired submission(s).\n";
 } catch (Throwable $error) {
-    fwrite(STDERR, "Contact retention maintenance failed. Check site setup and storage permissions.\n");
+    fwrite(STDERR, "Maintenance failed. Check site setup and storage permissions.\n");
     exit(1);
 }

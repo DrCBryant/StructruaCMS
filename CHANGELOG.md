@@ -1,5 +1,9 @@
 # Changelog
 
+## Upcoming beta
+
+Added scheduled publication for saved page drafts, with UTC scheduling and cancellation in the page editor and a hosting CLI job.
+
 ## 0.1.0-beta.5
 
 Corrected the Apache deployment example to explicitly allow .htaccess to disable MultiViews.

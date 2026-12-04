@@ -2555,7 +2555,10 @@ function xa(e, t, n, r, i, a) {
 			if (!t.ok || !Number.isInteger(n.version)) throw Error(n.error || "The layout could not be saved.");
 			let r = o.value;
 			for (let e of document.querySelectorAll("input[name=version], input[name=pageVersion]")) e.value === r && (e.value = String(n.version));
-			l = e, c.value = "Layout saved to draft";
+			l = e;
+			let i = document.querySelectorAll("[data-publication-schedule]:not([hidden])");
+			for (let e of i) e.hidden = !0;
+			c.value = i.length ? "Layout saved. Publication schedule cleared." : "Layout saved to draft";
 		} catch (t) {
 			u = e, c.value = t instanceof SyntaxError ? "Autosave unavailable. Save the draft manually." : t instanceof Error ? t.message : "The layout could not be saved.";
 		} finally {

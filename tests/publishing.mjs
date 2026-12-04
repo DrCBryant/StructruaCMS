@@ -30,6 +30,21 @@ server.on('error', error => { log += String(error); });
 const base = 'http://127.0.0.1:' + port + '/';
 let cookie = '';
 let csrf = '';
+const futurePublication = new Date(Date.now() + 86_400_000).toISOString().slice(0, 16);
+const publishingJob = () => execFileSync(php, [...phpArgs, 'core/maintenance.php', 'publish-due'], {
+  env: { ...process.env, STRUCTURA_STORAGE: storage }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+});
+
+async function makeScheduleDue(location) {
+  const id = new URL(location, base).searchParams.get('id');
+  const file = join(storage, 'pages', id + '.json');
+  const page = JSON.parse(await readFile(file, 'utf8'));
+  assert.ok(page.publishAt > Date.now() / 1000);
+  // Advance the persisted fixture past its deadline without delaying the integration suite.
+  page.publishAt = Math.floor(Date.now() / 1000) - 60;
+  await writeFile(file, JSON.stringify(page));
+}
+
 async function request(path = 'index.php', form, anonymous = false) {
   const response = await fetch(new URL(path, base), {
     redirect: 'manual',
@@ -2452,9 +2467,15 @@ try {
     assert.equal((await request('index.php?page=hook-blocked')).status, 404);
     const permittedDraft = await request(admin, { title: 'Hook blocked', slug: 'hook-blocked', version: '0', action: 'save' });
     assert.equal(permittedDraft.status, 303);
+    assert.equal((await request(permittedDraft.location, { action: 'schedule', version: '1', publishAt: futurePublication })).status, 303);
+    await makeScheduleDue(permittedDraft.location);
+    assert.throws(publishingJob, error => error.status === 1 && error.stderr.includes('Publication blocked by hook.'));
+    assert.match((await request(permittedDraft.location)).body, /Awaiting scheduled publication/);
+    assert.equal((await request('index.php?page=hook-blocked')).status, 404);
     assert.equal((await request(pluginsRoute, { action: 'deactivate', version: await pluginVersion(), plugin: hookPluginId })).status, 303);
     assert.doesNotMatch((await request()).body, /data-hook-marker/);
-    assert.equal((await request(permittedDraft.location, { title: 'Hook blocked', slug: 'hook-blocked', version: '1', action: 'publish' })).status, 303);
+    assert.match(publishingJob(), /Published 1 page/);
+    assert.equal((await request('index.php?page=hook-blocked')).status, 200);
   } finally {
     await rm(join(hookPluginDir, 'plugin.php'), { force: true });
     await rm(join(hookPluginDir, 'plugin.json'), { force: true });
@@ -4333,6 +4354,55 @@ try {
   assert.match(Object.keys(throttle.networks)[0], /^[a-f0-9]{64}$/);
 
   assert.doesNotMatch((await request(submissionRoute)).body, /Preserved legacy message/);
+  const createsSchedule = { action: 'schedule', version: '2', publishAt: futurePublication };
+  const scheduledPage = await request(admin, { action: 'publish', version: '0', title: 'Timed release',
+    slug: 'before-timed-release', body: 'Previously published content' });
+  assert.equal(scheduledPage.status, 303);
+  const scheduleRoute = scheduledPage.location;
+  const oldPageUrl = 'index.php?page=before-timed-release';
+  const newPageUrl = 'index.php?page=timed-release';
+  assert.equal((await request(scheduleRoute, { action: 'save', version: '1', title: 'Timed release',
+    slug: 'timed-release', body: 'Approved timed content' })).status, 303);
+  await editorClient(admin);
+  assert.equal((await editorClient(admin, { action: 'login', username: 'editor1', password: 'replacement-password-long' })).status, 303);
+  assert.match((await editorClient(scheduleRoute)).body, /Schedule saved draft/);
+  const schedulingAuthor = separateClient();
+  await schedulingAuthor(admin);
+  assert.equal((await schedulingAuthor(admin, { action: 'login', username: 'author1', password: authorPassword })).status, 303);
+  assert.match((await schedulingAuthor(admin)).body, /Sign out/);
+  assert.equal((await schedulingAuthor(scheduleRoute, createsSchedule)).status, 403);
+  assert.equal((await editorClient(scheduleRoute, { ...createsSchedule, csrf: 'bad' })).status, 403);
+  assert.equal((await editorClient(scheduleRoute, { ...createsSchedule, publishAt: '2027-02-30T12:00' })).status, 422);
+  assert.equal((await editorClient(scheduleRoute, { ...createsSchedule, publishAt: '2000-01-01T12:00' })).status, 422);
+  assert.equal((await editorClient(scheduleRoute, createsSchedule)).status, 303);
+  assert.equal((await editorClient(scheduleRoute, createsSchedule)).status, 422);
+  assert.match((await request(scheduleRoute)).body, /Scheduled for[\s\S]*UTC/);
+  assert.match(publishingJob(), /Published 0 page/);
+  assert.match((await request(oldPageUrl, undefined, true)).body, /Previously published content/);
+  assert.equal((await request(newPageUrl, undefined, true)).status, 404);
+  assert.equal((await request(scheduleRoute, { action: 'cancel-schedule', version: '3' })).status, 303);
+  assert.doesNotMatch((await request(scheduleRoute)).body, /Cancel publication schedule/);
+  assert.equal((await request(scheduleRoute, { ...createsSchedule, version: '4' })).status, 303);
+  assert.equal((await request(scheduleRoute, { action: 'save', version: '5', title: 'Timed release',
+    slug: 'timed-release', body: 'Updated timed content' })).status, 303);
+  assert.doesNotMatch((await request(scheduleRoute)).body, /Cancel publication schedule/);
+  assert.equal((await request(scheduleRoute, { ...createsSchedule, version: '6' })).status, 303);
+  const timedBackup = await fetch(new URL(downloadRoute, base), { headers: { cookie } });
+  assert.equal(timedBackup.status, 200);
+  const timedBackupBytes = Buffer.from(await timedBackup.arrayBuffer());
+  assert.equal((await request(scheduleRoute, { action: 'cancel-schedule', version: '7' })).status, 303);
+  assert.equal((await restoreUpload(backupsRoute, timedBackupBytes, { action: 'restore', confirm: 'yes' })).status, 303);
+  assert.match((await request(scheduleRoute)).body, /Cancel publication schedule/);
+  await makeScheduleDue(scheduleRoute);
+  assert.match((await request(scheduleRoute)).body, /Awaiting scheduled publication/);
+  assert.match(publishingJob(), /Published 1 page/);
+  const scheduledRedirect = await request(oldPageUrl, undefined, true);
+  assert.equal(scheduledRedirect.status, 301);
+  assert.match(scheduledRedirect.location, /page=timed-release/);
+  assert.match((await request(newPageUrl, undefined, true)).body, /Updated timed content/);
+  assert.match(publishingJob(), /Published 0 page/);
+  assert.doesNotMatch((await request(scheduleRoute)).body, /Cancel publication schedule/);
+
   const runMaintenance = () => execFileSync(php, [...phpArgs, 'core/maintenance.php'], {
     env: { ...process.env, STRUCTURA_STORAGE: storage },
     encoding: 'utf8',

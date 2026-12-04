@@ -28,7 +28,9 @@ export function createBuilderAutosave(form: HTMLFormElement, checkbox: HTMLInput
         if (field.value === oldVersion) field.value = String(result.version);
       }
       saved = snapshot;
-      message.value = 'Layout saved to draft';
+      const schedule = document.querySelectorAll<HTMLElement>('[data-publication-schedule]:not([hidden])');
+      for (const element of schedule) element.hidden = true;
+      message.value = schedule.length ? 'Layout saved. Publication schedule cleared.' : 'Layout saved to draft';
     } catch (error) {
       failedSnapshot = snapshot;
       message.value = error instanceof SyntaxError ? 'Autosave unavailable. Save the draft manually.'

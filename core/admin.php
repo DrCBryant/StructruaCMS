@@ -254,6 +254,7 @@ if ($post && $route === 'admin' && !$treeAction) {
         'confirm' => field($_POST, 'confirm') === 'yes',
         'revision' => field($_POST, 'revision'),
         'authorId' => field($_POST, 'authorId'),
+        'publishAt' => field($_POST, 'publishAt'),
         'layout' => array_key_exists('layout', $_POST) ? field($_POST, 'layout') : null,
         'position' => field($_POST, 'position', '0'),
         'navigationVisible' => field($_POST, 'navigationVisible') === 'yes',

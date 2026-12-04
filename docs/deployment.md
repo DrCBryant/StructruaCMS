@@ -83,6 +83,16 @@ Set a nonzero retention period in **Submissions → Submission retention**. To r
 
 Use the same PHP version and storage access as the site. The job reads the current retention period and reports how many entries it removed. The Submissions screen shows the last successful scheduled run. With retention disabled the job leaves the inbox alone. The regular contact workflow still removes expired entries when it accepts a new submission.
 
+## Schedule page publication
+
+Configure the hosting scheduler to run this command at the desired frequency under the site account. A page goes live on the first successful run at or after its chosen UTC time.
+
+```text
+/usr/bin/php /path/to/public_html/core/maintenance.php publish-due
+```
+
+Editors and administrators can schedule, reschedule, or cancel publication from **Publishing and Revisions** on a saved page. A draft change or layout autosave clears the schedule. Manual publishing, unpublishing, and archiving also clear it. The job reports rejected pages by ID and exits with a failure status if any page was rejected. Those pages stay pending and can be retried on the next run. When restoring a backup, review its schedules before enabling the job because a restored timestamp may already be due.
+
 ## Contact email delivery
 
 Enable PHP OpenSSL and configure the following variables for the PHP process. The SMTP server must present a certificate trusted by PHP.

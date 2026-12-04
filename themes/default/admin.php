@@ -90,6 +90,10 @@ $showTree();
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <?php if ($record !== null): ?>
 <p><?= ($record['archived'] ?? false) ? 'Archived' : ($record['published'] === null ? 'Draft' : 'Published') ?> · <a href="<?= escape(url(['route' => 'preview', 'id' => $id, 'device' => 'desktop'])) ?>">Preview saved draft</a></p>
+<?php if (isset($record['publishAt'])): ?>
+<p data-publication-schedule><?= $record['publishAt'] <= time() ? 'Awaiting scheduled publication since' : 'Scheduled for' ?>
+<time datetime="<?= gmdate('Y-m-d\TH:i:s\Z', $record['publishAt']) ?>"><?= gmdate('Y-m-d H:i', $record['publishAt']) ?> UTC</time></p>
+<?php endif; ?>
 <?php endif; ?>
 <?php if (!($record['archived'] ?? false)): ?>
 <form id="page-draft" method="post">
@@ -188,6 +192,18 @@ if (in_array($actor['role'], ['administrator', 'editor'], true)) {
 <?php endif; ?>
 <?php if ($record !== null && $actor['role'] !== 'author'): ?>
 <details class="page-options"><summary>Publishing and Revisions</summary>
+<?php if (!($record['archived'] ?? false)): ?>
+<h2>Scheduled publication</h2>
+<form method="post"><?= token() ?>
+<input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>">
+<label>Publication date and time (UTC) <input type="datetime-local" name="publishAt" required></label>
+<p>Schedules apply to the saved draft. Changing the draft clears its schedule.</p>
+<button name="action" value="schedule">Schedule saved draft</button>
+<?php if (isset($record['publishAt'])): ?>
+<button name="action" value="cancel-schedule" data-publication-schedule formnovalidate>Cancel publication schedule</button>
+<?php endif; ?>
+</form>
+<?php endif; ?>
 <form method="post"><input type="hidden" name="version" value="<?= escape((string) $record['version']) ?>"><?= token() ?>
 <label>Page author <select name="authorId"><option value="">Unassigned</option>
 <?php foreach ($site['users'] ?? [] as $username => $account): if ($account['role'] !== 'author') continue; ?>

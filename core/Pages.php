@@ -24,8 +24,43 @@ final class Pages
 
     public function change(?string $id, int $version, string $action, array $input): ?string
     {
-        return $this->store->locked(function () use ($id, $version, $action, $input) {
+        return $this->apply($id, $version, $action, $input);
+    }
+
+    public static function publishDue(Store $store, int $cutoff): array
+    {
+        $due = $store->locked(static function () use ($store, $cutoff): array {
+            $pages = $store->pages();
+            $queue = [];
+            foreach (self::paths($pages, 'draft') as $id => $path) {
+                $page = $pages[$id];
+                if (isset($page['publishAt']) && $page['publishAt'] <= $cutoff) {
+                    $queue[$id] = $page['version'];
+                }
+            }
+            return $queue;
+        });
+        $publisher = new self($store, ['role' => 'administrator']);
+        $published = 0;
+        $failures = [];
+        foreach ($due as $id => $version) {
+            try {
+                if ($publisher->apply($id, $version, 'publish', [], $cutoff) !== null) ++$published;
+            } catch (DomainException $error) {
+                $failures[$id] = $error->getMessage();
+            } catch (Throwable) {
+                $failures[$id] = 'Publication failed. Check the site storage and active extensions.';
+            }
+        }
+        return ['published' => $published, 'failures' => $failures];
+    }
+
+    private function apply(?string $id, int $version, string $action, array $input, ?int $cutoff = null): ?string
+    {
+        return $this->store->locked(function () use ($id, $version, $action, $input, $cutoff) {
             $pages = $this->store->pages();
+            if ($cutoff !== null && (!isset($pages[$id]['publishAt']) || $pages[$id]['publishAt'] > $cutoff
+                || $pages[$id]['version'] !== $version)) return null;
             $key = $id ?? bin2hex(random_bytes(16));
             $page = $id === null
                 ? ['schemaVersion' => 1, 'id' => $key, 'version' => 0, 'draft' => null,
@@ -107,12 +142,32 @@ final class Pages
             if (($page['archived'] ?? false) && !in_array($action, ['unarchive', 'duplicate'], true)) {
                 throw new DomainException('Return the archived page to drafts before changing it.');
             }
+            if ($action === 'schedule' || $action === 'cancel-schedule') {
+                if (!in_array($this->actor['role'], ['administrator', 'editor'], true)) {
+                    throw new AccessDeniedException('Page access denied.');
+                }
+                if ($action === 'schedule') {
+                    $value = $input['publishAt'];
+                    $date = preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}\z/', $value)
+                        ? DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value, new DateTimeZone('UTC')) : false;
+                    if ($date === false || $date->format('Y-m-d\TH:i') !== $value || $date->getTimestamp() <= time()) {
+                        throw new DomainException('Choose a future publication date and time in UTC.');
+                    }
+                    $page['publishAt'] = $date->getTimestamp();
+                } else {
+                    unset($page['publishAt']);
+                }
+                ++$page['version'];
+                $this->store->write('pages/' . $key, $page);
+                return $key;
+            }
             $registry = blockRegistry($site);
             $previous = $page['draft'];
             $oldPaths = $action === 'publish' ? self::paths($pages, 'published') : [];
             switch ($action) {
                 case 'save':
                 case 'publish':
+                    if ($cutoff !== null) break;
                     if ($this->actor['role'] === 'author' && ($input['parentId'] ?? null) !== null) {
                         $parent = $pages[$input['parentId']] ?? null;
                         if ($parent === null || ($parent['published'] === null && ($parent['authorId'] ?? null) !== $this->actor['id']
@@ -155,9 +210,6 @@ final class Pages
                         throw new DomainException('Enter a navigation order from 0 to 999999.');
                     }
                     $page['draft']['position'] = $position;
-                    if ($action === 'publish') {
-                        $page['published'] = $page['draft'];
-                    }
                     break;
                 case 'save-layout':
                     $page['draft']['layout'] = Layout::fromEditor($input['layout'] ?? '', $registry,
@@ -200,7 +252,10 @@ final class Pages
             if ($previous !== null && $previous !== $page['draft']) {
                 $page['revisions'][$version] = $previous;
                 $page['revisions'] = array_slice($page['revisions'], -30, null, true);
+                unset($page['publishAt']);
             }
+            if (in_array($action, ['save-layout', 'publish', 'unpublish', 'archive'], true)) unset($page['publishAt']);
+            if ($action === 'publish') $page['published'] = $page['draft'];
             ++$page['version'];
             $pages[$key] = $page;
             self::paths($pages, 'draft');
