@@ -50,6 +50,35 @@ final class ContactForms
         return array_values(array_filter($items, static fn (array $item): bool => $item['created'] >= $cutoff));
     }
 
+    public static function purgeExpired(Store $store, array $site, int $days, int $now): int
+    {
+        if ($days === 0) return 0;
+        $items = $store->submissions($site);
+        $retained = self::retainedSubmissions($items, $days, $now);
+        $removed = count($items) - count($retained);
+        if ($removed > 0) $store->replaceSubmissions($site, $retained);
+        return $removed;
+    }
+
+    public static function runRetentionMaintenance(Store $store): ?array
+    {
+        return $store->locked(function () use ($store): ?array {
+            $site = $store->read('site');
+            if ($site === null) throw new DomainException('Install the site before running maintenance.');
+            $days = self::retentionDays($site);
+            if ($days === 0) return null;
+
+            $now = time();
+            $result = [
+                'schemaVersion' => 1,
+                'completedAt' => $now,
+                'removed' => self::purgeExpired($store, $site, $days, $now),
+            ];
+            $store->write('contact-maintenance', $result);
+            return $result;
+        }, true);
+    }
+
     public static function publishedWidget(Store $store, string $pageId, string $widgetId): ?array
     {
         if (!preg_match('/\A[a-f0-9]{32}\z/', $pageId) || !preg_match('/\A[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}\z/', $widgetId)) return null;

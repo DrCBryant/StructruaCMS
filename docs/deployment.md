@@ -73,6 +73,16 @@ While signed in as the site owner, open Account and create a recovery code using
 
 If you lose the password, choose **Recover the owner account** on the sign-in page and enter the code and a new password. Recovery consumes the code and revokes existing sessions. Sign in with the new password and generate a replacement code. Generate a new code after changing the owner password or restoring a backup.
 
+## Schedule contact retention
+
+Set a nonzero retention period in **Submissions → Submission retention**. To remove expired entries on a fixed schedule, use the hosting scheduler to run this command daily under the site account. Substitute the PHP CLI binary and absolute installation path provided by the host.
+
+```text
+/usr/bin/php /path/to/public_html/core/maintenance.php
+```
+
+Use the same PHP version and storage access as the site. The job reads the current retention period and reports how many entries it removed. The Submissions screen shows the last successful scheduled run. With retention disabled the job leaves the inbox alone. The regular contact workflow still removes expired entries when it accepts a new submission.
+
 ## Contact email delivery
 
 Enable PHP OpenSSL and configure the following variables for the PHP process. The SMTP server must present a certificate trusted by PHP.

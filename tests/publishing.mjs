@@ -4333,6 +4333,24 @@ try {
   assert.match(Object.keys(throttle.networks)[0], /^[a-f0-9]{64}$/);
 
   assert.doesNotMatch((await request(submissionRoute)).body, /Preserved legacy message/);
+  const runMaintenance = () => execFileSync(php, [...phpArgs, 'core/maintenance.php'], {
+    env: { ...process.env, STRUCTURA_STORAGE: storage },
+    encoding: 'utf8',
+  });
+  assert.equal((await request('core/maintenance.php', undefined, true)).status, 404);
+  assert.equal((await restoreUpload(backupsRoute, legacyInboxBackup, { action: 'restore', confirm: 'yes' })).status, 303);
+  assert.match(runMaintenance(), /Contact retention is disabled/);
+  assert.match((await request(submissionRoute)).body, /Preserved legacy message/);
+  assert.equal((await request(submissionRoute, retention)).status, 303);
+  assert.match(runMaintenance(), /Removed 1 expired submission/);
+  const schedulerScreen = await request(submissionRoute);
+  assert.match(schedulerScreen.body, /Last scheduled run.*UTC/);
+  assert.match(schedulerScreen.body, /Removed 1 expired submissions/);
+  assert.doesNotMatch(schedulerScreen.body, /Preserved legacy message/);
+  assert.match(runMaintenance(), /Removed 0 expired submission/);
+  const scheduledBackup = await fetch(new URL(downloadRoute, base), { headers: { cookie } });
+  assert.equal(scheduledBackup.status, 200);
+  assert.ok(!gunzipSync(Buffer.from(await scheduledBackup.arrayBuffer())).includes(Buffer.from('contact-maintenance')));
   assert.equal((await restoreUpload(backupsRoute, legacyInboxBackup, { action: 'restore', confirm: 'yes' })).status, 303);
   assert.equal((await request(submissionRoute, retention)).status, 303);
   const purge = { action: 'purge-expired', retentionVersion: '1', confirm: 'yes' };

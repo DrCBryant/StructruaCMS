@@ -4,9 +4,13 @@
 <?php if ($problem !== ''): ?><p role="alert"><?= escape($problem) ?></p><?php endif; ?>
 <form method="post"><?= token() ?><label>Export format <select name="format"><option value="csv">CSV</option><option value="json">JSON</option></select></label> <button name="action" value="export">Export submissions</button></form>
 <details><summary>Submission retention</summary>
+<?php if (is_int($maintenance['completedAt'] ?? null) && is_int($maintenance['removed'] ?? null)): ?>
+<p>Last scheduled run <?= escape(gmdate('Y-m-d H:i \U\T\C', $maintenance['completedAt'])) ?>.
+Removed <?= $maintenance['removed'] ?> expired submissions.</p>
+<?php endif; ?>
 <form method="post"><?= token() ?><input type="hidden" name="retentionVersion" value="<?= (int) ($site['submissionRetentionVersion'] ?? 0) ?>">
 <label>Keep submissions for days (0 keeps them indefinitely) <input type="number" name="retentionDays" min="0" max="3650" required value="<?= $retentionDays ?>"></label>
-<p>Expired submissions are removed when a new submission is accepted.</p>
+<p>Expired submissions are removed when a new submission is accepted or the hosting scheduler runs the retention job.</p>
 <button name="action" value="save-retention">Save retention</button></form>
 <?php if ($retentionDays > 0): ?>
 <form method="post"><?= token() ?><input type="hidden" name="retentionVersion" value="<?= (int) ($site['submissionRetentionVersion'] ?? 0) ?>">

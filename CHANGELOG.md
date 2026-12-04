@@ -1,5 +1,7 @@
 # Changelog
 
+Added a CLI job for scheduled contact retention and a last-run display in Submissions.
+
 Added active theme and plugin compatibility reporting to signed update verification and optional CMS version ranges to extension manifests.
 
 Added Ed25519 signing for release ZIPs and owner-only verification of signed updates in Backups.

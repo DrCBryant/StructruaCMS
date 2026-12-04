@@ -1,5 +1,7 @@
 # Roadmap
 
+Hosting-scheduled contact retention is available. Continue secure update application, migration recovery and the remaining scheduled publishing work.
+
 Signed manual update verification reports theme and plugin manifest compatibility. Continue storage migrations with recovery and staged application of verified updates.
 
 Managed images, PDFs, audio and video support reference-preserving replacement. Continue the remaining operational work, including secure application updates and scheduled maintenance.

@@ -22,3 +22,6 @@ Retention defaults to indefinite. Administrators can set a versioned retention p
 Contact submissions share a per-network limit across sessions and a 120-per-minute site cap. Only the server-reported connection address is used; IPv6 is grouped by /64 and IPv4-mapped values are normalized. A minute-scoped HMAC indexes counters without storing raw addresses. The bounded transient record is excluded from backup and inbox export. Proxy deployments must configure their trusted web server to provide the intended client address.
 
 Contact notifications use pinned PHPMailer 7.3.0 (LGPL-2.1-only or later, accompanying license in core/vendor/phpmailer). The owner edits the stored recipient. Deployment environment variables supply the TLS relay and optional credentials. Sending happens after the inbox write lock is released. A failure logs a generic message and leaves the submission in the inbox. Delivery retry and queueing are separate work.
+
+
+Hosting cron can run the PHP CLI maintenance entry point directly against the protected site storage. The job reads the current retention setting and reuses the manual purge operation under the existing exclusive lock. A successful run records only its timestamp and removed count in an installation-local file. Backups and submission exports omit that run history.

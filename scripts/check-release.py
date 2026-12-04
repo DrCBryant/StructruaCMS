@@ -149,7 +149,7 @@ def check_site(request, expected_version: str | None = None) -> None:
     assert request(published)[0] == 404
     assert request("/" + location.removeprefix("./"), {"action": "publish", "version": "1", **page})[0] == 303
     assert b"Verified publication" in request(published)[2]
-    for path in ("/storage/site.json", "/core/Store.php", "/themes/default/setup.php", "/VERSION", "/.htaccess"):
+    for path in ("/storage/site.json", "/core/Store.php", "/core/maintenance.php", "/themes/default/setup.php", "/VERSION", "/.htaccess"):
         assert request(path)[0] in (403, 404), path
     status, _, backup = request("/index.php?route=backup-download")
     assert status == 200 and backup.startswith(b"\x1f\x8b")

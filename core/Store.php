@@ -653,7 +653,7 @@ final class Store
 
     private function path(string $key): string
     {
-        if (!preg_match('~\A(?:site|login|contact-throttle|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
+        if (!preg_match('~\A(?:site|login|contact-throttle|contact-maintenance|(?:pages|media|submissions)/[a-f0-9]{32})\z~', $key)) {
             throw new InvalidArgumentException('Invalid storage key.');
         }
         return $this->root . '/' . $key . '.json';

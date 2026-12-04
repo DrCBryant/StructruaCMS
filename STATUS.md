@@ -1,5 +1,7 @@
 # Status
 
+Hosting cron can run contact inbox retention through the PHP CLI worker. The worker uses the stored retention period and the existing recovery journal. Submissions shows the last scheduled run.
+
 Verified updates report declared CMS version compatibility for the active theme and plugins, plus the plugins’ minimum PHP versions. The report favors matching manifests from the signed ZIP and identifies extensions with no declared range.
 
 The site owner can verify a signed update ZIP from Backups before installing it manually. The verifier checks the trusted signature, SHA-256, the running PHP version and storage schema, and rejects older releases. The verification leaves site files and storage intact.

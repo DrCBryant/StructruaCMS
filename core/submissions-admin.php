@@ -79,9 +79,7 @@ if ($post) {
                 if (field($_POST, 'confirm') !== 'yes' || $days === 0) {
                     throw new DomainException('Set a retention period and confirm removal of expired submissions.');
                 }
-                $items = $store->submissions($site);
-                $retained = ContactForms::retainedSubmissions($items, $days, time());
-                if (count($items) !== count($retained)) $store->replaceSubmissions($site, $retained);
+                ContactForms::purgeExpired($store, $site, $days, time());
             }, true);
             go(['route' => 'submissions']);
         }
@@ -98,12 +96,12 @@ if ($post) {
         $problem = $error->getMessage();
     }
 }
-[$site, $submissions] = $store->locked(function () use ($store): array {
+[$site, $submissions, $maintenance] = $store->locked(function () use ($store): array {
     $site = $store->read('site');
-    return [$site, $store->submissions($site)];
+    return [$site, $store->submissions($site), $store->read('contact-maintenance')];
 });
 $retentionDays = ContactForms::retentionDays($site);
 $networkLimit = ContactForms::networkLimit($site);
 $recipient = ContactDelivery::recipient($site);
 $deliveryAvailable = ContactDelivery::available();
-render('submissions', compact('actor', 'recipient', 'deliveryAvailable', 'site', 'submissions', 'retentionDays', 'networkLimit', 'problem'));
+render('submissions', compact('actor', 'recipient', 'deliveryAvailable', 'site', 'submissions', 'retentionDays', 'networkLimit', 'maintenance', 'problem'));
